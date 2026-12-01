@@ -512,7 +512,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v227'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v228'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -8580,15 +8580,39 @@ const ECMS_STEPS=[
   ['ECMS 확인','ECMS에서 해당 칸의 알람 확인·리셋. 풀리지 않으면 ECMS 업체에 점 상태 확인 요청.']];
 /* ================= v142: 출장비 산출내역서 — 입력 → 여비규정 계산 → 사용자가 고른 양식(xlsx)에 채워 내보내기/공유.
    양식 파일(규정·성명 포함)은 코드에 없고 처음 한 번 고르면 이 기기 meta 'tripTpl'에만 저장(백업·동기화 안 감). 셀 위치는 2026-11 양식 기준(TRIP_CELLS).
-   규칙: 일수=박수+1, 일비 전액, 식비는 100km 이상이라 1일분의 2/3(10원 미만 버림)·'식비 전액' 체크 시 전액, 숙박·교통 실비. 영수증은 칸 안에 비율 유지로 자동 배치(tripFit). */
+   규칙: 일수=박수+1, 일비 전액, 식비는 100km 이상이라 1일분의 2/3(10원 미만 버림)·'식비 전액' 체크 시 전액, 숙박·교통 실비. 영수증은 칸 안에 비율 유지로 자동 배치(tripFit).
+   v228: 여비규정(2025.11.19)·국내외 출장여비 업무처리기준(2026.06) 반영 — 거리(100km 미만/이상/200km 이상)·이동수단별 일비 비율,
+   100km 미만 근무 4시간 기준, 식사 제공 1끼당 1/3 감액, 공동숙박 영수증 미제출 1박 2만원, 원격지 전날·다음날 숙박(최대 2박, 일비·식비 없음),
+   동일지역 15일 초과 일비 감액(16~30일 90%, 31~60일 80%, 61일~ 70%). */
 const TRIP_LIMITS={'서울(10만)':100000,'광역시(8만)':80000,'그 밖(7만)':70000};
+const TRIP_DIST={lt100:'편도 100km 미만',ge100:'편도 100km 이상',ge200:'편도 200km 이상(원격지)'};
+const TRIP_CAR={public:'대중교통',company:'업무용차량',private:'개인차량',ride:'타차량 동승'};
+// 1일분 일비 대비 지급 비율(처리기준 가-①·②). 100km 미만은 근무 4시간 이상/미만으로 나뉜다
+function tripDailyRate(t){
+  const car=t.car||'public';
+  if((t.dist||'ge100')==='lt100'){const full=t.hours4!==false;return {public:full?1:.5,company:full?.5:.25,private:0,ride:full?.5:.25}[car]??1;}
+  return {public:1,private:1,company:.5,ride:.5}[car]??1;
+}
+const tripLongFactor=k=>k<=15?1:k<=30?.9:k<=60?.8:.7; // 여비규정 제15조: 동일지역 장기출장 일비
 /* 교통비 시트 그림 칸(A3:F43 가는 편, G3:L43 오는 편). 칸 너비는 엑셀 기본 열 너비(글꼴에 따라 다름)라 코드에서 알 수 없어 기본 72px, 그림이 오른쪽/왼쪽으로 치우치면 화면의 '칸 너비 보정'으로 맞춘다(v143) */
 const tripBox=cfg=>{const colW=Math.min(120,Math.max(40,Number(cfg&&cfg.colW)||72));return {colW,rowH:18,boxW:6*colW,boxH:40*18+19,row0:2};};
 function tripCalc(t,cfg){
-  const n=Number(t.nights)||0,days=n+1,daily=(Number(cfg.daily)||0)*days,unit=Number(cfg.meal)||0;
-  const meal=t.mealFull?unit*days:Math.floor(unit*days*2/3/10)*10;
-  const lodging=Number(t.lodging)||0,transport=Number(t.transport)||0;
-  return {days,daily,meal,lodging,transport,total:daily+meal+lodging+transport};
+  const n=Number(t.nights)||0,days=n+1,unit=Number(cfg.meal)||0,dUnit=Number(cfg.daily)||0;
+  const dist=t.dist||'ge100',far=dist!=='lt100',rate=tripDailyRate(t);
+  let daily=0;for(let k=1;k<=days;k++)daily+=dUnit*rate*tripLongFactor(k);
+  daily=Math.floor(daily/10)*10;
+  // 식비: 100km 이상은 1일분의 2/3(전액 인정 시 3/3), 100km 미만은 숙박(2일 이상·편도 50km 이상) 시 기간 전액, 종일 출장 인정 시 1/3
+  const stayNear=!far&&n>0&&!!t.over50;
+  const given=Math.max(0,Number(t.mealsGiven)||0);
+  const base=far?(t.mealFull?unit*days:unit*days*2/3):(stayNear?unit*days:(t.mealFull?unit*days/3:0));
+  const meal=Math.max(0,Math.floor((base-given*unit/3)/10)*10); // 식사 제공 1끼당 1일분의 1/3 감액
+  const extra=dist==='ge200'?Math.max(0,Math.min(2,Number(t.extraNights)||0)):0; // 전날 출발·다음날 귀임 숙박(출장일수 미포함)
+  const shared=Math.max(0,Number(t.sharedNights)||0);
+  const lodgingOk=far||stayNear;
+  const lodgingReal=lodgingOk?(Number(t.lodging)||0):0,lodging=lodgingReal+(lodgingOk?shared*20000:0);
+  const transport=Number(t.transport)||0;
+  const plainDaily=rate===1&&days<=15,plainMeal=far&&!given;
+  return {days,daily,meal,lodging,lodgingReal,transport,total:daily+meal+lodging+transport,rate,extra,shared,lodgingOk,given,far,stayNear,plainDaily,plainMeal,unit,dUnit};
 }
 // 칸(W×H px)에 영수증 n장을 넣는 배치: 열 수를 바꿔 가며 그림 넓이 합이 가장 큰 격자를 고른다. 비율 유지, 칸 가운데 정렬
 function tripFit(W,H,items,pad){
@@ -8602,12 +8626,27 @@ function tripFit(W,H,items,pad){
   }
   return best?best.rects:[];
 }
-function tripState(){return S._trip||(S._trip={title:'',start:todayStr(),nights:0,place:'',transport:'',lodging:'',limit:'광역시(8만)',mealFull:false,go:[],back:[]});}
-function tripSet(k,v){const t=tripState();t[k]=(k==='mealFull')?!!v:v;const el=document.getElementById('trip-sum');if(el)el.innerHTML=tripSumHtml();}
+function tripState(){return S._trip||(S._trip={title:'',start:todayStr(),nights:0,place:'',transport:'',lodging:'',limit:'광역시(8만)',mealFull:false,dist:'ge100',car:'public',hours4:true,over50:false,mealsGiven:0,sharedNights:0,extraNights:0,go:[],back:[]});}
+function tripSet(k,v){const t=tripState();t[k]=(['mealFull','hours4','over50'].includes(k))?!!v:v;const el=document.getElementById('trip-sum');if(el)el.innerHTML=tripSumHtml();}
+function tripSetR(k,v){tripSet(k,v);render();} // 거리·이동수단처럼 보이는 입력칸이 바뀌는 항목
 function tripSumHtml(){
   const t=tripState(),cfg=S._tripCfg||{},c=tripCalc(t,cfg),won=x=>x.toLocaleString('ko-KR')+'원';
-  const lim=TRIP_LIMITS[t.limit]||0,warn=(c.lodging&&t.nights>0&&lim&&c.lodging/t.nights>lim)?`<div class="d" style="color:var(--warn,#e0a800)">⚠ 박당 숙박비 ${won(Math.round(c.lodging/t.nights))}가 상한 ${won(lim)}을 넘습니다</div>`:'';
-  return `<div class="d" style="white-space:normal;line-height:1.7">${c.days}일 · 일비 ${won(c.daily)} + 식비 ${won(c.meal)} + 숙박 ${won(c.lodging)} + 교통 ${won(c.transport)}</div><div class="n" style="font-size:16px;margin-top:2px">총 ${won(c.total)}</div>${warn}`;
+  const n=Number(t.nights)||0,paidNights=n+c.extra-c.shared,lim=TRIP_LIMITS[t.limit]||0;
+  const warns=[];
+  if(c.lodgingReal&&paidNights>0&&lim&&c.lodgingReal/paidNights>lim)warns.push(`박당 숙박비 ${won(Math.round(c.lodgingReal/paidNights))}가 상한 ${won(lim)}을 넘습니다`);
+  if(!c.lodgingOk&&Number(t.lodging))warns.push('100km 미만은 2일 이상·편도 50km 이상 출장에서만 숙박비가 나옵니다(입력한 숙박비 제외)');
+  if(c.shared>n)warns.push('공동숙박 영수증 없는 박수가 박수보다 많습니다');
+  const pct=x=>x===1?'전액':x===.5?'1/2':x===.25?'1/4':x===0?'미지급':Math.round(x*100)+'%';
+  const notes=[`${TRIP_DIST[t.dist||'ge100']} · ${TRIP_CAR[t.car||'public']}${c.far?'':(t.hours4!==false?' · 근무 4시간 이상':' · 근무 4시간 미만')} → 일비 ${pct(c.rate)}`];
+  if(c.days>15)notes.push('15일 초과분 일비 감액(16~30일 90%, 31~60일 80%, 61일~ 70%)');
+  if(c.given)notes.push(`식사 제공 ${c.given}끼 → 식비 ${won(Math.round(c.given*c.unit/3))} 감액`);
+  if(c.shared)notes.push(`공동숙박 영수증 없음 ${c.shared}박 × 2만원 포함`);
+  if(c.extra)notes.push(`원격지 전날·다음날 숙박 ${c.extra}박(일비·식비 없음)`);
+  if(t.car==='company'||t.car==='ride')notes.push('업무용차량·동승은 교통비 미지급(통행료 영수증만)');
+  if(t.car==='private'&&!c.far)notes.push('100km 미만 개인차량: 일비 없이 거리 기준 교통비');
+  if(t.car==='private'&&c.far)notes.push('100km 이상 개인차량: 철도·버스 운임 + 통행료(부득이한 사유면 연료비 실비)');
+  return `<div class="d" style="white-space:normal;line-height:1.7">${c.days}일 · 일비 ${won(c.daily)} + 식비 ${won(c.meal)} + 숙박 ${won(c.lodging)} + 교통 ${won(c.transport)}</div><div class="n" style="font-size:16px;margin-top:2px">총 ${won(c.total)}</div>
+    <div class="d" style="white-space:normal;line-height:1.6;margin-top:4px">${notes.map(esc).join('<br>')}</div>${warns.map(w=>`<div class="d" style="white-space:normal;color:var(--warn,#e0a800)">⚠ ${esc(w)}</div>`).join('')}`;
 }
 function tripPhotosHtml(side){
   const L=tripState()[side];
@@ -8654,8 +8693,10 @@ async function tripMake(){ // → {blob,name}
   if(cfg.label)ws.getCell('A17').value=cfg.label;
   const set=(a,v,formula)=>{ws.getCell(a).value=formula?{formula,result:v}:v;};
   ws.getCell('B17').value=Number(cfg.daily)||ws.getCell('B17').value;ws.getCell('G17').value=Number(cfg.meal)||ws.getCell('G17').value;
-  ws.getCell('C17').value=c.days;ws.getCell('E17').value=n;ws.getCell('F17').value=c.lodging;ws.getCell('H17').value=c.days;ws.getCell('J17').value=c.transport;
-  set('D17',c.daily,'B17*C17');set('I17',c.meal,t.mealFull?'G17*H17':'ROUNDDOWN(G17*H17*2/3,-1)');set('K17',c.transport,'J17');set('L17',c.total,'D17+F17+I17+K17');
+  ws.getCell('C17').value=c.days;ws.getCell('E17').value=n+c.extra;ws.getCell('F17').value=c.lodging;ws.getCell('H17').value=c.days;ws.getCell('J17').value=c.transport;
+  // v228: 비율·감액이 들어간 경우는 계산값을 그대로 넣는다(엑셀 수식으로는 표현이 길어짐)
+  if(c.plainDaily)set('D17',c.daily,'B17*C17');else ws.getCell('D17').value=c.daily;
+  if(c.plainMeal)set('I17',c.meal,t.mealFull?'G17*H17':'ROUNDDOWN(G17*H17*2/3,-1)');else ws.getCell('I17').value=c.meal;set('K17',c.transport,'J17');set('L17',c.total,'D17+F17+I17+K17');
   for(const r of [18,19]){set('D'+r,0,`B${r}*C${r}`);set('I'+r,0,`ROUNDDOWN(G${r}*H${r}*2/3,-1)`);set('K'+r,0,'J'+r);set('L'+r,0,`D${r}+F${r}+I${r}+K${r}`);}
   for(const r of [17,18,19,20])ws.getCell('F'+r).numFmt=ws.getCell('D'+r).numFmt; // 숙박 소계에 천 단위 쉼표(양식의 F열은 서식이 없음)
   set('D20',c.daily,'SUM(D17:D19)');set('F20',c.lodging,'SUM(F17:F19)');set('I20',c.meal,'SUM(I17:I19)');set('K20',c.transport,'SUM(K17:K19)');set('L20',c.total,'SUM(L17:L19)');set('B14',c.total,'L20');
@@ -8704,10 +8745,18 @@ function vTrip(){
     <div class="row"><div class="grow"><label>출발일</label><input type="date" value="${esc(t.start)}" oninput="tripSet('start',this.value)"></div>
     <div class="grow"><label>박수 (0=당일)</label><input type="number" inputmode="numeric" min="0" value="${esc(t.nights)}" oninput="tripSet('nights',Number(this.value)||0)"></div></div>
     ${inp('출장지','place')}
+    <div class="row"><div class="grow"><label>거리(근무지 기준 편도)</label><select onchange="tripSetR('dist',this.value)">${Object.entries(TRIP_DIST).map(([k,v])=>`<option value="${k}"${k===(t.dist||'ge100')?' selected':''}>${v}</option>`).join('')}</select></div>
+    <div class="grow"><label>이동수단</label><select onchange="tripSetR('car',this.value)">${Object.entries(TRIP_CAR).map(([k,v])=>`<option value="${k}"${k===(t.car||'public')?' selected':''}>${v}</option>`).join('')}</select></div></div>
+    ${(t.dist||'ge100')==='lt100'?`<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" ${t.hours4!==false?'checked':''} onchange="tripSet('hours4',this.checked)" style="width:auto"> 출장 근무 4시간 이상</label>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:4px"><input type="checkbox" ${t.over50?'checked':''} onchange="tripSet('over50',this.checked)" style="width:auto"> 편도 50km 이상(2일 이상이면 숙박비·기간 식비)</label>`:''}
     <div class="row"><div class="grow"><label>교통비 합계(실비, 원)</label><input type="number" inputmode="numeric" value="${esc(t.transport)}" oninput="tripSet('transport',this.value)"></div>
     <div class="grow"><label>숙박비 합계(실비, 원)</label><input type="number" inputmode="numeric" value="${esc(t.lodging)}" oninput="tripSet('lodging',this.value)"></div></div>
     <label>숙박 상한 지역</label><select onchange="tripSet('limit',this.value)">${Object.keys(TRIP_LIMITS).map(k=>`<option${k===t.limit?' selected':''}>${k}</option>`).join('')}</select>
-    <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" ${t.mealFull?'checked':''} onchange="tripSet('mealFull',this.checked)" style="width:auto"> 식비 전액 지급(숙박 인정 시, 기본은 1일분의 2/3)</label></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" ${t.mealFull?'checked':''} onchange="tripSet('mealFull',this.checked)" style="width:auto"> ${(t.dist||'ge100')==='lt100'?'종일 출장 인정(식비 1일분의 1/3)':'식비 전액 지급(숙박 필요 또는 1일 출장 인정, 기본은 1일분의 2/3)'}</label>
+    <div class="row"><div class="grow"><label>제공받은 식사(끼)</label><input type="number" inputmode="numeric" min="0" value="${esc(t.mealsGiven||0)}" oninput="tripSet('mealsGiven',Number(this.value)||0)"></div>
+    <div class="grow"><label>공동숙박 영수증 없는 박수</label><input type="number" inputmode="numeric" min="0" value="${esc(t.sharedNights||0)}" oninput="tripSet('sharedNights',Number(this.value)||0)"></div></div>
+    ${(t.dist||'ge100')==='ge200'?`<label>원격지 전날 출발·다음날 귀임 숙박(0~2박)</label><input type="number" inputmode="numeric" min="0" max="2" value="${esc(t.extraNights||0)}" oninput="tripSet('extraNights',Number(this.value)||0)">`:''}
+    <div class="section-note">식사 제공 1끼당 1일분 식비의 1/3을 뺍니다. 2명 이상 함께 묵어 영수증이 없는 사람은 1박 2만원. 원격지 전날·다음날 숙박은 숙박비 합계에 포함해 입력하고 박수만 적으세요(일비·식비는 없음).</div></div>
   <div class="card"><h2>계산</h2><div id="trip-sum">${tripSumHtml()}</div></div>
   <div class="card"><h2>교통비 증빙 — 가는 편 칸</h2>${tripPhotosHtml('go')}
     <div class="section-note">승차권·통행료 영수증 등 여러 장도 됩니다. 칸 안에 크기를 자동으로 맞춰 배치합니다.</div>
