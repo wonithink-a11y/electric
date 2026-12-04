@@ -512,7 +512,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v228'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v229'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -7717,6 +7717,8 @@ function _nodeSl(n){ // 노드 → 근거 단선도 번호. 노드에 없으면 
   return [];
 }
 function _nodeForCard(c){ // 같은 ACB 번호를 PB·DH가 함께 쓰므로 플랜트가 같은 노드만
+  const lk=Object.keys(S._lcLinks||{}).find(id=>S._lcLinks[id]===c.tag); // v229: 사람이 확정한 연결표 우선(logicByTag와 같은 기준)
+  if(lk){const n0=nodeById(lk);if(n0)return n0;}
   if(c.kind==='dcs')return nodeByTag(c.tag);
   const pf=_cardPlant(c)==='DH'?'602-2':'602-1',t=_normTag(c.tag).replace(/^DH/,'');
   return S.tree.find(x=>_plantPfx(x)===pf&&(_normTag(x.panelNo)===t||_normTag(x.name).indexOf(t)>=0))||null;
