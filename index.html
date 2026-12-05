@@ -532,7 +532,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v262'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v263'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -586,6 +586,7 @@ async function loadAll(){
   try{S._dwgIndex=await dbGet('meta','dwgindex');}catch(e){S._dwgIndex=null;}
   try{S._bldg=await dbGet('meta','bldg');}catch(e){S._bldg=null;} // v171 건물·층 도면
   try{S._fmap=await dbGet('meta','fieldmap');}catch(e){S._fmap=null;} // v261 현장 배치도
+  try{S._tagDwg=await dbGet('meta','tagdwg');}catch(e){S._tagDwg=null;} // v263 태그 → 도면·쪽
   try{S._arc=await dbGet('meta','arc');}catch(e){S._arc=null;} // v185 드라이브 자동 보관 설정
   try{S._fdcats=await dbGet('meta','fdcats');}catch(e){S._fdcats=null;} // v184 직접 만든 문서 분류
   try{S._devLinks=await dbGet('meta','devlinks');}catch(e){S._devLinks=null;} // v175 설비 카드 문서 연결
@@ -873,6 +874,7 @@ function _sniffJson(d){
   if(d.schema==='sitemap_v1'&&d.img&&Array.isArray(d.spots))return '배치도';
   if(d.schema==='bldg_v1'&&Array.isArray(d.buildings))return '건물층';
   if(d.schema==='fieldmap_v1'&&Array.isArray(d.sheets))return '현장배치';
+  if(d.schema==='tagdwg_v1'&&d.keys)return '태그도면';
   if(Array.isArray(d.links)&&d.links.length&&d.links[0].tag&&d.links[0].node)return '로직연결';
   if(Array.isArray(d.notes)&&d.notes.length&&d.notes[0].tag)return '해석노트';
   if(d.schema==='pwr-guide-v1'&&Array.isArray(d.rules))return '정비지침'; // v120: 운영지침 52200 기준표
@@ -953,6 +955,7 @@ async function _applyJson(kind,d){
     await dbPut('meta',{id:'lclinks',map:m,added:todayStr()});S._lcLinks=m;
     return `로직 카드 연결 ${d.links.length}건`;
   }
+  if(kind==='태그도면'){await dbPut('meta',{id:'tagdwg',keys:d.keys,added:todayStr()});S._tagDwg={keys:d.keys};return `태그 도면 · ${Object.keys(d.keys).length}개`;}
   if(kind==='현장배치'){
     await dbPut('meta',{id:'fieldmap',sheets:d.sheets,src:d.src,added:todayStr()});S._fmap={sheets:d.sheets};S._fmIdx=null;
     return `현장 배치도 · ${d.sheets.length}장`;
@@ -9918,7 +9921,8 @@ function eqReg(){
     const sc=pool.map(n=>{const v=new Set(tw((n.name||'').replace(/^#?\d+\s+/,'')));return [n,w.filter(t=>v.has(t)).length/w.length,must.every(t=>v.has(t))];}).filter(x=>x[1]>=0.75&&x[2]&&!no.has(x[0].id+'|'+e.id));
     if(!sc.length)continue;const best=Math.max(...sc.map(x=>x[1])),top=sc.filter(x=>x[1]===best);if(top.length<=3)top.forEach(([n])=>cand.push({e,n,kind:top.length>1?'amb':'name'}));}
   const byN=new Map();cand.forEach(c=>add(byN,c.n.id,c));
-  return S._eqReg={ck,cand,byN,nk,ek,linked:cur.size};
+  const lk=new Map(),dk=new Map();(S.logic||[]).forEach(c=>new Set(_eqKeys(JSON.stringify(c))).forEach(k=>add(lk,k,c)));dcsIndex().forEach(x=>new Set(_eqKeys(JSON.stringify(x))).forEach(k=>add(dk,k,x)));
+  return S._eqReg={ck,cand,byN,nk,ek,lk,dk,linked:cur.size};
 }
 function eqLinkSet(nid,eid,yes,cardId){const L=S._eqL;
   if(yes){L.ok[nid]=eid;L.no=L.no.filter(x=>x!==nid+'|'+eid);}else{L.no.push(nid+'|'+eid);if(L.ok[nid]===eid)delete L.ok[nid];}
@@ -9926,15 +9930,19 @@ function eqLinkSet(nid,eid,yes,cardId){const L=S._eqL;
   if(cardId)openCard(cardId);else render();}
 const _eqNm=n=>esc(_kdShort((n.name||'').replace(/^#?\d+\s+/,''),40))+`<span class="tpath-meta">${esc(_kdShort(((nodeById(n.parentId)||{}).name||'').replace(/\s*\(.*$/,''),26))}</span>`;
 function _eqCandRow(c,cardId){const ca=cardId?`,'${cardId}'`:'';
-  return `<div class="tkid" style="align-items:center"><span class="tkid-nm" onclick="${cardId?`openEquip('${c.e.id}',1)`:`openCard('${c.n.id}')`}" style="cursor:pointer">${cardId?`📋 ${esc(c.e.tagNo)} ${esc(_kdShort(c.e.name,30))}<span class="tpath-meta">설비 대장${c.kind==='diff'?' · 지금 '+esc(_kdShort((c.c.name||'').replace(/^#?\d+\s+/,''),24))+'에 연결됨':''}</span>`:`${esc(c.e.tagNo)} ${esc(_kdShort(c.e.name,26))} ⇄ ${_eqNm(c.n)}`}</span>
+  return `<div class="tkid" style="align-items:center"><span class="tkid-nm" onclick="${cardId?`openEquip('${c.e.id}',1)`:`openCard('${c.n.id}')`}" style="cursor:pointer">${cardId?`<span>📋 ${esc(c.e.tagNo)} ${esc(_kdShort(c.e.name,30))}</span><span class="tpath-meta">설비 대장${c.kind==='diff'?' · 지금 '+esc(_kdShort((c.c.name||'').replace(/^#?\d+\s+/,''),24))+'에 연결됨':''}</span>`:`<span>${esc(c.e.tagNo)} ${esc(_kdShort(c.e.name,26))} ⇄ ${_eqNm(c.n).replace('<span class="tpath-meta">','</span><span class="tpath-meta">')}`}</span>
     <button class="btn sm" style="min-width:0;padding:4px 10px" onclick="eqLinkSet('${c.n.id}','${c.e.id}',1${ca})">✓</button><button class="btn ghost sm" style="min-width:0;padding:4px 10px" onclick="eqLinkSet('${c.n.id}','${c.e.id}',0${ca})">✗</button></div>`;}
 function eqSameHtml(id,load,kids){ // 카드 '같은 설비' — [html, 개수]
   const R=eqReg(),ids=[...new Set([id,load&&load.id,...kids.map(k=>k.id)].filter(Boolean))],me=new Set(ids),rows=[];
   ids.flatMap(x=>R.byN.get(x)||[]).forEach(c=>rows.push(_eqCandRow(c,id)));
   const eid=ids.map(x=>(nodeById(x)||{}).equipId).find(Boolean),e=eid&&S.equipment.find(x=>x.id===eid);
-  if(e){const ok=S._eqL.ok[ids.find(x=>(nodeById(x)||{}).equipId===eid)];[e,...[...new Set(_eqKeys(e.tagNo).flatMap(k=>R.ek.get(k)||[]))].filter(x=>x!==e)].forEach(x=>rows.push(`<div class="tkid" onclick="openEquip('${x.id}',1)"><span class="tkid-nm">📋 ${esc(x.tagNo||'')} ${esc(_kdShort(x.name||'',34))}<span class="tpath-meta">설비 대장 · ${esc(x.category||'')}${x===e&&ok?' · ✓ 확정':''}</span></span><span class="tkid-arr">›</span></div>`));}
-  const ks=_eqKeys((load||nodeById(id)).name);[...new Set(ks.flatMap(k=>R.nk.get(k)||[]))].filter(n=>!me.has(n.id)).forEach(n=>rows.push(`<div class="tkid" onclick="openCard('${n.id}')"><span class="tkid-nm">⚡ ${_eqNm(n)}</span><span class="tkid-arr">›</span></div>`));
-  if(S._fmap){const I=_fmIndex(),seen=new Set();ids.flatMap(x=>(I.by.get(x)||[]).map(h=>({...h,id:x}))).forEach(h=>{if(seen.has(h.si))return;seen.add(h.si);const f=S._fmap.sheets[h.si];rows.push(`<div class="tkid" onclick="fmOpen(${h.si},'${h.id}')"><span class="tkid-nm">📍 배치도 ${esc(f.place)} ${esc(f.floor||'')}<span class="tpath-meta">${esc(f.dwg)}</span></span><span class="tkid-arr">›</span></div>`);});}
+  if(e){const ok=S._eqL.ok[ids.find(x=>(nodeById(x)||{}).equipId===eid)];[e,...[...new Set(_eqKeys(e.tagNo).flatMap(k=>R.ek.get(k)||[]))].filter(x=>x!==e)].forEach(x=>rows.push(`<div class="tkid" onclick="openEquip('${x.id}',1)"><span class="tkid-nm"><span>📋 ${esc(x.tagNo||'')} ${esc(_kdShort(x.name||'',34))}</span><span class="tpath-meta">설비 대장 · ${esc(x.category||'')}${x===e&&ok?' · ✓ 확정':''}</span></span><span class="tkid-arr">›</span></div>`));}
+  const ks=_eqKeys((load||nodeById(id)).name);[...new Set(ks.flatMap(k=>R.nk.get(k)||[]))].filter(n=>!me.has(n.id)).forEach(n=>rows.push(`<div class="tkid" onclick="openCard('${n.id}')"><span class="tkid-nm"><span>⚡ ${_eqNm(n).replace('<span class="tpath-meta">','</span><span class="tpath-meta">')}</span><span class="tkid-arr">›</span></div>`));
+  const K=new Set([...ids.flatMap(x=>_eqKeys((nodeById(x)||{}).name)),...(e?_eqKeys(e.tagNo):[])]),nf=x=>{try{x=x.normalize('NFC');}catch(_){}return x.toLowerCase();},seenL=new Set(),seenD=new Set(),seenP=new Set();
+  K.forEach(k=>{(R.lk.get(k)||[]).forEach(c=>{if(seenL.has(c.tag))return;seenL.add(c.tag);rows.push(`<div class="tkid" onclick="closeModal();openHub('${esc(c.tag)}')"><span class="tkid-nm"><span>⚡ 로직 ${esc(c.tag)}</span><span class="tpath-meta">${esc(_kdShort(c.name||'',40))}</span></span><span class="tkid-arr">›</span></div>`);});
+    (R.dk.get(k)||[]).forEach(x=>{if(seenD.has(x.no))return;seenD.add(x.no);rows.push(`<div class="tkid" onclick="closeModal();openDcsSheet('${esc(x.no)}')"><span class="tkid-nm"><span>📑 ${esc(x.no)} ${esc(x.type||'')}</span><span class="tpath-meta">${esc(_kdShort(x.title||'',40))}</span></span><span class="tkid-arr">›</span></div>`);});
+    ((S._tagDwg&&S._tagDwg.keys[k])||[]).forEach(([f,pg])=>{if(seenP.has(f+pg))return;seenP.add(f+pg);const doc=S.docs.find(d=>nf(d.name||'')===nf(f));rows.push(`<div class="tkid"${doc?` onclick="closeModal();viewDocAt('${doc.id}',${pg})"`:''}><span class="tkid-nm"><span>📐 ${esc(_kdShort(f.replace(/\.pdf$/i,''),44))}</span><span class="tpath-meta">${pg}쪽${doc?'':' · 문서함에 없음'}</span></span>${doc?'<span class="tkid-arr">›</span>':''}</div>`);});});
+  if(S._fmap){const I=_fmIndex(),seen=new Set();ids.flatMap(x=>(I.by.get(x)||[]).map(h=>({...h,id:x}))).forEach(h=>{if(seen.has(h.si))return;seen.add(h.si);const f=S._fmap.sheets[h.si];rows.push(`<div class="tkid" onclick="fmOpen(${h.si},'${h.id}')"><span class="tkid-nm"><span>📍 배치도 ${esc(f.place)} ${esc(f.floor||'')}</span><span class="tpath-meta">${esc(f.dwg)}</span></span><span class="tkid-arr">›</span></div>`);});}
   return [rows.join(''),rows.length];
 }
 function vEqLink(){
