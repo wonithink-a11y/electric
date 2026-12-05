@@ -532,7 +532,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v261'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v262'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -603,6 +603,7 @@ async function loadAll(){
   try{const u=await dbGet('meta','usage');S._use=u&&u.v||null;}catch(e){S._use=null;}
   try{const fm=await dbGet('meta','fieldMode');S._fieldMode=fm?fm.v:true;}catch(e){S._fieldMode=true;}
   try{const co=await dbGet('meta','cardOpen');S._cardSec=co&&co.v||{};}catch(e){S._cardSec={};} // v257 카드 섹션 펼침 기억
+  try{const x=await dbGet('meta','eqLink');S._eqL={ok:(x&&x.ok)||{},no:(x&&x.no)||[]};}catch(e){S._eqL={ok:{},no:[]};}_eqLinkApply(); // v262 설비 연결 확정
   // v134: 삭제 표시(deleted) 기록은 화면용 S에서 뺀다. 90일 지난 표시는 실제로 지운다(로그인 중이면 서버에서도)
   for(const s of V2_SYNC){
     for(const x of (S[s]||[]).filter(x=>x.deleted&&_v2Old(x))){try{await dbDel(s,x.id);fbRemove(s,x.id);}catch(e){}}
@@ -4869,6 +4870,7 @@ function openCard(id){
     ${csec('rec','📝 기록'+reH,tl.length+ph.length+lk.length,recH,false)}
     ${csec('iso',fb?'🔒 격리·정전':'⚡ 전원 경로',fb?eqD.length:0,impH+(fb?lab('전원 경로'):'')+pathH+(logicH?lab('동작 로직')+logicH:''),false)}
     ${csec('ref','📚 자료',items.length,refH,false)}
+    ${(([h,c])=>csec('same','🔗 같은 설비',c,h,false))(eqSameHtml(id,load,kids))}
     ${csec('spec','🛡 사양·연결',kids.length+ties.length,protH+noteFull+specH+(conH?lab('연결 설비')+conH:''),false)}
     <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:6px">
       <button class="btn ghost sm" onclick="nodeMenu('${id}')">🔬 분석·편집</button>${e?`<button class="btn ghost sm" onclick="openEquip('${e.id}',1)">설비 대장</button>`:''}
@@ -5541,7 +5543,7 @@ function vMore(){
       ["go('spare')",'🧰','예비품','예비품 재고',cnt('spares')],["go('budget')",'💰','예산','예산 집계',cnt('budget')],["go('stats')",'📈','실적 요약','실적 요약',''],
       ["go('notes')",'🗒️','업무 메모','업무 메모',cnt('notes')],["go('trip')",'🧾','출장비','출장비 산출내역서',''],["go('ecms')",'🛠️','ECMS 점검','ECMS 통신 점검','']]],
     ['문서·보고',[["moreDocsSheet()",'🗂️','도면·문서','도면·문서 관리',cnt('docs')],["driveFiles('')",'☁️','드라이브 파일','드라이브 파일',''],
-      ["go('man')",'📘','매뉴얼','매뉴얼',''],["go('proc')",'📑','매뉴얼 진행','매뉴얼 진행 추적',''],["moreReportSheet()",'📝','보고서','보고서 생성',''],["moreHwpxSheet()",'📄','hwpx 양식','hwpx 양식 생성','']]],
+      ["go('man')",'📘','매뉴얼','매뉴얼',''],["go('eqlink')",'🔗','설비 연결','설비 연결',''],["go('proc')",'📑','매뉴얼 진행','매뉴얼 진행 추적',''],["moreReportSheet()",'📝','보고서','보고서 생성',''],["moreHwpxSheet()",'📄','hwpx 양식','hwpx 양식 생성','']]],
     ['안전·법령',[["go('work')",'🔒','작업·LOTO','작업 서류·LOTO (작업 탭)',''],["go('law')",'📖','법령','법령 내비게이터',cnt('laws')],
       ["moreFaultSheet()",'🔎','고장모드','고장모드 라이브러리',FAULTMODE_LIB.length]]],
     ['🔬 분석',fieldOn()?[['setFieldMode(false)','🔬','분석 메뉴 보기','분석 메뉴 보기','']]:[
@@ -9889,6 +9891,58 @@ function _bld(id){return ((S._bldg||{}).buildings||[]).find(b=>b.id===id);}
 function bldOpen(id){S._hl=null;const b=_bld(id),f=b&&(b.floors.find(x=>x.id==='1F')||b.floors[0]);S._bq='';S._bk='';
   S._bldTab=b&&(b.zones||[]).length&&b.floors.every(x=>/전기실/.test(x.name))?'dev':'plan'; /* v260: 전기실 도면만 있는 동은 현장 설비 목록부터 */S._bld=id;S._bldFl=f?f.id:null;S._bfZ=null;render();scrollTo(0,0);} // 층 고르는 화면 없이 바로 평면도
 function bldBack(){S._bld=null;S._bldFl=null;S._hl=null;render();scrollTo(0,0);}
+/* v262 설비 연결표 — 같은 설비가 설비 대장(전동기 E 태그 000-E-PP-001)과 계통 회선·도면(기계 M 태그 000-M-PP-001)에 따로 있을 때 태그의 E/M 글자를 빼고 묶는다.
+   앱이 열 때마다 지금 자료로 다시 계산(eqReg)하고, 사람이 고른 ✓/✗만 meta 'eqLink'{ok:{노드:설비},no:['노드|설비']}에 남겨 자료를 새로 넣어도 그대로 적용.
+   후보 종류: new(1:1 새 연결) · amb(같은 태그 회선 여럿) · diff(이미 다른 회선에 연결됐는데 태그는 이 회선). ponytail: 이름만 비슷한 것(태그 없음)은 아직 후보로 안 올림 — 필요하면 단어 비교를 더함 */
+const _eqKeys=s=>[...String(s||'').toUpperCase().matchAll(/(\d{3})\s*-\s*[A-Z]\s*-\s*([A-Z]{2})\s*-\s*(\d{3})(?:\s?([A-Z])(?![A-Z0-9]))?/g)].map(m=>m[1]+'-'+m[2]+'-'+m[3]+(m[4]||''));
+function _eqLinkApply(){const ok=(S._eqL||{}).ok||{};for(const [nid,eid] of Object.entries(ok)){const n=nodeById(nid);if(!n)continue;S.tree.forEach(x=>{if(x.equipId===eid&&x.id!==nid)x.equipId=null;});n.equipId=eid;}}
+function eqReg(){
+  const L=S._eqL||(S._eqL={ok:{},no:[]}),ck=S.tree.length+'|'+S.equipment.length+'|'+Object.keys(L.ok).length+'|'+L.no.length;
+  if(S._eqReg&&S._eqReg.ck===ck)return S._eqReg;
+  _eqLinkApply();const no=new Set(L.no),add=(m,k,v)=>(m.get(k)||m.set(k,[]).get(k)).push(v),nk=new Map(),cur=new Map(),cand=[];
+  for(const n of S.tree){if(n.type==='bus'||n.type==='source')continue;_eqKeys(n.name).forEach(k=>add(nk,k,n));if(n.equipId)cur.set(n.equipId,n);}
+  const ek=new Map();S.equipment.forEach(e=>_eqKeys(e.tagNo).forEach(k=>add(ek,k,e)));
+  for(const e of S.equipment){const ks=_eqKeys(e.tagNo);if(!ks.length)continue;
+    if(!cur.has(e.id)&&ks.some(k=>(ek.get(k)||[]).some(x=>cur.has(x.id))))continue; // 같은 태그 대장 기록(전동기·저압전동기 등)이 이미 연결됨 → 같은 설비
+    let ns=[...new Set(ks.flatMap(k=>nk.get(k)||nk.get(k.replace(/[A-Z]$/,''))||[]))].filter(n=>!no.has(n.id+'|'+e.id));
+    const c=cur.get(e.id);
+    if(c){if(!L.ok[c.id]&&ns.length&&!ns.includes(c)&&_eqKeys(c.name).length)ns.forEach(n=>cand.push({e,n,kind:'diff',c}));continue;}
+    ns=ns.filter(n=>!n.equipId);ns.forEach(n=>cand.push({e,n,kind:ns.length>1?'amb':'new'}));}
+  // 이름 후보 — 태그로 못 찾은 대장: 소속 판넬(group)이 회선의 상위 판넬과 같고 이름 단어가 3/4 이상 겹칠 때(A·B·#1 같은 구분 글자는 꼭 같아야)
+  const tw=x=>String(x||'').toUpperCase().replace(/(\d{3})\s*-\s*[A-Z]\s*-\s*[A-Z]{2}\s*-\s*\d{3}[A-Z]?/g,' ').replace(/[^0-9A-Z가-힣]+/g,' ').split(' ').filter(t=>t&&!/^(MOTOR|모터|M|FOR|OF|THE|AND)$/.test(t)),pk=x=>_normTag(String(x||'').replace(/\s*\(.*$/,''));
+  const byP=new Map();for(const n of S.tree)if(n.type!=='bus'&&n.type!=='source'&&!n.equipId){const pn=nodeById(n.parentId);if(pn)add(byP,pk(pn.name),n);}
+  const done=new Set(cand.map(c=>c.e.id));
+  for(const e of S.equipment){if(cur.has(e.id)||done.has(e.id)||!e.group||!/전동기/.test(e.category||''))continue;const ks=_eqKeys(e.tagNo);if(ks.some(k=>(ek.get(k)||[]).some(x=>cur.has(x.id))))continue;
+    const g=pk(e.group);if(g.length<4)continue;const pool=[...byP.entries()].filter(([k])=>k.includes(g)||g.includes(k)).flatMap(x=>x[1]);if(!pool.length)continue;
+    const w=tw(e.name);if(w.length<2)continue;const must=w.filter(t=>t.length===1||/^\d+$/.test(t));
+    const sc=pool.map(n=>{const v=new Set(tw((n.name||'').replace(/^#?\d+\s+/,'')));return [n,w.filter(t=>v.has(t)).length/w.length,must.every(t=>v.has(t))];}).filter(x=>x[1]>=0.75&&x[2]&&!no.has(x[0].id+'|'+e.id));
+    if(!sc.length)continue;const best=Math.max(...sc.map(x=>x[1])),top=sc.filter(x=>x[1]===best);if(top.length<=3)top.forEach(([n])=>cand.push({e,n,kind:top.length>1?'amb':'name'}));}
+  const byN=new Map();cand.forEach(c=>add(byN,c.n.id,c));
+  return S._eqReg={ck,cand,byN,nk,ek,linked:cur.size};
+}
+function eqLinkSet(nid,eid,yes,cardId){const L=S._eqL;
+  if(yes){L.ok[nid]=eid;L.no=L.no.filter(x=>x!==nid+'|'+eid);}else{L.no.push(nid+'|'+eid);if(L.ok[nid]===eid)delete L.ok[nid];}
+  _eqLinkApply();S._eqReg=null;dbPut('meta',{id:'eqLink',ok:L.ok,no:L.no}).catch(()=>{});toast(yes?'같은 설비로 연결':'후보에서 뺌');
+  if(cardId)openCard(cardId);else render();}
+const _eqNm=n=>esc(_kdShort((n.name||'').replace(/^#?\d+\s+/,''),40))+`<span class="tpath-meta">${esc(_kdShort(((nodeById(n.parentId)||{}).name||'').replace(/\s*\(.*$/,''),26))}</span>`;
+function _eqCandRow(c,cardId){const ca=cardId?`,'${cardId}'`:'';
+  return `<div class="tkid" style="align-items:center"><span class="tkid-nm" onclick="${cardId?`openEquip('${c.e.id}',1)`:`openCard('${c.n.id}')`}" style="cursor:pointer">${cardId?`📋 ${esc(c.e.tagNo)} ${esc(_kdShort(c.e.name,30))}<span class="tpath-meta">설비 대장${c.kind==='diff'?' · 지금 '+esc(_kdShort((c.c.name||'').replace(/^#?\d+\s+/,''),24))+'에 연결됨':''}</span>`:`${esc(c.e.tagNo)} ${esc(_kdShort(c.e.name,26))} ⇄ ${_eqNm(c.n)}`}</span>
+    <button class="btn sm" style="min-width:0;padding:4px 10px" onclick="eqLinkSet('${c.n.id}','${c.e.id}',1${ca})">✓</button><button class="btn ghost sm" style="min-width:0;padding:4px 10px" onclick="eqLinkSet('${c.n.id}','${c.e.id}',0${ca})">✗</button></div>`;}
+function eqSameHtml(id,load,kids){ // 카드 '같은 설비' — [html, 개수]
+  const R=eqReg(),ids=[...new Set([id,load&&load.id,...kids.map(k=>k.id)].filter(Boolean))],me=new Set(ids),rows=[];
+  ids.flatMap(x=>R.byN.get(x)||[]).forEach(c=>rows.push(_eqCandRow(c,id)));
+  const eid=ids.map(x=>(nodeById(x)||{}).equipId).find(Boolean),e=eid&&S.equipment.find(x=>x.id===eid);
+  if(e){const ok=S._eqL.ok[ids.find(x=>(nodeById(x)||{}).equipId===eid)];[e,...[...new Set(_eqKeys(e.tagNo).flatMap(k=>R.ek.get(k)||[]))].filter(x=>x!==e)].forEach(x=>rows.push(`<div class="tkid" onclick="openEquip('${x.id}',1)"><span class="tkid-nm">📋 ${esc(x.tagNo||'')} ${esc(_kdShort(x.name||'',34))}<span class="tpath-meta">설비 대장 · ${esc(x.category||'')}${x===e&&ok?' · ✓ 확정':''}</span></span><span class="tkid-arr">›</span></div>`));}
+  const ks=_eqKeys((load||nodeById(id)).name);[...new Set(ks.flatMap(k=>R.nk.get(k)||[]))].filter(n=>!me.has(n.id)).forEach(n=>rows.push(`<div class="tkid" onclick="openCard('${n.id}')"><span class="tkid-nm">⚡ ${_eqNm(n)}</span><span class="tkid-arr">›</span></div>`));
+  if(S._fmap){const I=_fmIndex(),seen=new Set();ids.flatMap(x=>(I.by.get(x)||[]).map(h=>({...h,id:x}))).forEach(h=>{if(seen.has(h.si))return;seen.add(h.si);const f=S._fmap.sheets[h.si];rows.push(`<div class="tkid" onclick="fmOpen(${h.si},'${h.id}')"><span class="tkid-nm">📍 배치도 ${esc(f.place)} ${esc(f.floor||'')}<span class="tpath-meta">${esc(f.dwg)}</span></span><span class="tkid-arr">›</span></div>`);});}
+  return [rows.join(''),rows.length];
+}
+function vEqLink(){
+  const R=eqReg(),G=[['new','태그 같음'],['name','이름·판넬 같음'],['amb','같은 태그 회선 여럿'],['diff','연결된 회선과 태그가 다름']],tab=S._eqlTab||(G.find(([k])=>R.cand.some(c=>c.kind===k))||G[0])[0],L=R.cand.filter(c=>c.kind===tab);
+  return `<div class="card"><div class="row" style="gap:10px;flex-wrap:wrap"><span>연결됨 <b>${R.linked}</b></span><span class="muted">/ 설비 대장 ${S.equipment.length}</span><span>✓ ${Object.keys(S._eqL.ok).length} · ✗ ${S._eqL.no.length}</span></div></div>
+    <div class="chips" style="flex-wrap:wrap;margin-bottom:8px">${G.map(([k,t])=>`<button class="chip ${k===tab?'on':''}" onclick="S._eqlTab='${k}';render()">${t} <span class="cnt">${R.cand.filter(c=>c.kind===k).length}</span></button>`).join('')}</div>
+    <div class="card">${L.map(c=>_eqCandRow(c)).join('')||'<div class="empty">없음</div>'}</div><div class="botpad"></div>`;
+}
 /* v261 현장 배치도 — 동력 배치도(데이터/현장배치_v1.json, ocr_powerlayout.py·build_fieldmap.py)의 글자 상자를 회선에 맞춘다(앱이 열 때 한 번, S._fmIdx).
    ①태그(000-M-XX-001A, 000-M-XX-001/002) = 전체에서 ②앞이 잘린 태그(-XX-001) = 그 동 회선에서 하나일 때 ③이름(설비 이름 글자) = 그 동 회선 1~3개일 때 */
 const _fmTagRe=/(\d{3})\s*-\s*([A-Z])\s*-\s*([A-Z]{2})\s*-\s*(\d{3}[A-Z]?)((?:\s*\/\s*(?:\d{3}[A-Z]?|[A-Z]\b))*)/g;
@@ -10045,9 +10099,9 @@ function qrOpen(raw){
   let ref=raw;try{const u=new URL(raw);ref=u.searchParams.get('hub')||new URLSearchParams(u.hash.slice(1)).get('hub')||raw;}catch(e){}
   if(!openDevice(ref)){S['_q_find-sr']=ref;go('find');toast('QR: '+ref+' — 목록에서 고르세요');}
 }
-const _navOf=v=>v==='tree'&&S._treeSubTab==='zone'?'find':({tree:'more',equip:'more',docfind:'more',man:'more',insp:'home',chk:'home'})[v]||v;
-const VIEWS={find:vFind,work:vWork,home:vHome,equip:vEquip,tree:vTree,insp:vInsp,chk:vChk,docfind:vDocFind,more:vMore,spare:vSpare,budget:vBudget,stats:vStats,study:vStudy,law:vLaw,proc:vProc,notes:vNotes,vault:vVault,ecms:vEcms,trip:vTrip,kb:vKb,man:()=>manPanel()+'<div class="botpad"></div>'};
-const TITLES={find:'설비 찾기',work:'작업 — 현장 문서·LOTO',home:'전력계통과 업무',docfind:'도면 찾기',equip:'설비 마스터',tree:'전원계통·차단범위',insp:'법정검사',chk:'주기 체크리스트',more:'더보기',spare:'예비품 재고',budget:'예산 집계',stats:'실적 요약',study:'계통 학습',law:'법령 내비게이터',proc:'매뉴얼 진행 추적',notes:'업무 메모',vault:'🔐 보안 금고',ecms:'ECMS 통신 점검',trip:'출장비 산출내역서',kb:'기초 공부',man:'매뉴얼'};
+const _navOf=v=>v==='tree'&&S._treeSubTab==='zone'?'find':({tree:'more',equip:'more',docfind:'more',man:'more',eqlink:'more',insp:'home',chk:'home'})[v]||v;
+const VIEWS={eqlink:()=>vEqLink(),find:vFind,work:vWork,home:vHome,equip:vEquip,tree:vTree,insp:vInsp,chk:vChk,docfind:vDocFind,more:vMore,spare:vSpare,budget:vBudget,stats:vStats,study:vStudy,law:vLaw,proc:vProc,notes:vNotes,vault:vVault,ecms:vEcms,trip:vTrip,kb:vKb,man:()=>manPanel()+'<div class="botpad"></div>'};
+const TITLES={eqlink:'설비 연결',find:'설비 찾기',work:'작업 — 현장 문서·LOTO',home:'전력계통과 업무',docfind:'도면 찾기',equip:'설비 마스터',tree:'전원계통·차단범위',insp:'법정검사',chk:'주기 체크리스트',more:'더보기',spare:'예비품 재고',budget:'예산 집계',stats:'실적 요약',study:'계통 학습',law:'법령 내비게이터',proc:'매뉴얼 진행 추적',notes:'업무 메모',vault:'🔐 보안 금고',ecms:'ECMS 통신 점검',trip:'출장비 산출내역서',kb:'기초 공부',man:'매뉴얼'};
 /* v104 메뉴 사용 기록 — 이 기기 meta 'usage'에만(서버로 안 보냄). 2주쯤 쓴 뒤 안 쓰는 메뉴를 고르는 근거. 더보기 › 자가진단 › 📊 */
 function useHit(k){
   const u=S._use||(S._use={since:todayStr(),n:{}});u.n[k]=(u.n[k]||0)+1;
