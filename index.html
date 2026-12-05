@@ -277,6 +277,7 @@ h2 .ix,h3 .ix{color:var(--accent);margin-right:.4em;vertical-align:-.18em}.btn .
 .kb ul{padding-left:18px;margin:4px 0}.kb li{margin:4px 0}.kb li::marker{color:var(--accent,#39f)}.kb .tbl{overflow-x:auto;margin:6px 0}
 .kb table{border-collapse:collapse;font-size:13px;width:100%;line-height:1.5}.kb th,.kb td{border-bottom:1px solid var(--line,#8884);padding:6px;vertical-align:top;text-align:left}
 .kb th{background:var(--panel2);font-weight:600;white-space:nowrap}.kb td:first-child{font-weight:600;color:var(--accent,#39f)}
+.kb-bar{height:6px;border-radius:3px;background:var(--panel2);margin:10px 0 4px;overflow:hidden}.kb-bar span{display:block;height:100%;background:var(--accent,#39f)}
 .kb-h{font-weight:700;font-size:15px;margin:16px 0 6px}.kb-box{border-radius:8px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.7;background:var(--panel2)}
 .kb-sum{background:rgba(57,153,255,.12);border:1px solid rgba(57,153,255,.45)}.kb-sum b{display:block;margin-bottom:2px}
 .kb-warn{background:rgba(240,170,40,.14);border:1px solid rgba(240,170,40,.55)}
@@ -525,7 +526,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v234'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v235'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -587,7 +588,7 @@ async function loadAll(){
   try{const f=await dbGet('meta','flows');S._flows=f&&f.flows||[];}catch(e){S._flows=[];}
   try{const t=await dbGet('meta','tripTpl');S._tripTpl=t?{name:t.name}:null;const c=await dbGet('meta','tripCfg');S._tripCfg=c||{};}catch(e){S._tripTpl=null;S._tripCfg={};} // v142: 출장비 양식 파일(meta, 백업·동기화 안 감)
   try{const h=await dbGet('meta','ecmsHubs');S._ecms=h?{hubs:h.hubs||[],cases:h.cases||[],stepImgs:h.stepImgs||{}}:{hubs:[],cases:[],stepImgs:{}};}catch(e){S._ecms={hubs:[],cases:[],stepImgs:{}};} // v139: ECMS 허브 표(IP는 코드에 없고 JSON 주입)
-  try{const k=await dbGet('meta','kb');S._kb=k?{lessons:k.lessons||[],cards:k.cards||[]}:null;const r=await dbGet('meta','kbRead');S._kbRead=new Set((r&&r.ids)||[]);}catch(e){S._kb=null;S._kbRead=new Set();} // v230
+  try{const k=await dbGet('meta','kb');S._kb=k?{lessons:k.lessons||[],cards:k.cards||[]}:null;const r=await dbGet('meta','kbRead');S._kbRead=new Set((r&&r.ids)||[]);const w=await dbGet('meta','kbWrong');S._kbWrong=(w&&w.map)||{};}catch(e){S._kb=null;S._kbRead=new Set();S._kbWrong={};} // v230
   try{const l=await dbGet('meta','lclinks');S._lcLinks=(l&&l.map)||{};}catch(e){S._lcLinks={};}
   try{const row=await dbGet('meta','fbConfig');if(row&&row.json)S._fbCfg=JSON.parse(row.json);}catch(e){S._fbCfg=null;}
   try{S._gcCfg=await dbGet('meta','gcCfg')||null;}catch(e){S._gcCfg=null;}
@@ -3985,12 +3986,39 @@ function devSec(id,eid,load,opt){ // opt={short 표시 이름, tk 정규화 이�
   return mansec+kbSec(id,o.short)+sec0('📷 기록 <span class="cnt">'+n+'</span>',`<div class="row" style="gap:6px">${tabs}</div><div id="dev-rec" style="margin-top:8px">${panels}</div>`,n>0); // v218: 0건이면 접음 — 맨 위 ＋작성 버튼과 같은 이름 탭이 나란히 보이지 않게
 }
 /* v230: 기초 공부 — 설비 이름·노드 종류로 관련 기초 레슨(데이터 기초지식_v1, meta 'kb')을 고른다 */
-const KB_TYPE={breaker:['L1-05','L1-08'],xfmr:['L1-03','L1-04','T-04','T-05'],bus:['L1-01','L1-02'],source:['L1-01','L1-02']}; // 노드 종류 → 레슨
+const KB_TYPE={breaker:['L1-05','L1-08','T-10'],xfmr:['L1-03','L1-04','T-04','T-05'],bus:['L1-01','L1-02'],source:['L1-01','L1-02']}; // 노드 종류 → 레슨
 const KB_MAP=[[/변압기|\bM?TR\b|TRANS/i,['L1-03','L1-04','T-04','T-05']],[/VCB|GCB|ACB|MCCB|ELB|차단기/i,['L1-05','L1-08']],[/\bDS\b|LBS|\bPF\b|퓨즈|단로기|개폐기|\bES\b/i,['L1-06']],
   [/\bCT\b|\bPT\b|GPT|ZCT|\bVT\b|계기용/i,['L1-07']],[/OCR|OCGR|계전|\b(50|51|87|27|59)\b|RELAY/i,['L1-08']],[/접지|GROUND|EARTH/i,['L1-09','L1-10']],
   [/케이블|CABLE/i,['L1-11','L1-12']],[/콘덴서|역률|\bSC\b|CAPACITOR/i,['L1-13']],[/인버터|VFD|VVVF|\bINV|고조파/i,['L1-14','L1-15']],
-  [/MOTOR|모터|전동기|PUMP|펌프|FAN|팬|BLOWER|송풍|COMP|압축기|MOV/i,['L1-15']],[/발전기|GEN|EDG|\bDG\b|UPS|ATS|비상/i,['L1-16']]];
-function kbFor(id,name){const n=id&&nodeById(id),s=(name||'')+' '+(n?n.name:'');return [...new Set([...(n&&KB_TYPE[n.type]||[]),...KB_MAP.filter(([r])=>r.test(s)).flatMap(([,l])=>l)])];}
+  [/MOTOR|모터|전동기|PUMP|펌프|FAN|팬|BLOWER|송풍|COMP|압축기|MOV/i,['L1-15','T-09']],[/발전기|GEN|EDG|\bDG\b|UPS|ATS|비상/i,['L1-16']]];
+const KB_NOTE=[[/\b46G?\b|역상/,['T-06','T-07']],[/ZCT|50G|51N|51G|67N|59G|\b64\b/,['T-07','T-08']]]; // v235: 노드 메모(보호 표기) → 이론 레슨
+const KB_ORDER=['L1-01','L1-02','T-01','T-02','L1-03','T-03','T-04','L1-04','T-05','L1-05','L1-06','L1-07','T-06','T-07','L1-08','T-10','L1-09','L1-10','T-08','L1-11','L1-12','L1-13','L1-14','L1-15','T-09','L1-16','L2-01','L2-02','L2-03','L2-04','L2-05','L2-06'];
+const KB_STEP=[1,3,7]; // 틀린 문제 복습 간격(일)
+function kbFor(id,name){const n=id&&nodeById(id),s=(name||'')+' '+(n?n.name:''),nt=n&&n.note||'';
+  return [...new Set([...(n&&KB_TYPE[n.type]||[]),...KB_MAP.filter(([r])=>r.test(s)).flatMap(([,l])=>l),...KB_NOTE.filter(([r])=>r.test(nt)).flatMap(([,l])=>l)])];}
+function kbNext(){const L=S._kb.lessons,ids=[...KB_ORDER.filter(i=>L.some(l=>l.id===i)),...L.map(l=>l.id).filter(i=>!KB_ORDER.includes(i))],id=ids.find(i=>!S._kbRead.has(i));return id?L.find(l=>l.id===id):null;}
+function kbDue(){const t=todayStr();return Object.entries(S._kbWrong||{}).filter(([,v])=>v.due<=t).map(([k])=>k);}
+async function kbRec(key,ok,rv){ // 틀리면 내일, 복습에서 맞히면 3일→7일→졸업
+  const W=S._kbWrong=S._kbWrong||{},w=W[key],add=d=>_dstr(new Date(Date.now()+d*864e5));
+  if(!ok)W[key]={step:0,due:add(KB_STEP[0])};else if(w&&rv){const s=w.step+1;if(s>=KB_STEP.length)delete W[key];else W[key]={step:s,due:add(KB_STEP[s])};}else return;
+  await dbPut('meta',{id:'kbWrong',map:W});
+}
+function kbQ(lid,q,i,rv){return `<div class="kbq" data-k="${lid}#${i}" data-rv="${rv?1:0}" style="margin:8px 0"><b>${esc(q.q)}</b>${q.o.map((o,j)=>`<div class="item click kbo" data-ok="${j===q.a?1:0}" onclick="kbAns(this)"><div class="t"><div class="n" style="white-space:normal">${j+1}. ${esc(o)}</div></div></div>`).join('')}<details><summary class="muted" style="cursor:pointer">해설</summary><div class="path-box">${esc(q.e||'')}</div></details></div>`;}
+function kbC(lid,c,i,rv){return `<div class="kbq kbc" data-k="${lid}#c${i}" data-rv="${rv?1:0}" data-a="${c.a}" data-tol="${c.tol||0.02}" style="margin:10px 0"><b>${esc(c.q)}</b>
+  <div class="row" style="gap:6px;margin-top:6px;align-items:center"><input type="number" step="any" inputmode="decimal" style="width:130px" oninput="this.closest('.kbc').querySelector('.kb-res').textContent=''"><span>${esc(c.u||'')}</span><button class="btn sm" onclick="kbCalc(this)">확인</button></div>
+  <div class="kb-res" style="margin-top:4px;font-weight:600"></div><details><summary class="muted" style="cursor:pointer">풀이</summary><div class="path-box">${esc(c.e||'')}</div></details></div>`;}
+function kbCalc(b){
+  const q=b.closest('.kbc'),inp=q.querySelector('input'),res=q.querySelector('.kb-res'),v=parseFloat(inp.value);
+  if(inp.value.trim()===''||isNaN(v)){res.textContent='값을 입력하세요';res.style.color='var(--danger)';return;}
+  const a=+q.dataset.a,ok=Math.abs(v-a)<=Math.abs(a)*(+q.dataset.tol);
+  res.textContent=ok?'✓ 정답 '+a:'✗ 정답 '+a;res.style.color=ok?'#2eaa5a':'#dc3c3c';q.querySelector('details').open=true;kbRec(q.dataset.k,ok,q.dataset.rv==='1');
+}
+function kbReview(){
+  const ks=kbDue();if(!ks.length){toast('복습할 문제 없음');return;}
+  const H=ks.map(k=>{const [lid,qi]=k.split('#'),l=S._kb.lessons.find(x=>x.id===lid);if(!l||!qi)return '';const c=qi[0]==='c',i=+qi.replace('c',''),it=c?(l.calc||[])[i]:(l.quiz||[])[i];
+    return it?`<div class="muted" style="margin-top:12px;font-size:12px">${esc(l.t)}</div>`+(c?kbC(lid,it,i,1):kbQ(lid,it,i,1)):'';}).join('');
+  openModal(`<h3>🔁 복습 ${ks.length}문제</h3>${H}<div class="row" style="margin-top:12px"><div class="grow"></div><button class="btn sm" onclick="closeModal();if(S.view==='kb')render()">닫기</button></div>`);
+}
 function kbItem(l){return `<div class="item click" onclick="kbOpen('${l.id}')"><div class="t"><div class="n" style="white-space:normal">${S._kbRead.has(l.id)?'✅':'📘'} ${esc(l.t)}</div><div class="d">${esc(l.f||'')} · ${l.min||''}분</div></div></div>`;}
 function kbSec(id,name){
   if(!S._kb)return '';const ids=kbFor(id,name),L=S._kb.lessons.filter(l=>ids.includes(l.id));
@@ -4011,20 +4039,25 @@ function kbOpen(lid){
     <div class="kb-h">📖 본문</div><div class="kb">${l.a}</div>
     ${l.tip?`<div class="kb-box">✍️ <b>답안 요령</b><br>${esc(l.tip)}</div>`:''}
     ${C.length?sec0('🎴 용어 <span class="cnt">'+C.length+'</span>',`<div class="kv">${C.map(c=>`<span class="k">${esc(c.t)}</span><span>${esc(c.d)}</span>`).join('')}</div>`,false):''}
-    ${Q.length?sec0('❓ 확인 문제 <span class="cnt">'+Q.length+'</span>',Q.map(q=>`<div class="kbq" style="margin:8px 0"><b>${esc(q.q)}</b>${q.o.map((o,i)=>`<div class="item click kbo" data-ok="${i===q.a?1:0}" onclick="kbAns(this)"><div class="t"><div class="n" style="white-space:normal">${i+1}. ${esc(o)}</div></div></div>`).join('')}<details><summary class="muted" style="cursor:pointer">해설</summary><div class="path-box">${esc(q.e||'')}</div></details></div>`).join(''),false):''}
-    <div class="row" style="margin-top:12px;gap:6px"><button class="btn ${S._kbRead.has(lid)?'ghost ':''}sm" onclick="kbMark('${lid}')">${S._kbRead.has(lid)?'읽음 취소':'✅ 읽음'}</button><div class="grow"></div>
+    ${Q.length?sec0('❓ 확인 문제 <span class="cnt">'+Q.length+'</span>',Q.map((q,i)=>kbQ(lid,q,i)).join(''),false):''}
+    ${(l.calc||[]).length?sec0('🧮 계산 문제 <span class="cnt">'+l.calc.length+'</span>',l.calc.map((c,i)=>kbC(lid,c,i)).join(''),false):''}
+    <div class="row" style="margin-top:12px;gap:6px"><button class="btn ${S._kbRead.has(lid)?'ghost ':''}sm" onclick="kbMark('${lid}')">${S._kbRead.has(lid)?'읽음 취소':'✅ 읽음'}</button>
+    ${S._kbRead.has(lid)&&kbNext()?`<button class="btn sm" onclick="kbOpen('${kbNext().id}')">다음 ▶</button>`:''}<div class="grow"></div>
     <button class="btn ghost sm" onclick="${back?`_cardReopen('${esc(back)}')`:'closeModal()'}">닫기</button></div>`);
 }
 function kbAns(el){ // 고른 보기 ✓/✗, 틀리면 정답도 표시, 해설 펼침
   const q=el.closest('.kbq');q.querySelectorAll('.kbo').forEach(o=>o.classList.remove('kb-ok','kb-ng'));
   el.classList.add(el.dataset.ok==='1'?'kb-ok':'kb-ng');q.querySelector('.kbo[data-ok="1"]').classList.add('kb-ok');q.querySelector('details').open=true;
+  if(q.dataset.k&&!q.dataset.done){q.dataset.done=1;kbRec(q.dataset.k,el.dataset.ok==='1',q.dataset.rv==='1');} // 첫 선택만 기록
 }
 async function kbMark(lid){S._kbRead.has(lid)?S._kbRead.delete(lid):S._kbRead.add(lid);await dbPut('meta',{id:'kbRead',ids:[...S._kbRead]});kbOpen(lid);if(S.view==='kb')render();}
 function vKb(){
   if(!S._kb)return `<div class="card"><div class="empty">기초지식 데이터가 없습니다 — 기초지식_v1.json을 가져오세요</div></div><div class="botpad"></div>`;
-  const L=S._kb.lessons,r=L.filter(l=>S._kbRead.has(l.id)).length,G=[['S1','설비 기초'],['S3','전기 이론'],['S2','법령·안전']];
-  return G.map(([st,nm])=>`<div class="card"><h2>${nm}</h2>${L.filter(l=>l.st===st).map(kbItem).join('')}</div>`).join('')
-    +`<div class="muted" style="text-align:center">읽음 ${r} / ${L.length}</div><div class="botpad"></div>`;
+  const L=S._kb.lessons,r=L.filter(l=>S._kbRead.has(l.id)).length,G=[['S1','설비 기초'],['S3','전기 이론'],['S2','법령·안전']],nx=kbNext(),due=kbDue().length;
+  const top=`<div class="card"><h2>공부 순서</h2>${nx?`<div class="item click" onclick="kbOpen('${nx.id}')"><div class="t"><div class="n" style="white-space:normal">▶ ${esc(nx.t)}</div><div class="d">다음 레슨 · ${nx.min||''}분</div></div></div>`:'<div class="muted">모든 레슨 읽음</div>'}
+    ${due?`<button class="btn full" style="margin-top:8px" onclick="kbReview()">🔁 복습 ${due}문제</button>`:''}
+    <div class="kb-bar"><span style="width:${Math.round(r/L.length*100)}%"></span></div><div class="muted" style="font-size:12px">읽음 ${r} / ${L.length}</div></div>`;
+  return top+G.map(([st,nm])=>{const g=L.filter(l=>l.st===st);return `<div class="card"><h2>${nm} <span class="cnt">${g.filter(l=>S._kbRead.has(l.id)).length}/${g.length}</span></h2>${g.map(kbItem).join('')}</div>`;}).join('')+`<div class="botpad"></div>`;
 }
 function devTab(k){S._devTab=k;document.querySelectorAll('.dv-p').forEach(e=>e.style.display=e.dataset.k===k?'':'none');document.querySelectorAll('.dv-t').forEach(e=>e.classList.toggle('ghost',e.dataset.k!==k));}
 const sec0=(t,b,open)=>`<details class="card" style="margin:8px 0;padding:8px 12px"${open?' open':''}><summary style="cursor:pointer;font-weight:600">${t}</summary><div style="margin-top:8px">${b}</div></details>`;
