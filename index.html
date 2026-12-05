@@ -527,7 +527,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v247'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v248'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -4022,7 +4022,19 @@ function kbReview(){
     return it?`<div class="muted" style="margin-top:12px;font-size:12px">${esc(l.t)}</div>`+(c?kbC(lid,it,i,1):kbQ(lid,it,i,1)):'';}).join('');
   openModal(`<h3>🔁 복습 ${ks.length}문제</h3>${H}<div class="row" style="margin-top:12px"><div class="grow"></div><button class="btn sm" onclick="closeModal();if(S.view==='kb')render()">닫기</button></div>`);
 }
-function kbItem(l){return `<div class="item click" onclick="kbOpen('${l.id}')"><div class="t"><div class="n" style="white-space:normal">${S._kbRead.has(l.id)?'✅':'📘'} ${esc(l.t)}</div><div class="d">${esc(l.f||'')} · ${l.min||''}분</div></div></div>`;}
+function kbBank(si){ // v248: 전체·단계별 무작위 10문제 — 틀리면 kbRec로 복습에 들어감
+  const L=S._kb.lessons,ids=si==null?L.map(l=>l.id):KB_STAGES[si][1],P=[];
+  ids.forEach(id=>{const l=L.find(x=>x.id===id);if(!l)return;(l.quiz||[]).forEach((q,i)=>P.push([l,0,q,i]));(l.calc||[]).forEach((c,i)=>P.push([l,1,c,i]));});
+  for(let i=P.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[P[i],P[j]]=[P[j],P[i]];}
+  const Q=P.slice(0,10);if(!Q.length){toast('문제 없음');return;}
+  openModal(`<h3>🎲 ${si==null?'전체':esc(KB_STAGES[si][0])} · ${Q.length}문제</h3>`+Q.map(([l,c,it,i])=>`<div class="muted" style="margin-top:12px;font-size:12px">${esc(l.t)}</div>`+(c?kbC(l.id,it,i,0):kbQ(l.id,it,i,0))).join('')
+   +`<div class="row" style="margin-top:12px"><button class="btn sm ghost" onclick="kbBank(${si==null?'null':si})">🎲 다시</button><div class="grow"></div><button class="btn sm" onclick="closeModal();if(S.view==='kb')render()">닫기</button></div>`);
+}
+function kbFind(v){ // v248: 제목·요점·본문 검색 → 단계 목록에서 걸러 보이기
+  const q=v.trim().toLowerCase();if(q&&!S._kbIdx)S._kbIdx=new Map(S._kb.lessons.map(l=>[l.id,(l.id+' '+l.t+' '+(l.f||'')+' '+(l.tip||'')+' '+[].concat((l.site&&l.site.sum)||[]).join(' ')+' '+(l.a||'').replace(/<[^>]+>/g,' ')).toLowerCase()]));
+  document.querySelectorAll('.kb-st').forEach(d=>{let n=0;d.querySelectorAll('[data-id]').forEach(e=>{const s=!q||S._kbIdx.get(e.dataset.id).includes(q);e.style.display=s?'':'none';n+=s;});d.style.display=q&&!n?'none':'';if(q)d.open=!!n;});
+}
+function kbItem(l){return `<div class="item click" data-id="${l.id}" onclick="kbOpen('${l.id}')"><div class="t"><div class="n" style="white-space:normal">${S._kbRead.has(l.id)?'✅':'📘'} ${esc(l.t)}</div><div class="d">${esc(l.f||'')} · ${l.min||''}분</div></div></div>`;}
 function kbSec(id,name){
   if(!S._kb)return '';const ids=kbFor(id,name),L=S._kb.lessons.filter(l=>ids.includes(l.id));
   return L.length?sec0('📚 기초 <span class="cnt">'+L.length+'</span>',L.map(kbItem).join(''),false):'';
@@ -4658,11 +4670,13 @@ function kbAns(el){ // 고른 보기 ✓/✗, 틀리면 정답도 표시, 해설
 async function kbMark(lid){S._kbRead.has(lid)?S._kbRead.delete(lid):S._kbRead.add(lid);await dbPut('meta',{id:'kbRead',ids:[...S._kbRead]});kbOpen(lid);if(S.view==='kb')render();}
 function vKb(){
   if(!S._kb)return `<div class="card"><div class="empty">기초지식 데이터가 없습니다 — 기초지식_v1.json을 가져오세요</div></div><div class="botpad"></div>`;
-  const L=S._kb.lessons,r=L.filter(l=>S._kbRead.has(l.id)).length,G=[['S0','전기 첫걸음'],['S7','기초 마무리'],['S5','기사 심화'],['S1','설비 기초'],['S3','전기 이론'],['S4','동작 원리'],['S2','법령·안전'],['S8','현장 실무']],nx=kbNext(),due=kbDue().length;
+  const L=S._kb.lessons,r=L.filter(l=>S._kbRead.has(l.id)).length,nx=kbNext(),due=kbDue().length,cur=nx?kbStage(nx.id):'';S._kbIdx=null;
+  const G=KB_STAGES.map((s,i)=>[s[0],s[1].map(id=>L.find(l=>l.id===id)).filter(Boolean),i]),rest=L.filter(l=>!KB_ORDER.includes(l.id));if(rest.length)G.push(['기타',rest,null]);
   const top=`<div class="card"><h2>공부 순서</h2>${nx?`<div class="item click" onclick="kbOpen('${nx.id}')"><div class="t"><div class="n" style="white-space:normal">▶ ${esc(nx.t)}</div><div class="d">${esc(kbStage(nx.id)||'다음 레슨')} · ${nx.min||''}분</div></div></div>`:'<div class="muted">모든 레슨 읽음</div>'}
-    ${due?`<button class="btn full" style="margin-top:8px" onclick="kbReview()">🔁 복습 ${due}문제</button>`:''}
-    <div class="kb-bar"><span style="width:${Math.round(r/L.length*100)}%"></span></div><div class="muted" style="font-size:12px">읽음 ${r} / ${L.length}</div></div>`;
-  return top+G.map(([st,nm])=>{const g=L.filter(l=>l.st===st);return `<div class="card"><h2>${nm} <span class="cnt">${g.filter(l=>S._kbRead.has(l.id)).length}/${g.length}</span></h2>${g.map(kbItem).join('')}</div>`;}).join('')+`<div class="botpad"></div>`;
+    <div class="row" style="gap:6px;margin-top:8px">${due?`<button class="btn grow" onclick="kbReview()">🔁 복습 ${due}문제</button>`:''}<button class="btn ghost grow" onclick="kbBank(null)">🎲 문제</button></div>
+    <div class="kb-bar"><span style="width:${Math.round(r/L.length*100)}%"></span></div><div class="muted" style="font-size:12px">읽음 ${r} / ${L.length}</div>
+    <input type="search" placeholder="레슨 검색" oninput="kbFind(this.value)" style="width:100%;margin-top:8px"></div>`;
+  return top+G.map(([nm,g,i])=>{const rd=g.filter(l=>S._kbRead.has(l.id)).length;return `<details class="card kb-st"${nm===cur?' open':''}><summary style="cursor:pointer"><b>${esc(nm)}</b> <span class="cnt">${rd}/${g.length}</span><div class="kb-bar"><span style="width:${Math.round(rd/g.length*100)}%"></span></div></summary>${i!=null?`<button class="btn sm ghost" style="margin:6px 0" onclick="kbBank(${i})">🎲 이 단계 문제</button>`:''}${g.map(kbItem).join('')}</details>`;}).join('')+`<div class="botpad"></div>`;
 }
 function devTab(k){S._devTab=k;document.querySelectorAll('.dv-p').forEach(e=>e.style.display=e.dataset.k===k?'':'none');document.querySelectorAll('.dv-t').forEach(e=>e.classList.toggle('ghost',e.dataset.k!==k));}
 const sec0=(t,b,open)=>`<details class="card" style="margin:8px 0;padding:8px 12px"${open?' open':''}><summary style="cursor:pointer;font-weight:600">${t}</summary><div style="margin-top:8px">${b}</div></details>`;
