@@ -532,7 +532,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v256'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v257'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -601,6 +601,7 @@ async function loadAll(){
   try{const dp=await dbGet('meta','dept');S._dept=dp&&dp.v&&DEPTS[dp.v]?dp.v:'전력계통과';}catch(e){S._dept='전력계통과';}
   try{const u=await dbGet('meta','usage');S._use=u&&u.v||null;}catch(e){S._use=null;}
   try{const fm=await dbGet('meta','fieldMode');S._fieldMode=fm?fm.v:true;}catch(e){S._fieldMode=true;}
+  try{const co=await dbGet('meta','cardOpen');S._cardSec=co&&co.v||{};}catch(e){S._cardSec={};} // v257 카드 섹션 펼침 기억
   // v134: 삭제 표시(deleted) 기록은 화면용 S에서 뺀다. 90일 지난 표시는 실제로 지운다(로그인 중이면 서버에서도)
   for(const s of V2_SYNC){
     for(const x of (S[s]||[]).filter(x=>x.deleted&&_v2Old(x))){try{await dbDel(s,x.id);fbRemove(s,x.id);}catch(e){}}
@@ -2948,6 +2949,7 @@ function vTree(){
   const SUBS=[['zone','🏢설비동'],['path','↳ 경로'],['drill','☰ 드릴다운'],['diagram','▤ 단선도']];
   const zEmpty=`<div class="empty">설비동 데이터가 아직 없습니다.<br><br>[초기 데이터 가져오기]에서 <b>설비동_v1.json</b>을 넣으면 여기에 설비동 카드가 생깁니다.<br><br><button class="btn sm" onclick="importAll()">📥 JSON 가져오기</button></div>`;
   const adv=sub==='drill'||sub==='diagram'||S._treeAdv;
+  if(sub==='zone'&&hasZ&&S._zoneId)return vZone()+'<div class="botpad"></div>'; // v257: 설비동 안에서는 계통 도구 머리(트리 검색·설비동/경로/고급·범례) 없이
   const body=sub==='zone'?(hasZ?vZone():zEmpty):sub==='drill'?vTreeDrill():(sub==='diagram'?vTreeDiagram():vTreePath());
   return `<div class="card"><h2>🔌 전원계통 트리 <span class="cnt">${S.tree.length}노드</span></h2>
     <div class="row" style="gap:6px;margin-bottom:8px">
@@ -2968,7 +2970,7 @@ function vTree(){
     </div>
   </div>`+treeLotoCard();
 }
-function treeSubTab(t){S._treeSubTab=t;if(t==='diagram')_tdNeedFit=true;render();}
+function treeSubTab(t){S._treeSubTab=t;S._zoneFind=0;if(t==='diagram')_tdNeedFit=true;render();}
 function treeAdv(){
   const s=S._treeSubTab;
   if(s==='drill'||s==='diagram'){S._treeSubTab='path';S._treeAdv=false;}else S._treeAdv=!S._treeAdv;
@@ -3782,10 +3784,10 @@ function vZone(){
         <button class="btn ghost sm" onclick="zoneDwgZ(0.8)">−</button><button class="btn ghost sm" onclick="zoneDwgZ(1.25)">＋</button><div class="grow"></div><button class="btn sm" onclick="zoneDwgFull()">⛶ 전체화면</button></div>
       <div class="muted" id="zd-msg"></div><div style="overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px;background:#fff"><canvas id="zd-cv" style="display:block"></canvas></div>
       <div class="muted" style="margin-top:6px">${esc(dw[S._zdI||0]&&dw[S._zdI||0].title||'')}</div>`:'<div class="empty">연결된 단선도 표기 없음</div>';
-  const body=tab==='flow'?flowTab(z):tab==='table'?`<div class="row" style="gap:6px;margin:0 0 8px"><input class="grow" placeholder="회선 검색: 번호·태그·설명·kW" value="${esc(S._zq||'')}" oninput="zoneFilter(this.value)"><button class="btn ghost sm" onclick="S._zoneSpare=${hide?'false':'true'};render()">${hide?'SPARE 보이기':'SPARE 숨기기'}</button></div>${tbls}<div class="muted" style="margin-top:4px">줄을 탭하면 설비 카드(전원 경로·연결·로직·정전 영향), ⚡는 로직 카드, 📐는 단선도 PDF가 바로 열립니다.</div>`
+  const body=tab==='flow'?flowTab(z):tab==='table'?`<div class="row" style="gap:6px;margin:0 0 8px"><input class="grow" placeholder="회선 검색: 번호·태그·설명·kW" value="${esc(S._zq||'')}" oninput="zoneFilter(this.value)"><button class="btn ghost sm" onclick="S._zoneSpare=${hide?'false':'true'};render()">${hide?'SPARE 보이기':'SPARE 숨기기'}</button></div>${tbls}`
     :tab==='logic'?cardsHtml:tab==='dwg'?dwgHtml
     :`<div class="muted" style="margin:0 0 6px">■ <span style="color:var(--ok)">가압</span> ■ 정지 · 차단기 칩을 탭하면 개방 시 정전범위</div>${chainHtml}`;
-  return `<div class="row" style="gap:6px;margin-bottom:8px;align-items:center"><button class="btn ghost sm" onclick="S._zoneId='';render()">◀ 설비동 목록</button>
+  return `<div class="row" style="gap:6px;margin-bottom:8px;align-items:center"><button class="btn ghost sm" onclick="if(S._zoneFind){S._zoneFind=0;S._zoneId='';go('find')}else{S._zoneId='';render()}">‹ 뒤로</button>
       <div class="grow" style="font-weight:600">🏢 ${esc(z.name)}</div></div>
     <div class="row" style="gap:6px;margin-bottom:10px">${TABS.map(([k,l])=>`<button class="btn ${tab===k?'':'ghost'} sm grow" style="white-space:nowrap;padding-left:4px;padding-right:4px" onclick="S._zoneTab='${k}';render()">${l}${k==='logic'?' '+cards.length:k==='dwg'?' '+dw.length:''}</button>`).join('')}</div>
     ${body}`;
@@ -4735,7 +4737,7 @@ function openCard(id){
   const n=nodeById(id);if(!n){toast('노드 없음');return;}
   if(n.type==='bus'||n.type==='source'){if(n.equipId&&S.equipment.some(x=>x.id===n.equipId)){openEquip(n.equipId,1);return;}nodeMenu(id);return;} // v216: MCC·L/C 판넬(설비 대장 있음)은 기록 화면으로, 분석은 그 안 🔬
   const kids=nodeKids(id),load=n.type==='load'?n:kids.find(k=>k.type==='load'),live=energizedSet([],{normal:true});
-  const zp=_cardZone(n),title=(load||n).name,sec=(t,b,open,sub)=>b?`<details class="card" style="margin:8px 0;padding:8px 12px"${open?' open':''}><summary style="cursor:pointer;font-weight:600">${t}${sub?`<div class="muted" style="font-weight:400;font-size:12px;margin-top:2px">${sub}</div>`:''}</summary><div style="margin-top:8px">${b}</div></details>`:'';
+  const title=(load||n).name;
   // 전원 경로: 인입 → 이 회선 (탭하면 그 노드 메뉴)
   const path=pathUp(id).slice().reverse(),dot=x=>live.has(x.id)?'🟢':'⚪';
   const row=x=>{const cur=x.id===id,lab=x.type==='breaker'?(x.normalState==='NO'?'N.O':'N.C'):esc(x.voltage||NODE_TYPES[x.type][1]);
@@ -4756,16 +4758,18 @@ function openCard(id){
     <div class="d" style="white-space:normal">트립 소스 ${(c.trip||[]).length} · 회선번호 ${(c.circuits||[]).length}${c.logicDwg?' · 로직도 '+esc(c.logicDwg):''}</div></div><span class="badge b-blue">열기</span></div>${c.gap?`<div class="section-note">미확보: ${esc(c.gap)}</div>`:''}`:'';
   // 정전 영향: 이 회선(또는 부하면 그 급전 차단기)을 열면
   const fb=n.type==='breaker'?n:pathUp(id).find(x=>x.type==='breaker'),o=fb?outageOf(fb.id):null;
+  /* v257 격리: 타사 LOTO 앱처럼 순번 목록 하나(끌 차단기 → 자동투입·내부 전원 막기 → 검전) + 정전 범위 + 전원 경로 + 로직 */
+  const fbNm=fb?esc(_kdShort((fb.name||'').replace(/\s*\(.*$/,''),30)):'',eqD=o?o.dead.filter(d=>d.type!=='breaker'&&d.type!=='source'):[];
   let impH='';
   if(fb){
-    const eq=o.dead.filter(d=>d.type!=='breaker'&&d.type!=='source'),src=o.dead.filter(d=>d.type==='source'),nb=o.dead.filter(d=>d.type==='breaker').length;
-    impH=`<div class="muted" style="margin-bottom:4px">${fb.id===id?'이 차단기':esc(_kdShort(fb.name,28))+' (급전 차단기)'} 개방 시 정전 <span class="cnt">${eq.length}</span> <span class="muted">(차단기 ${nb}개 별도)</span></div>
-      <div class="path-box">${eq.slice(0,14).map(d=>esc(_kdShort(d.name,44))).join('<br>')||'정전 없음 — 다른 경로(타이·이중급전)로 계속 가압됩니다'}${eq.length>14?`<br>… 외 ${eq.length-14}`:''}</div>
-      ${src.length?`<div class="section-note">정전 구역 안 내부 전원 ${src.map(x=>esc(_kdShort(x.name,20))).join(', ')} — 기동하면 다시 살아나므로 기동 방지 필요</div>`:''}
-      ${o.casc.length?`<div class="section-note">동시 트립: ${o.casc.map(x=>esc(x.tag)).join(', ')}</div>`:''}
-      ${o.auto.length?`<div class="section-note" style="color:var(--danger)">⚠️ 자동투입: ${o.auto.map(x=>esc(x.tag)).join(', ')}</div>`:''}
-      ${stateWarnHtml()}
-      <button class="btn ghost sm" onclick="closeModal();nodeMenu('${fb.id}')">색칠 단선도·격리 상세</button>`;
+    const src=o.dead.filter(d=>d.type==='source');
+    const st=[`개방·잠금 <b>${fbNm}</b> <span class="muted">${fb.normalState==='NO'?'N.O':'N.C'}${fb.id===id?'':' · 급전 차단기'}</span>`,
+      ...(o.auto.length?[`<span style="color:var(--danger)">⚠️ 자동투입 막기</span> ${o.auto.map(x=>esc(x.tag)).join(', ')}`]:[]),
+      ...(src.length?[`내부 전원 기동 방지 ${src.map(x=>esc(_kdShort(x.name,20))).join(', ')}`]:[]),
+      ...(o.casc.length?[`동시 트립 확인 ${o.casc.map(x=>esc(x.tag)).join(', ')}`]:[]),'검전 확인 후 작업'];
+    impH=`<ol style="margin:0 0 8px;padding-left:22px;line-height:1.9">${st.map(s=>`<li>${s}</li>`).join('')}</ol>${stateWarnHtml()}
+      <div class="muted" style="margin:8px 0 4px">끄면 정전 ${eqD.length}곳</div>
+      <div class="path-box">${eqD.slice(0,14).map(d=>esc(_kdShort(d.name,44))).join('<br>')||'정전 없음 — 다른 경로(타이·이중급전)로 계속 가압'}${eqD.length>14?`<br>… 외 ${eqD.length-14}`:''}</div>`;
   }
   // v94: 설비 마스터 연결분 — 사양·정비등급·이력, 이 설비에 걸린 할 일·현안·법정검사
   const eid=[n,load].filter(Boolean).map(x=>x.equipId).find(Boolean),e=eid?S.equipment.find(x=>x.id===eid):null;
@@ -4787,57 +4791,54 @@ function openCard(id){
   hist.sort((a,b)=>(b.d||'').localeCompare(a.d||''));
   const yAgo=_dstr(new Date(Date.now()-365*864e5)),f1=e?S.faults.filter(f=>f.equipId===e.id&&(f.date||'')>=yAgo).length:0,
     reH=f1>=2?` <span class="badge b-red">재발 ${f1}</span>`:''; // v214: 최근 1년 고장 2건 이상
-  const histH=hist.slice(0,15).map(h=>`<div class="item${h.oc?' click':''}"${h.oc?` onclick="${h.oc}"`:''}><div class="t"><div class="n" style="white-space:normal">${esc(h.t)}</div><div class="d">${esc(h.d||'')}${h.s?' · '+esc(h.s):''}</div></div></div>`).join('')
-    +(e?`<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn ghost sm" onclick="editFault('','${e.id}')">＋ 고장 기록</button><button class="btn ghost sm" onclick="editNote('','${e.id}')">＋ 메모</button><button class="btn ghost sm" onclick="openEquip('${e.id}',1)">설비 상세 (사진·측정·수정)</button></div>`:'');
   // 도면: 근거 단선도 (펼침)
   const items=_nodeSl(n).map(no=>_dwgItem(no));window._hubItems=items;items.forEach(it=>it.grp=items);window._hubTag=title;
   const dwgH=items.map((it,i)=>`<div class="item click" onclick="hubGo(${i})"><div class="t"><div class="n" style="white-space:normal">${esc((it.no||'').replace(/^602-\d-E-/,''))}</div><div class="d" style="white-space:normal">${esc(it.title||'')}</div></div><span class="badge ${it.d?'b-blue':'b-gray'}">${it.d?'열기':'PDF 없음'}</span></div>`).join('');
   const short=_kdShort(c0?c0.tag:(n.name||'').replace(/\s*\(.*$/,''),30).replace(/['"\\]/g,'');
-  if(fieldOn()){ // v97 현장 모드: 끌 차단기 → 정전 영향 → 전원 경로 → 이력·현장 문서 → 도면 → 사양. 로직·연결 설비·분석 버튼은 분석 메뉴에서
-    const eqN=o?o.dead.filter(d=>d.type!=='breaker'&&d.type!=='source').length:0;
-    const fds=tk.length>=4?S.notes.filter(x=>x.kind==='fdoc'&&x.v&&_normTag((x.v.place||'')+' '+(x.v.equip||'')).includes(tk)):[];
-    const fdH=fds.map(d=>`<div class="item click" onclick="openFdoc('${d.id}')"><div class="t"><div class="n" style="white-space:normal">📄 ${esc(d.tag)} · ${esc(d.content)}</div><div class="d">${esc(d.date)}</div></div></div>`).join('');
-    openModal(`<h3>${esc(title)}</h3>
-    <div class="muted">${zp?'🏢 '+esc(zp.z.name)+' · ':''}${NODE_TYPES[n.type][1]}${n.voltage?' · '+esc(n.voltage):''}${e&&e.tagNo?' · '+esc(e.tagNo):''} · ${live.has(id)?'🟢 가압':'⚪ 무전압'}</div>
-    ${fb?`<div class="path-box" style="margin-top:8px">🔒 끌 차단기 <b>${esc(_kdShort((fb.name||'').replace(/\s*\(.*$/,''),30))}</b> <span class="muted">${fb.normalState==='NO'?'N.O':'N.C'}</span><br>
-      ⚡ 끄면 정전 <b>${eqN}</b>곳${o.auto.length?` · <span style="color:var(--danger)">⚠️ 자동투입 ${o.auto.length}</span>`:''}</div>`:''}
-    <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
-      ${n.type==='load'||n.type==='breaker'?`<button class="btn" onclick="startLoto('${id}')">🔒 LOTO 시작</button>`:''}
-      ${cardDocBtns(short,eid||(load&&load.id)||id)}
-      <button class="btn ghost sm" onclick="cardTodo('${esc(ref)}','${esc(short)}')">＋ 할 일</button>
-      <button class="btn ghost sm" onclick="addMeas('${esc(mk)}')">＋ 측정</button></div>
-    ${devLoc(id,eid,load,{short})}
-    ${devSec(id,eid,load,{short,tk})}
-    ${sec('📌 걸린 일 <span class="cnt">'+nowH.length+'</span>',nowH.join(''),true)}
-    ${sec('🔌 정전 영향',impH,false)}
-    ${sec('⚡ 전원 경로',pathH,false,pathSub)}
-    ${sec('📝 이력·현장 문서 <span class="cnt">'+(hist.length+fds.length)+'</span>'+reH,fdH+histH||'<div class="muted">기록 없음</div>',true)}
-    ${sec('📐 도면 <span class="cnt">'+items.length+'</span>',dwgH,items.length<=3)}
-    ${sec('🛡 보호·사양',protH+noteFull+specH,false)}
-    <div class="row" style="margin-top:12px"><div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);window._cardOpen=id;
-    return;
-  }
+  /* v257 카드 = 머리(이름·위치·급전 한 줄·끌 차단기) + 작성 버튼 + 섹션 5개(제목·건수만, 빈 섹션은 숨김, 펼침은 기억 — SAP Asset Manager 방식).
+     옛 현장 모드/PC 두 갈래와 기록·이력 두 칸(중복)을 하나로. 분석·편집은 맨 아래 🔬 */
+  const key=eid||(load&&load.id)||id,k=esc(key),AL=_devAlias(key,short);
+  window._cardNext=id;S._cardSec=S._cardSec||{};
+  const csec=(sk,t,cnt,b,def)=>{if(!b)return '';const op=sk in S._cardSec?S._cardSec[sk]:def;
+    return `<details class="card" data-k="${sk}" style="margin:8px 0;padding:10px 12px"${op?' open':''}><summary style="cursor:pointer;font-weight:600;padding:4px 0" onclick="cardSecMem(this.parentNode)">${t}${cnt?` <span class="cnt">${cnt}</span>`:''}</summary><div style="margin-top:8px">${b}</div></details>`;};
+  // 급전 한 줄(↑)·하위 개수(↓) — 전체 경로는 격리 섹션에
+  const upN=fb&&fb.id!==id?fb:(n.parentId&&nodeById(n.parentId));
+  const upH=upN?`<div class="item click" style="padding:6px 0" onclick="openCard('${upN.id}')"><div class="t"><div class="n" style="white-space:normal">↑ ${esc(_kdShort((upN.name||'').replace(/\s*\(.*$/,''),34))} <span class="muted">${upN.type==='breaker'?(upN.normalState==='NO'?'N.O':'N.C'):esc(upN.voltage||'')}</span></div><div class="d">${pathSub}</div></div><span class="tkid-arr">›</span></div>`:'';
+  // 기록 = 현장 문서(점검보고서·조치매뉴얼·사진대장) + 고장·메모·점검·측정 이력 + 사진·PDF 를 날짜순 한 목록으로
+  const fds=S.notes.filter(x=>x.kind==='fdoc'&&x.v&&(x.devKey?AL.has(x.devKey):(tk.length>=4&&_normTag((x.v.place||'')+' '+(x.v.equip||'')).includes(tk))));
+  const ph=devPhotos(key,[id,load&&load.id].filter(Boolean),eid),lk=(_devLk()[key]||[]).map(x=>({...x,d:S.docs.find(y=>y.id===x.id)})).filter(x=>x.d);
+  const tl=[...fds.map(x=>({d:x.date,t:'📄 '+(x.tag||'')+' · '+(x.content||''),oc:`openFdoc('${x.id}','','','${k}')`})),...hist].sort((a,b)=>(b.d||'').localeCompare(a.d||''));
+  const recH=tl.slice(0,S._cardAll?999:12).map(h=>`<div class="item${h.oc?' click':''}"${h.oc?` onclick="${h.oc}"`:''}><div class="t"><div class="n" style="white-space:normal">${esc(h.t)}</div><div class="d">${esc(h.d||'')}${h.s?' · '+esc(h.s):''}</div></div></div>`).join('')
+    +(tl.length>12&&!S._cardAll?`<button class="btn ghost sm full" onclick="S._cardAll=1;openCard('${id}');S._cardAll=0">전체 ${tl.length}건</button>`:'')
+    +lk.map(x=>`<div class="item"><div class="t click" onclick="viewDoc('${x.id}')"><div class="n" style="white-space:normal">📎 ${esc(x.d.title||x.d.name)}</div><div class="d">${esc((x.d.ext||'').toUpperCase())}</div></div><button class="btn ghost sm" onclick="devUnlink('${k}','${x.id}')">✕</button></div>`).join('')
+    +(ph.length?`<div class="photostrip" style="margin:6px 0">${ph.map(p=>`<div class="thumb"><img src="${p.dataUrl}" onclick="viewPhoto('${p.id}')"><button class="thx" onclick="delPhoto('${p.id}')">✕</button><button class="thx" style="top:auto;bottom:2px" onclick="photoEdit('${p.id}')">✏️</button></div>`).join('')}</div>`:'');
+  // 자료 = 관련 매뉴얼 + 도면 + 기초 공부
+  const kbL=S._kb?S._kb.lessons.filter(l=>kbFor(id,short).includes(l.id)):[],lab=t=>`<div class="muted" style="margin:10px 0 2px">${t}</div>`;
+  setTimeout(manFill,60);
+  const refH=`${lab('📖 매뉴얼')}<div id="man-rec" data-k="${k}" data-nm="${esc(short)}" data-re="${esc(_manRe(short))}"></div><button class="btn ghost sm" onclick="manPick('${k}')">＋ 매뉴얼 연결</button>
+    ${items.length?lab('📐 도면')+dwgH:''}${kbL.length?lab('📚 기초 공부')+kbL.map(kbItem).join(''):''}
+    <button class="btn ghost sm" style="margin-top:8px" onclick="closeModal();openHub('${id}')">🧭 도면·로직 허브</button>`;
+  const more=[['addMeas',`'${esc(mk)}'`,'＋ 측정'],['cardTodo',`'${esc(ref)}','${esc(short)}'`,'＋ 할 일'],...(e?[['editFault',`'','${e.id}'`,'＋ 고장'],['editNote',`'','${e.id}'`,'＋ 메모']]:[]),
+    ['devAddPhoto',`'${k}','pic'`,'📎 사진'],['devAddDoc',`'${k}','rep'`,'📎 PDF'],['devPickDoc',`'${k}','rep'`,'📎 문서함에서']];
   openModal(`<h3>${esc(title)}</h3>
-    <div class="muted">${zp?'🏢 '+esc(zp.z.name)+' › '+esc((zp.p.name||'').replace(/\s*\(.*$/,''))+' · ':''}${NODE_TYPES[n.type][1]}${n.voltage?' · '+esc(n.voltage):''}${load&&load!==n?' · '+esc(n.name):''}${e&&e.tagNo?' · '+esc(e.tagNo):''} · ${live.has(id)?'🟢 가압':'⚪ 무전압'}</div>
+    <div class="muted">${NODE_TYPES[n.type][1]}${n.voltage?' · '+esc(n.voltage):''}${e&&e.tagNo?' · '+esc(e.tagNo):''} · ${live.has(id)?'🟢 가압':'⚪ 무전압'}</div>
+    ${devLoc(id,eid,load,{short})}${upH}
+    ${fb?`<div class="path-box click" style="margin-top:6px" onclick="cardSecGo('iso')">🔒 끌 차단기 <b>${fbNm}</b> <span class="muted">${fb.normalState==='NO'?'N.O':'N.C'}</span> · ⚡ 정전 <b>${eqD.length}</b>곳${o.auto.length?` · <span style="color:var(--danger)">⚠️ 자동투입 ${o.auto.length}</span>`:''} ›</div>`:''}
     <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
       ${n.type==='load'||n.type==='breaker'?`<button class="btn" onclick="startLoto('${id}')">🔒 LOTO 시작</button>`:''}
-      <button class="btn ghost sm" onclick="cardTodo('${esc(ref)}','${esc(_kdShort(c0?c0.tag:(n.name||'').replace(/\s*\(.*$/,''),30).replace(/['"\\]/g,''))}')">＋ 할 일</button>
-      <button class="btn ghost sm" onclick="addMeas('${esc(mk)}')">＋ 측정</button>
-      ${cardDocBtns(short,eid||(load&&load.id)||id)}<button class="btn ghost sm" onclick="closeModal();openHub('${id}')">📐 도면·로직</button></div>
-    ${devLoc(id,eid,load,{short})}
-    ${devSec(id,eid,load,{short,tk})}
-    ${sec('📌 걸린 일 <span class="cnt">'+nowH.length+'</span>',nowH.join(''),true)}
-    ${sec('🔌 정전 영향',impH,true)}
-    ${sec('⚡ 전원 경로',pathH,false,pathSub)}
-    ${sec('🛡 보호·사양',protH+noteFull+specH,true)}
-    ${sec('🧠 동작 로직',logicH,true)}
-    ${sec('📐 도면 <span class="cnt">'+items.length+'</span>',dwgH,false)}
-    ${sec('📝 이력 <span class="cnt">'+hist.length+'</span>'+reH,histH,!!reH)}
-    ${sec('🔗 연결 설비 <span class="cnt">'+(kids.length+ties.length)+'</span>',conH,false)}
+      ${cardDocBtns(short,key)}<button class="btn ghost sm" onclick="const r=this.parentNode.nextElementSibling;r.style.display=r.style.display==='none'?'flex':'none'">＋ 기타 ▾</button></div>
+    <div class="row" style="display:none;margin-top:6px;flex-wrap:wrap;gap:6px">${more.map(([f,a,l])=>`<button class="btn ghost sm" onclick="${f}(${a})">${l}</button>`).join('')}</div>
+    ${csec('now','📌 걸린 일',nowH.length,nowH.join(''),true)}
+    ${csec('rec','📝 기록'+reH,tl.length+ph.length+lk.length,recH,false)}
+    ${csec('iso',fb?'🔒 격리·정전':'⚡ 전원 경로',fb?eqD.length:0,impH+(fb?lab('전원 경로'):'')+pathH+(logicH?lab('동작 로직')+logicH:''),false)}
+    ${csec('ref','📚 자료',items.length+kbL.length,refH,false)}
+    ${csec('spec','🛡 사양·연결',kids.length+ties.length,protH+noteFull+specH+(conH?lab('연결 설비')+conH:''),false)}
     <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:6px">
-      <button class="btn ghost sm" onclick="nodeMenu('${id}')">🔬 분석 상세 (색칠 단선도·격리·편집)</button>
-      <div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);window._cardOpen=id;
+      <button class="btn ghost sm" onclick="nodeMenu('${id}')">🔬 분석·편집</button>${e?`<button class="btn ghost sm" onclick="openEquip('${e.id}',1)">설비 대장</button>`:''}
+      <div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);
 }
+function cardSecMem(d){S._cardSec=S._cardSec||{};S._cardSec[d.dataset.k]=!d.open;dbPut('meta',{id:'cardOpen',v:S._cardSec}).catch(()=>{});} // 누른 뒤 상태(클릭 시점엔 아직 안 바뀜)
+function cardSecGo(sk){const d=document.querySelector(`#modal-root details[data-k="${sk}"]`);if(d){d.open=true;d.scrollIntoView({block:'start',behavior:'smooth'});}}
 /* 설비동 ④ 도면: 목록 없이 화면 안에서 PDF 쪽을 바로 그린다(pdf.js). ＋/−로 확대해 가로로 밀어 보고, 전체화면은 기존 뷰어 */
 let _zdPdf=null,_zdKey='',_zdZ=1.6,_zdBusy=false,_zdPend=false;
 async function zoneDwgDraw(){
@@ -9816,12 +9817,12 @@ function vFind(){
   const grp=pl=>{const L=Z.filter(z=>(z.plant||'PB')===pl);return L.length?`<div class="muted" style="margin:8px 0 4px">${pl==='DH'?'DH 열원설비':'PB 발전설비'}</div><div class="chips" style="flex-wrap:wrap">${L.map(z=>`<button class="chip" onclick="findZone('${z.id}')">${esc(z.name)}</button>`).join('')}</div>`:'';};
   const recRow=h=>`<div class="tkid" onclick="openDevice('${esc(h.key)}')"><span class="tkid-ic">${h.f?'★':'🕘'}</span><span class="tkid-nm">${esc(h.label)}</span><span class="tkid-arr">›</span></div>`;
   const fav=S._fav||[],rec=[...fav.map(x=>({...x,f:1})),...(_rec().hubs||[]).filter(h=>!fav.some(f=>f.key===h.key))].slice(0,10);
-  const tab=S._findTab||'map',seg=[['map','지도'],['tree','설비동'],['dwg','층 도면'],['rec','최근·★'],['man','매뉴얼']];
+  const tab=S._findTab||'map',seg=[['map','지도'],['list','목록'],['rec','최근·★'],['man','매뉴얼']]; // v257: 설비동·층 도면 두 칸(같은 건물 목록) → '목록' 하나
   const panel=tab==='map'?(Z.length?smapCard(Z)||`<div class="card"><h2>🏢 건물로 둘러보기</h2>${grp('PB')}${grp('DH')}</div>`:''):
     tab==='man'?manPanel():
     tab==='rec'?`<div class="card"><h2>최근·즐겨찾기</h2>${rec.length?rec.map(recRow).join(''):'<div class="empty">아직 없음</div>'}</div>`:
-    tab==='tree'?`<div class="card"><h2>설비동</h2>${grp('PB')}${grp('DH')}<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost sm" onclick="S._treeSubTab='path';go('tree')">🔌 계통 트리</button><button class="btn ghost sm" onclick="go('equip')">📋 설비 마스터 목록</button></div></div>`:
-    `<div class="card"><h2>층 도면</h2>${bldFloorList()}<div class="row" style="gap:6px;flex-wrap:wrap;margin-top:12px"><button class="btn ghost sm" onclick="go('docfind')">📐 도면 찾기 (단선도·PDF)</button></div></div>`;
+    `<div class="card"><h2>설비동</h2>${grp('PB')}${grp('DH')}</div><div class="card"><h2>층 도면</h2>${bldFloorList()}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost sm" onclick="S._treeSubTab='path';go('tree')">🔌 계통 트리</button><button class="btn ghost sm" onclick="go('equip')">📋 설비 마스터</button><button class="btn ghost sm" onclick="go('docfind')">📐 도면 찾기</button></div>`;
   return `<div class="card" style="padding:8px 10px">${devSearchBox('find-sr')}</div>
   <div class="row" style="gap:6px;margin:0 0 8px">${seg.map(([k,l])=>`<button class="btn ${tab===k?'':'ghost'} grow" style="flex:1 1 0;min-width:0;padding:10px 2px;font-size:13px;white-space:nowrap" onclick="S._findTab='${k}';render()">${l}</button>`).join('')}</div>
   ${panel}
@@ -9890,7 +9891,7 @@ function smZoom(k){
   const sv=document.getElementById('sm-svg');if(!sv)return;const W=+sv.dataset.w,box=sv.parentElement.clientWidth-4;
   S._smZ=k?Math.max(0.1,Math.min(2.5,(S._smZ||sv.clientWidth/W)*k)):box/W;sv.style.width=Math.round(W*S._smZ)+'px';
 }
-function findZone(id,flow){S._flowSel=flow||null;S._zoneId=null;S._treeSubTab='zone';go('tree');zoneOpen(id);}
+function findZone(id,flow){S._zoneFind=1;S._flowSel=flow||null;S._zoneId=null;S._treeSubTab='zone';go('tree');zoneOpen(id);}
 function vWork(){
   const l=S._loto,ld=l?l.steps.filter(x=>x.done).length:0;
   return `${l?`<div class="card"><h2>🔒 진행 중 LOTO</h2><div class="item click" onclick="renderLoto()"><div class="t"><div class="n">${esc(l.target)}</div><div class="d">${esc(l.date)} · ${ld}/${l.steps.length} 단계</div></div><span class="badge b-blue">이어서</span></div></div>`:''}
@@ -9974,7 +9975,7 @@ function go(v){
 }
 function render(){
   $('#app').innerHTML=(VIEWS[S.view]||vHome)();
-  $('#hd-title').textContent=S.view==='home'?'광주전남 '+(S._dept||'전력계통과'):(TITLES[S.view]||''); // v151: 소속 과 선택과 연동
+  $('#hd-title').textContent=S.view==='home'?'광주전남 '+(S._dept||'전력계통과'):S.view==='tree'&&S._treeSubTab==='zone'&&S._zoneId?'설비 찾기':(TITLES[S.view]||''); // v151: 소속 과 선택과 연동
   $('#hd-sub').textContent=todayStr()+' ('+'일월화수목금토'[new Date().getDay()]+')';
   const tg=$('#hd-tag');if(tg)tg.textContent=''; // v151: 부제 삭제(v106 '발전소 전기설비 유지보수 업무지원')
   const nb=[...document.querySelectorAll('#nav button')],on=nb.some(b=>b.dataset.v===S.view)?S.view:_navOf(S.view);
