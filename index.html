@@ -527,7 +527,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v241'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v242'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -3988,12 +3988,12 @@ function devSec(id,eid,load,opt){ // opt={short 표시 이름, tk 정규화 이�
 }
 /* v230: 기초 공부 — 설비 이름·노드 종류로 관련 기초 레슨(데이터 기초지식_v1, meta 'kb')을 고른다 */
 const KB_TYPE={breaker:['L1-05','T-13','L1-08','T-10','T-19'],xfmr:['L1-03','T-12','L1-04','T-04','T-05'],bus:['L1-01','L1-02'],source:['L1-01','L1-02']}; // 노드 종류 → 레슨
-const KB_MAP=[[/변압기|\bM?TR\b|TRANS/i,['L1-03','T-12','L1-04','T-04','T-05']],[/VCB|GCB|ACB|MCCB|ELB|차단기/i,['L1-05','T-13','L1-08']],[/\bDS\b|LBS|\bPF\b|퓨즈|단로기|개폐기|\bES\b/i,['L1-06']],
+const KB_MAP=[[/변압기|\bM?TR\b|TRANS/i,['L1-03','T-12','B-19','L1-04','T-04','T-05']],[/VCB|GCB|ACB|MCCB|ELB|차단기/i,['L1-05','T-13','L1-08']],[/\bDS\b|LBS|\bPF\b|퓨즈|단로기|개폐기|\bES\b/i,['L1-06']],
   [/\bCT\b|\bPT\b|GPT|ZCT|\bVT\b|계기용/i,['L1-07','T-17']],[/OCR|OCGR|계전|\b(50|51|87|27|59)\b|RELAY/i,['L1-08','T-19']],[/접지|GROUND|EARTH/i,['L1-09','L1-10']],
-  [/케이블|CABLE/i,['L1-11','L1-12','C-04']],[/MC|접촉기|시퀀스|\bMCC\b|기동반/i,['C-05']],[/콘덴서|역률|\bSC\b|CAPACITOR/i,['L1-13','T-11','T-18']],[/인버터|VFD|VVVF|\bINV|고조파/i,['L1-14','L1-15','T-16']],
-  [/MOTOR|모터|전동기|PUMP|펌프|FAN|팬|BLOWER|송풍|COMP|압축기|MOV/i,['L1-15','T-14','T-09']],[/ELB|누전/i,['B-04','B-12']],[/발전기|GEN|EDG|\bDG\b|UPS|ATS|비상/i,['L1-16','T-15']]];
+  [/케이블|CABLE/i,['L1-11','L1-12','C-04']],[/\bMC\b|접촉기|시퀀스|\bMCC\b|기동반/i,['C-05']],[/콘덴서|역률|\bSC\b|CAPACITOR/i,['L1-13','T-11','T-18']],[/인버터|VFD|VVVF|\bINV|고조파/i,['L1-14','L1-15','T-16']],
+  [/MOTOR|모터|전동기|PUMP|펌프|FAN|팬|BLOWER|송풍|COMP|압축기|MOV/i,['L1-15','T-14','T-09','B-20']],[/정류기|충전기|CHARGER|RECTIFIER/i,['B-21']],[/ELB|누전/i,['B-04','B-12']],[/발전기|GEN|EDG|\bDG\b|UPS|ATS|비상/i,['L1-16','T-15']]];
 const KB_NOTE=[[/\b46G?\b|역상/,['T-06','T-07']],[/ZCT|50G|51N|51G|67N|59G|\b64\b/,['T-07','T-08']]]; // v235: 노드 메모(보호 표기) → 이론 레슨
-const KB_STAGES=[['0단계 · 전기 첫걸음',['B-01','B-02','B-03','B-04','B-05','B-06','B-07','B-08','B-09','B-10','B-11','B-12']],['0단계 심화 · 기사 과목',['C-01','C-02','C-03','C-04','C-05','C-06','C-07','C-08','C-09','C-10']],['1단계 · 언어 익히기',['T-01','T-11','T-02','T-03']],['2단계 · 수변전 설비',['L1-01','L1-02','L1-03','T-12','T-04','L1-04','T-05','L1-05','T-13','L1-06','L1-07','T-17']],
+const KB_STAGES=[['0단계 · 전기 첫걸음',['B-01','B-02','B-03','B-04','B-05','B-06','B-07','B-08','B-09','B-10','B-11','B-12']],['0단계 마무리 · 기초 완성',['B-13','B-14','B-15','B-16','B-17','B-18','B-19','B-20','B-21','B-22']],['0단계 심화 · 기사 과목',['C-01','C-02','C-03','C-04','C-05','C-06','C-07','C-08','C-09','C-10']],['1단계 · 언어 익히기',['T-01','T-11','T-02','T-03']],['2단계 · 수변전 설비',['L1-01','L1-02','L1-03','T-12','T-04','L1-04','T-05','L1-05','T-13','L1-06','L1-07','T-17']],
   ['3단계 · 보호',['T-06','T-07','L1-08','T-10','T-19','L1-09','L1-10','T-08']],['4단계 · 부하·품질',['L1-11','L1-12','L1-13','T-18','L1-14','T-16','L1-15','T-14','T-09','L1-16','T-15']],['5단계 · 법령·안전',['L2-01','L2-02','L2-03','L2-04','L2-05','L2-06']]]; // v236: 원리 → 설비 → 보호 → 부하 → 법령
 const KB_ORDER=KB_STAGES.flatMap(s=>s[1]),kbStage=id=>(KB_STAGES.find(s=>s[1].includes(id))||[''])[0];
 const KB_STEP=[1,3,7]; // 틀린 문제 복습 간격(일)
@@ -4054,7 +4054,7 @@ const KBA_C={v:'#3d9bff',i:'#e8833a',f:'#2eaa5a',w:'#e5534b',arc:'#ffb02e'};
 function kbAnim(root){(root||document).querySelectorAll('.kb-anim[data-a]').forEach(el=>{const f=KBA[el.dataset.a];if(f&&!el.dataset.on){el.dataset.on='1';f(el);}});}
 function kbaLoop(el,fn){const st=()=>{if(!el.isConnected)return;fn();requestAnimationFrame(st);};requestAnimationFrame(st);}
 const kbaP=pts=>pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+','+p[1].toFixed(1)).join('');
-const kbaTx=(x,y,t,a)=>`<text x="${x}" y="${y}" font-size="12" fill="currentColor"${a||''}>${t}</text>`;
+const kbaTx=(x,y,t,a='')=>`<text x="${x}" y="${y}"${a.includes('font-size=')?'':' font-size="12"'}${a.includes('fill=')?'':' fill="currentColor"'} ${a}>${t}</text>`; // v242: 색·크기 지정이 있으면 기본값 생략(중복 속성은 앞엣것이 이겨 색이 안 먹던 문제)
 const KBA={
  motor(el){const C=KBA_C,R=Math.PI/180;
   el.innerHTML=`<div class="row kba-b"><button class="btn sm" data-m="ind">유도전동기</button><button class="btn sm ghost" data-m="syn">동기전동기</button></div>
@@ -4439,8 +4439,104 @@ const KBA={
     o.innerHTML=`수전단 전압 <b>${(Vr*100).toFixed(1)}%</b> (송전단 100%) · 상차각 δ <b>${(d*180/Math.PI).toFixed(0)}°</b>${Vr>1.005?` · <b style="color:${C.w}">페란티 현상</b>(충전전류로 끝이 더 높음)`:''}<br>송전 전력 P ≈ Vs·Vr·sinδ / X → 길수록(X↑) 보낼 수 있는 전력이 줄고 전압이 처진다. 지상 부하는 전압을 더 떨어뜨리고 진상은 올린다 → 조상설비(콘덴서·리액터)`;}
    else o.innerHTML=`<b style="color:${C.w}">전압 붕괴</b> — 이 거리·역률로는 이 전력을 보낼 수 없다(송전 한계 초과). 역률을 개선하거나 길이를 줄여 보세요`;
    q('.g').innerHTML=h;};
-  el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{qf=+b.dataset.q;el.querySelectorAll('[data-q]').forEach(x=>x.classList.toggle('ghost',x!==b));re();});rp.oninput=re;rl.oninput=re;re();}
+  el.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{qf=+b.dataset.q;el.querySelectorAll('[data-q]').forEach(x=>x.classList.toggle('ghost',x!==b));re();});rp.oninput=re;rl.oninput=re;re();},
+ /* v242: 기초 마무리 그림 — 대부분 슬라이더를 움직이면 다시 그리는 정적 그래프 */
+ imp(el){const C=KBA_C;
+  el.innerHTML=kbaR('저항 R','0','20','3','Ω')+kbaR('리액턴스 X','-20','20','4','Ω')+`<svg viewBox="0 0 320 210" class="kba-s"><g class="g"></g></svg><div class="kba-o"></div>`;
+  const [rr,rx]=el.querySelectorAll('input'),o=el.querySelector('.kba-o'),g=el.querySelector('.g');
+  const re=()=>{kbaV(el);const R=+rr.value,X=+rx.value,Z=Math.hypot(R,X),th=Math.atan2(X,R)*180/Math.PI,k=6.5,ox=40,oy=110;
+   g.innerHTML=`<line x1="10" y1="${oy}" x2="315" y2="${oy}" stroke="currentColor" opacity=".25"/><line x1="${ox}" y1="10" x2="${ox}" y2="205" stroke="currentColor" opacity=".25"/>`
+    +`<line x1="${ox}" y1="${oy}" x2="${ox+R*k}" y2="${oy}" stroke="${C.f}" stroke-width="4"/><line x1="${ox+R*k}" y1="${oy}" x2="${ox+R*k}" y2="${oy-X*k}" stroke="${X>=0?C.i:C.v}" stroke-width="4"/>`
+    +`<line x1="${ox}" y1="${oy}" x2="${ox+R*k}" y2="${oy-X*k}" stroke="${C.w}" stroke-width="3"/>`+kbaTx(ox+R*k/2-6,oy+(X>=0?16:-6),'R',` fill="${C.f}"`)
+    +kbaTx(ox+R*k+6,oy-X*k/2,X>=0?'XL (유도성)':'XC (용량성)',` fill="${X>=0?C.i:C.v}"`)+kbaTx(ox+R*k/2-30,oy-X*k/2+(X>=0?-8:14),'Z',` fill="${C.w}" font-weight="700"`);
+   o.innerHTML=`Z = ${R} ${X>=0?'+':'−'} j${Math.abs(X)} Ω → |Z| = √(R² + X²) = <b>${Z.toFixed(2)}Ω</b> · 위상각 <b>${th.toFixed(1)}°</b> · 역률 cosθ = <b>${Z?(R/Z).toFixed(2):'-'}</b><br>`
+    +`100V를 걸면 I = ${Z?(100/Z).toFixed(1):'∞'}A, 전류가 ${X>0?'뒤진다(지상)':X<0?'앞선다(진상)':'같은 위상'}. 직각삼각형으로 생각하면 교류 계산이 쉬워진다 (j = 90° 회전)`;};
+  el.querySelectorAll('input').forEach(r=>r.oninput=re);re();},
+ reso(el){const C=KBA_C,L=.1,Cc=70.36e-6;let par=0;
+  el.innerHTML=`<div class="row kba-b"><button class="btn sm" data-k="0">직렬 공진</button><button class="btn sm ghost" data-k="1">병렬 공진</button></div>`+kbaR('저항 R','1','50','10','Ω')+kbaR('주파수','10','150','60','Hz')+`<svg viewBox="0 0 320 200" class="kba-s"><g class="g"></g></svg><div class="kba-o"></div>`;
+  const [rr,rf]=el.querySelectorAll('input'),o=el.querySelector('.kba-o'),g=el.querySelector('.g'),X=f=>20+(f-10)/140*290;
+  const val=(f,R)=>{const w=2*Math.PI*f,xl=w*L,xc=1/(w*Cc);if(!par)return 100/Math.hypot(R,xl-xc);const Rp=R*40,y=Math.hypot(1/Rp,1/xl-1/xc);return 1/y;}; // 직렬 = 전류 A, 병렬 = 임피던스 Ω
+  const re=()=>{kbaV(el);const R=+rr.value,f=+rf.value,P=[];let mx=0;for(let fq=10;fq<=150;fq+=.5)mx=Math.max(mx,val(fq,R));
+   for(let fq=10;fq<=150;fq+=.5)P.push([X(fq),175-val(fq,R)/mx*150]);const w=2*Math.PI*f,xl=w*L,xc=1/(w*Cc);
+   g.innerHTML=`<line x1="20" y1="175" x2="310" y2="175" stroke="currentColor" opacity=".3"/><line x1="${X(60)}" y1="20" x2="${X(60)}" y2="175" stroke="${C.f}" stroke-dasharray="4 3"/>`+kbaTx(X(60)+3,32,'f₀ 60Hz',` fill="${C.f}" font-size="11"`)
+    +`<path d="${kbaP(P)}" fill="none" stroke="${C.v}" stroke-width="2.4"/><circle cx="${X(f)}" cy="${175-val(f,R)/mx*150}" r="5" fill="${C.w}"/>`+kbaTx(22,16,par?'임피던스 |Z|':'전류 I (100V)',' opacity=".7"')+kbaTx(270,192,'주파수 →',' font-size="11" opacity=".7"');
+   o.innerHTML=`XL = ${xl.toFixed(1)}Ω · XC = ${xc.toFixed(1)}Ω · ${par?`|Z| = ${val(f,R).toFixed(0)}Ω`:`I = ${val(f,R).toFixed(2)}A`}<br>`
+    +(par?'병렬 공진: XL = XC에서 <b>임피던스 최대</b> → 전류는 최소지만 L·C 사이로 큰 전류가 오간다(고조파 확대 = T-18)':'직렬 공진: XL = XC에서 <b>임피던스 = R만 남아 전류 최대</b>, L·C 양단 전압이 전원보다 커질 수 있다. R이 작을수록 뾰족(Q↑)')+` · f₀ = 1/(2π√LC)`;};
+  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{par=+b.dataset.k;el.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('ghost',x!==b));re();});el.querySelectorAll('input').forEach(r=>r.oninput=re);re();},
+ rl(el){const C=KBA_C,N=300;let on=1,n=0;
+  el.innerHTML=`<div class="row kba-b"><button class="btn sm" data-k="1">투입</button><button class="btn sm ghost" data-k="0">차단 (방전 경로 있음)</button></div>`+kbaR('저항 R','1','20','10','Ω')+kbaR('인덕턴스 L','10','500','100','mH')
+   +`<svg viewBox="0 0 320 200" class="kba-s"><g class="g"></g><path class="p" fill="none" stroke="${C.i}" stroke-width="2.6"/></svg><div class="kba-o"></div>`;
+  const [rr,rL]=el.querySelectorAll('input'),o=el.querySelector('.kba-o'),X=t=>30+t/5*280,Y=v=>175-v*145;
+  const re=()=>{kbaV(el);const R=+rr.value,Lh=rL.value/1000,tau=Lh/R*1000,I=100/R;n=0;
+   let h=`<line x1="30" y1="175" x2="310" y2="175" stroke="currentColor" opacity=".3"/><line x1="30" y1="30" x2="30" y2="175" stroke="currentColor" opacity=".3"/>`;
+   for(let k=1;k<=5;k++)h+=`<line x1="${X(k)}" y1="30" x2="${X(k)}" y2="175" stroke="currentColor" opacity=".12"/>`+kbaTx(X(k)-10,192,k+'τ',' font-size="11" opacity=".7"');
+   h+=kbaTx(34,24,'전류 (최종 '+I.toFixed(1)+'A 기준)',' opacity=".7"');el.querySelector('.g').innerHTML=h;
+   o.innerHTML=`시정수 τ = L/R = <b>${tau.toFixed(1)}ms</b> · 최종 전류 ${I.toFixed(1)}A (100V)<br>`+(on?'코일은 전류가 갑자기 변하지 못하게 막는다 → 0에서 서서히 올라 τ에서 63%':'방전 경로(환류 다이오드·방전저항)가 있으면 서서히 줄어든다. 경로 없이 확 끊으면 v = L·di/dt로 <b>큰 서지 전압</b> → 접점 아크, 코일 서지 흡수기·환류 다이오드를 다는 이유');};
+  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{on=+b.dataset.k;el.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('ghost',x!==b));re();});el.querySelectorAll('input').forEach(r=>r.oninput=re);re();
+  kbaLoop(el,()=>{if(n>N)return;n=Math.min(N+1,n+3);const P=[];for(let j=0;j<n;j++){const t=j/N*5;P.push([X(t),Y(on?1-Math.exp(-t):Math.exp(-t))]);}el.querySelector('.p').setAttribute('d',kbaP(P));});},
+ harm(el){const C=KBA_C,H=[3,5,7];
+  el.innerHTML=H.map((h,i)=>kbaR(h+'고조파','0','50',['0','20','10'][i],'%')).join('')+`<svg viewBox="0 0 320 200" class="kba-s"><g class="g"></g></svg><div class="kba-o"></div>`;
+  const R=el.querySelectorAll('input'),o=el.querySelector('.kba-o'),X=j=>10+j*305,Y=v=>100-v*55;
+  const re=()=>{kbaV(el);const a=[...R].map(r=>r.value/100),F=[],S=[],th=Math.sqrt(a.reduce((s,x)=>s+x*x,0))*100;
+   for(let j=0;j<=1;j+=.0025){const w=4*Math.PI*j;F.push([X(j),Y(Math.sin(w))]);S.push([X(j),Y(Math.sin(w)+a.reduce((s,x,i)=>s+x*Math.sin(H[i]*w),0))]);}
+   el.querySelector('.g').innerHTML=`<line x1="10" y1="100" x2="315" y2="100" stroke="currentColor" opacity=".25"/><path d="${kbaP(F)}" fill="none" stroke="currentColor" stroke-dasharray="4 3" opacity=".6"/><path d="${kbaP(S)}" fill="none" stroke="${C.w}" stroke-width="2.6"/>`
+    +kbaTx(14,16,'기본파(점선)',' opacity=".7"')+kbaTx(110,16,'합성 파형',` fill="${C.w}"`);
+   o.innerHTML=`종합고조파왜형률 THD = √(Σ고조파²) / 기본파 = <b>${th.toFixed(1)}%</b><br>찌그러진 파형도 <b>기본파 + 정수배 주파수 사인파의 합</b>(푸리에). 인버터·정류기·LED 조명이 주로 5·7차와 3차를 만든다. 3차는 3상에서 더해져 중성선으로 몰린다 → 중성선 과열`;};
+  R.forEach(r=>r.oninput=re);re();},
+ wattm(el){const C=KBA_C,V=380,I=10;let lead=0;
+  el.innerHTML=`<div class="row kba-b"><button class="btn sm" data-k="0">지상</button><button class="btn sm ghost" data-k="1">진상</button></div>`+kbaR('역률각 φ','0','90','30','°')+`<svg viewBox="0 0 320 170" class="kba-s"><g class="g"></g></svg><div class="kba-o"></div>`;
+  const r=el.querySelector('input'),o=el.querySelector('.kba-o'),Y0=110,k=.016;
+  const re=()=>{kbaV(el);const ph=(lead?-1:1)*r.value*Math.PI/180,w1=V*I*Math.cos(Math.PI/6+ph),w2=V*I*Math.cos(Math.PI/6-ph),P=w1+w2;
+   const bar=(x,v,c,t)=>`<rect x="${x}" y="${v>=0?Y0-v*k:Y0}" width="50" height="${Math.abs(v)*k}" fill="${c}"/>`+kbaTx(x,Y0+(v>=0?18:-v*k+16),t,' font-size="12"')+kbaTx(x,v>=0?Y0-v*k-5:Y0-5,(v/1000).toFixed(2)+'kW',' font-size="11"');
+   el.querySelector('.g').innerHTML=`<line x1="10" y1="${Y0}" x2="315" y2="${Y0}" stroke="currentColor" opacity=".4"/>`+bar(30,w1,C.v,'W1')+bar(120,w2,C.f,'W2')+bar(220,P,C.w,'합계');
+   o.innerHTML=`P = W1 + W2 = <b>${(P/1000).toFixed(2)}kW</b> = √3·V·I·cosφ (380V·10A) · 역률 ${Math.cos(ph).toFixed(2)}<br>`
+    +`전력계 2개로 3상 전력을 잰다. 역률이 0.5(φ = 60°)보다 나빠지면 한쪽 값이 0 → 음수가 된다. tanφ = √3(W2 − W1)/(W1 + W2)로 역률도 구한다`;};
+  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{lead=+b.dataset.k;el.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('ghost',x!==b));re();});r.oninput=re;re();},
+ mutual(el){const C=KBA_C;
+  el.innerHTML=kbaR('코일 간격','0','60','10','mm')+kbaR('감은 수 비 N2/N1','0.5','2','1','')+`<svg viewBox="0 0 320 170" class="kba-s"><g class="g"></g></svg><div class="kba-o"></div>`;
+  const [rd,rn]=el.querySelectorAll('input'),o=el.querySelector('.kba-o');
+  const re=()=>{kbaV(el);const d=+rd.value,n=+rn.value,kc=Math.exp(-d/25),x2=200+d*1.2,nl=Math.round(kc*8);
+   let h=[0,1,2,3,4,5].map(i=>`<ellipse cx="${60+i*12}" cy="85" rx="5" ry="30" fill="none" stroke="${C.v}" stroke-width="3"/>`).join('')
+    +Array.from({length:Math.max(2,Math.round(6*n))},(_,i)=>`<ellipse cx="${x2-35+i*70/Math.max(2,Math.round(6*n))}" cy="85" rx="4" ry="30" fill="none" stroke="${C.i}" stroke-width="2.5"/>`).join('');
+   for(let i=0;i<8;i++){const yy=45+i*11,reach=i<nl;h+=`<path d="M130,${yy} H${reach?x2+40:150}" stroke="${C.f}" stroke-width="1.4" opacity="${reach?.8:.3}" stroke-dasharray="${reach?'':'3 3'}"/>`;}
+   el.querySelector('.g').innerHTML=h+kbaTx(52,140,'1차 N1',` fill="${C.v}"`)+kbaTx(x2-30,140,'2차 N2',` fill="${C.i}"`)+kbaTx(150,20,'자속',` fill="${C.f}"`);
+   o.innerHTML=`결합계수 k ≈ <b>${kc.toFixed(2)}</b> · 상호인덕턴스 M = k√(L1·L2) · 2차 전압 ≈ k × (N2/N1) × V1 = <b>${(kc*n*100).toFixed(0)}%</b><br>1차 전류의 자속 중 2차를 지나는 비율이 k. 철심으로 묶으면 k ≈ 1(변압기), 떨어지면 누설자속↑. CT·변압기·무선충전이 모두 상호유도`;};
+  el.querySelectorAll('input').forEach(r=>r.oninput=re);re();},
+ xeff(el){const C=KBA_C,S=1000,Pi=1.5,Pc=10;let pf=.8;
+  el.innerHTML=`<div class="row kba-b"><button class="btn sm" data-k=".8">역률 0.8</button><button class="btn sm ghost" data-k="1">역률 1</button></div>`+kbaR('부하율','0','150','50','%')+`<svg viewBox="0 0 320 200" class="kba-s"><g class="g"></g></svg><div class="kba-o"></div>`;
+  const r=el.querySelector('input'),o=el.querySelector('.kba-o'),X=x=>30+x/1.5*280,eta=x=>x?x*S*pf/(x*S*pf+Pi+Pc*x*x)*100:0,Y=e=>175-(e-95)/5*150,YL=l=>175-l/25*150;
+  const re=()=>{kbaV(el);const x=r.value/100,E=[],Cu=[];for(let v=.02;v<=1.5;v+=.01){E.push([X(v),Y(Math.max(95,eta(v)))]);Cu.push([X(v),YL(Pc*v*v)]);}const xm=Math.sqrt(Pi/Pc);
+   el.querySelector('.g').innerHTML=`<line x1="30" y1="175" x2="310" y2="175" stroke="currentColor" opacity=".3"/><path d="${kbaP(E)}" fill="none" stroke="${C.v}" stroke-width="2.6"/>`
+    +`<line x1="30" y1="${YL(Pi)}" x2="310" y2="${YL(Pi)}" stroke="${C.f}" stroke-dasharray="4 3"/><path d="${kbaP(Cu)}" fill="none" stroke="${C.i}" stroke-width="1.6"/>`
+    +`<line x1="${X(xm)}" y1="25" x2="${X(xm)}" y2="175" stroke="currentColor" opacity=".3"/><circle cx="${X(x)}" cy="${Y(Math.max(95,eta(x)))}" r="5" fill="${C.w}"/>`
+    +kbaTx(34,16,'효율 (95~100%)',` fill="${C.v}"`)+kbaTx(150,16,'철손(일정)',` fill="${C.f}"`)+kbaTx(232,16,'동손 ∝ 부하²',` fill="${C.i}"`)+kbaTx(X(xm)+3,190,'최대효율 '+(xm*100).toFixed(0)+'%',' font-size="11"');
+   const ep=1*pf+5.9*Math.sqrt(1-pf*pf);
+   o.innerHTML=`부하율 ${r.value}% → 효율 <b>${eta(x).toFixed(2)}%</b> (1000kVA, 철손 1.5kW, 전부하 동손 10kW 예시)<br>철손 = 동손이 되는 부하율 √(철손/동손) = <b>${(xm*100).toFixed(1)}%</b>에서 효율 최대. 전압변동률 ε ≈ p·cosθ + q·sinθ = <b>${ep.toFixed(2)}%</b> (%R 1, %X 5.9)`;};
+  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{pf=+b.dataset.k;el.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('ghost',x!==b));re();});r.oninput=re;re();},
+ tsc(el){const C=KBA_C;
+  el.innerHTML=kbaR('2차 저항 배수','1','8','1','배')+kbaR('부하 토크','20','150','80','%')+`<svg viewBox="0 0 320 200" class="kba-s"><g class="g"></g></svg><div class="kba-o"></div>`;
+  const [rr,rt]=el.querySelectorAll('input'),o=el.querySelector('.kba-o'),X=sp=>30+sp*280,Y=t=>175-t/2.6*150;
+  const re=()=>{kbaV(el);const kr=+rr.value,sm=Math.min(1.5,.12*kr),Tm=2.4,T=s=>2*Tm/(s/sm+sm/s),TL=rt.value/100,P=[];for(let s=.002;s<=1;s+=.002)P.push([X(1-s),Y(T(s))]);
+   let so=null;for(let s=.001;s<sm;s+=.0005)if(T(s)>=TL){so=s;break;}
+   el.querySelector('.g').innerHTML=`<line x1="30" y1="175" x2="310" y2="175" stroke="currentColor" opacity=".3"/><line x1="30" y1="${Y(TL)}" x2="310" y2="${Y(TL)}" stroke="${C.f}" stroke-dasharray="4 3"/>`
+    +`<path d="${kbaP(P)}" fill="none" stroke="${C.v}" stroke-width="2.6"/>`+(so?`<circle cx="${X(1-so)}" cy="${Y(TL)}" r="5" fill="${C.w}"/>`:'')
+    +kbaTx(34,16,'토크',` fill="${C.v}"`)+kbaTx(80,16,'부하 토크',` fill="${C.f}"`)+kbaTx(32,192,'정지',' font-size="11" opacity=".7"')+kbaTx(255,192,'동기속도',' font-size="11" opacity=".7"');
+   o.innerHTML=`기동 토크 <b>${(T(1)*100).toFixed(0)}%</b> · 최대 토크 ${(Tm*100).toFixed(0)}% (슬립 ${(sm*100).toFixed(0)}%) · 운전 슬립 ${so?'<b>'+(so*100).toFixed(1)+'%</b>':'<b style="color:'+C.w+'">기동 불가</b>'}<br>`
+    +'<b>비례추이</b>: 2차 저항을 키우면 곡선이 왼쪽(저속)으로 옮겨 기동 토크↑·기동전류↓, 최대 토크 크기는 그대로. 권선형 전동기의 2차 저항 기동';};
+  el.querySelectorAll('input').forEach(r=>r.oninput=re);re();},
+ rect(el){const C=KBA_C;let m=0;
+  el.innerHTML=`<div class="row kba-b"><button class="btn sm" data-k="0">반파</button><button class="btn sm ghost" data-k="1">전파</button><button class="btn sm ghost" data-k="2">사이리스터</button></div>`+kbaR('점호각 α','0','180','60','°')+`<svg viewBox="0 0 320 180" class="kba-s"><g class="g"></g></svg><div class="kba-o"></div>`;
+  const r=el.querySelector('input'),o=el.querySelector('.kba-o'),X=j=>10+j*305,Y=v=>140-v*100;
+  const re=()=>{kbaV(el);const a=r.value*Math.PI/180,S=[],O=[];for(let j=0;j<=1;j+=.002){const w=4*Math.PI*j,v=Math.sin(w),ph=w%Math.PI;S.push([X(j),Y(v)]);
+    O.push([X(j),Y(m===0?Math.max(0,v):m===1?Math.abs(v):(ph>=a?Math.abs(v):0))]);}
+   el.querySelector('.g').innerHTML=`<line x1="10" y1="140" x2="315" y2="140" stroke="currentColor" opacity=".3"/><path d="${kbaP(S)}" fill="none" stroke="currentColor" stroke-dasharray="4 3" opacity=".5"/><path d="${kbaP(O)}" fill="none" stroke="${C.w}" stroke-width="2.6"/>`
+    +kbaTx(14,16,'입력 교류(점선)',' opacity=".7"')+kbaTx(130,16,'출력',` fill="${C.w}"`);
+   const vd=m===0?.45:m===1?.9:.9*(1+Math.cos(a))/2;
+   o.innerHTML=`직류 평균 전압 = <b>${vd.toFixed(3)} × V</b> → 220V면 <b>${(220*vd).toFixed(0)}V</b><br>`+['다이오드 1개: 반 사이클만 통과 (0.45V)','다이오드 브리지: 음의 반도 뒤집어 사용 (0.9V)','사이리스터: 점호각 α만큼 늦게 켜서 출력 조정 Vd = 0.9V(1 + cosα)/2 → 충전기·직류 가변 전원·여자기'][m];};
+  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{m=+b.dataset.k;el.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('ghost',x!==b));re();});r.oninput=re;re();}
 };
+function kbaR(t,mn,mx,v,u){return `<label class="kba-r">${t} <input type="range" min="${mn}" max="${mx}" step="${(+mx-+mn)<=3?0.1:1}" value="${v}" data-u="${u}"><b></b></label>`;}
+function kbaV(el){el.querySelectorAll('input[data-u]').forEach(r=>{r.nextElementSibling.textContent=r.value+r.dataset.u;});}
 function kbAns(el){ // 고른 보기 ✓/✗, 틀리면 정답도 표시, 해설 펼침
   const q=el.closest('.kbq');q.querySelectorAll('.kbo').forEach(o=>o.classList.remove('kb-ok','kb-ng'));
   el.classList.add(el.dataset.ok==='1'?'kb-ok':'kb-ng');q.querySelector('.kbo[data-ok="1"]').classList.add('kb-ok');q.querySelector('details').open=true;
@@ -4449,7 +4545,7 @@ function kbAns(el){ // 고른 보기 ✓/✗, 틀리면 정답도 표시, 해설
 async function kbMark(lid){S._kbRead.has(lid)?S._kbRead.delete(lid):S._kbRead.add(lid);await dbPut('meta',{id:'kbRead',ids:[...S._kbRead]});kbOpen(lid);if(S.view==='kb')render();}
 function vKb(){
   if(!S._kb)return `<div class="card"><div class="empty">기초지식 데이터가 없습니다 — 기초지식_v1.json을 가져오세요</div></div><div class="botpad"></div>`;
-  const L=S._kb.lessons,r=L.filter(l=>S._kbRead.has(l.id)).length,G=[['S0','전기 첫걸음'],['S5','기사 심화'],['S1','설비 기초'],['S3','전기 이론'],['S4','동작 원리'],['S2','법령·안전']],nx=kbNext(),due=kbDue().length;
+  const L=S._kb.lessons,r=L.filter(l=>S._kbRead.has(l.id)).length,G=[['S0','전기 첫걸음'],['S7','기초 마무리'],['S5','기사 심화'],['S1','설비 기초'],['S3','전기 이론'],['S4','동작 원리'],['S2','법령·안전']],nx=kbNext(),due=kbDue().length;
   const top=`<div class="card"><h2>공부 순서</h2>${nx?`<div class="item click" onclick="kbOpen('${nx.id}')"><div class="t"><div class="n" style="white-space:normal">▶ ${esc(nx.t)}</div><div class="d">${esc(kbStage(nx.id)||'다음 레슨')} · ${nx.min||''}분</div></div></div>`:'<div class="muted">모든 레슨 읽음</div>'}
     ${due?`<button class="btn full" style="margin-top:8px" onclick="kbReview()">🔁 복습 ${due}문제</button>`:''}
     <div class="kb-bar"><span style="width:${Math.round(r/L.length*100)}%"></span></div><div class="muted" style="font-size:12px">읽음 ${r} / ${L.length}</div></div>`;
