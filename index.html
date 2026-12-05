@@ -532,7 +532,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v264'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v265'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -5554,7 +5554,7 @@ function vMore(){
       ["S._treeSubTab='path';go('tree')",'🔌','계통 트리','계통 트리 · 전원 경로 · 설비동',cnt('tree')],["S._treeSubTab='diagram';S._treeAdv=true;_tdNeedFit=true;go('tree')",'▤','KEY 단선도','KEY 단선도',''],
       ["go('equip')",'🏭','설비 목록','설비 마스터 목록 · 계통도',cnt('equipment')],["go('docfind')",'📐','도면 찾기','도면 찾기 · 둘러보기',cnt('docs')],
       ["moreLogicSheet()",'⚡','로직 카드','로직 카드 목록 (투입조건·트립·회선)',cnt('logic')],["S._quiz=null;S._qi=0;S._qok=0;S._qrv=0;go('study')",'🎴','계통 학습','계통 학습',''],["go('kb')",'📚','기초 공부','기초 공부',S._kb?S._kbRead.size+'/'+S._kb.lessons.length:'']]],
-    ['데이터·설정',[["go('vault')",'🔐','보안 금고','보안 금고',vb],["moreDataSheet()",'💾','백업·동기화','백업·복원·동기화',''],
+    ['데이터·설정',[["driveSeed()",'☁️','데이터 받기','드라이브 전체 데이터 받기',''],["go('vault')",'🔐','보안 금고','보안 금고',vb],["moreDataSheet()",'💾','백업·동기화','백업·복원·동기화',''],
       ["setDept()",'🏭','소속 과','소속 과 선택',S._dept||'전력계통과'],["moreSetupSheet()",'🩺','자가진단·초기데이터','자가진단·초기데이터',''],["moreInfoSheet()",'🗺️','로드맵·초기화','로드맵·데이터 초기화','']]]];
   const tile=([oc,ic,t,k,bd])=>{(S._menuAll||(S._menuAll=new Set())).add(k);
     return `<button class="mt" onclick="useHit('메뉴:${k}');${oc}"><span class="mt-i">${icx(ic)}</span><span class="mt-t">${t}</span>${bd?`<span class="mt-n">${bd}</span>`:''}</button>`;};
@@ -10220,14 +10220,7 @@ async function driveSeed(){
   let r,B;
   try{r=await gcCall({op:'data'});B=JSON.parse(r.text);}catch(e){toast('드라이브 가져오기 실패: '+e.message);return;}
   if(!B||!Array.isArray(B.files)){toast('전력앱 데이터 묶음이 아닙니다');return;}
-  const cur=await dbGet('meta','driveseed');window._driveB=B;
-  openModal(`<h3>☁️ 드라이브 데이터</h3>
-    <div class="kv"><span class="k">묶음 만든 때</span><span>${esc(B.stamp||'-')}</span>
-      <span class="k">파일</span><span>${B.files.length}개</span>
-      <span class="k">이 기기</span><span>${cur?esc(cur.v)+' 받음'+(cur.v===B.stamp?' (같은 묶음)':''):'처음'}</span></div>
-    <div class="section-note">설비·법정검사는 병합(이 기기에서 적은 위치·메모·수검 이력 유지), 체크리스트·현안·할 일은 없는 것만 추가, 계통·로직 카드·도면 색인 등은 새것으로 바꿉니다.</div>
-    <div class="row" style="margin-top:12px"><div class="grow"></div>
-      <button class="btn ghost sm" onclick="closeModal()">취소</button><button class="btn sm" onclick="driveSeedApply()">가져오기</button></div>`);
+  if(window._driveBusy){toast('이미 받는 중입니다');return;}window._driveB=B;window._driveBusy=1;try{await driveSeedApply();}finally{window._driveBusy=0;} // v265: 확인 창 없이 바로 반영(설비·검사 병합, 체크·현안·할 일은 없는 것만이라 다시 받아도 안전)
 }
 async function driveSeedApply(){
   const B=window._driveB;if(!B)return;closeModal();toast('넣는 중… (잠시 기다려 주세요)');
@@ -10236,7 +10229,7 @@ async function driveSeedApply(){
     if(kinds.includes('로직카드'))for(const c of await dbAll('logic'))await dbDel('logic',c.id);
     let n=0;for(let i=0;i<B.files.length;i++){if(kinds[i]==='알수없음'||kinds[i]==='백업'||kinds[i]==='교환')continue;await _applyJson(kinds[i],B.files[i].d);n++;}
     await dbPut('meta',{id:'driveseed',v:B.stamp||''});
-    await loadAll();render();toast(`드라이브 데이터 반영 완료 — ${n}개 파일`);setTimeout(()=>manSyncAll().catch(()=>{}),2500); // v195: 매뉴얼 PDF 도 기기에 저장
+    await loadAll();render();toast(`드라이브 데이터 반영 완료 — ${n}개 파일 · 묶음 ${B.stamp||''}`);setTimeout(()=>manSyncAll().catch(()=>{}),2500); // v195: 매뉴얼 PDF 도 기기에 저장
   }catch(e){console.error('driveSeedApply',e);toast('반영 실패: '+e.message+' — 다시 가져오기를 누르면 이어서 맞춰집니다');}
 }
 (async function init(){
