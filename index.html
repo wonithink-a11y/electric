@@ -526,7 +526,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v235'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v236'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -3989,10 +3989,12 @@ function devSec(id,eid,load,opt){ // opt={short 표시 이름, tk 정규화 이�
 const KB_TYPE={breaker:['L1-05','L1-08','T-10'],xfmr:['L1-03','L1-04','T-04','T-05'],bus:['L1-01','L1-02'],source:['L1-01','L1-02']}; // 노드 종류 → 레슨
 const KB_MAP=[[/변압기|\bM?TR\b|TRANS/i,['L1-03','L1-04','T-04','T-05']],[/VCB|GCB|ACB|MCCB|ELB|차단기/i,['L1-05','L1-08']],[/\bDS\b|LBS|\bPF\b|퓨즈|단로기|개폐기|\bES\b/i,['L1-06']],
   [/\bCT\b|\bPT\b|GPT|ZCT|\bVT\b|계기용/i,['L1-07']],[/OCR|OCGR|계전|\b(50|51|87|27|59)\b|RELAY/i,['L1-08']],[/접지|GROUND|EARTH/i,['L1-09','L1-10']],
-  [/케이블|CABLE/i,['L1-11','L1-12']],[/콘덴서|역률|\bSC\b|CAPACITOR/i,['L1-13']],[/인버터|VFD|VVVF|\bINV|고조파/i,['L1-14','L1-15']],
+  [/케이블|CABLE/i,['L1-11','L1-12']],[/콘덴서|역률|\bSC\b|CAPACITOR/i,['L1-13','T-11']],[/인버터|VFD|VVVF|\bINV|고조파/i,['L1-14','L1-15']],
   [/MOTOR|모터|전동기|PUMP|펌프|FAN|팬|BLOWER|송풍|COMP|압축기|MOV/i,['L1-15','T-09']],[/발전기|GEN|EDG|\bDG\b|UPS|ATS|비상/i,['L1-16']]];
 const KB_NOTE=[[/\b46G?\b|역상/,['T-06','T-07']],[/ZCT|50G|51N|51G|67N|59G|\b64\b/,['T-07','T-08']]]; // v235: 노드 메모(보호 표기) → 이론 레슨
-const KB_ORDER=['L1-01','L1-02','T-01','T-02','L1-03','T-03','T-04','L1-04','T-05','L1-05','L1-06','L1-07','T-06','T-07','L1-08','T-10','L1-09','L1-10','T-08','L1-11','L1-12','L1-13','L1-14','L1-15','T-09','L1-16','L2-01','L2-02','L2-03','L2-04','L2-05','L2-06'];
+const KB_STAGES=[['1단계 · 언어 익히기',['T-01','T-11','T-02','T-03']],['2단계 · 수변전 설비',['L1-01','L1-02','L1-03','T-04','L1-04','T-05','L1-05','L1-06','L1-07']],
+  ['3단계 · 보호',['T-06','T-07','L1-08','T-10','L1-09','L1-10','T-08']],['4단계 · 부하·품질',['L1-11','L1-12','L1-13','L1-14','L1-15','T-09','L1-16']],['5단계 · 법령·안전',['L2-01','L2-02','L2-03','L2-04','L2-05','L2-06']]]; // v236: 원리 → 설비 → 보호 → 부하 → 법령
+const KB_ORDER=KB_STAGES.flatMap(s=>s[1]),kbStage=id=>(KB_STAGES.find(s=>s[1].includes(id))||[''])[0];
 const KB_STEP=[1,3,7]; // 틀린 문제 복습 간격(일)
 function kbFor(id,name){const n=id&&nodeById(id),s=(name||'')+' '+(n?n.name:''),nt=n&&n.note||'';
   return [...new Set([...(n&&KB_TYPE[n.type]||[]),...KB_MAP.filter(([r])=>r.test(s)).flatMap(([,l])=>l),...KB_NOTE.filter(([r])=>r.test(nt)).flatMap(([,l])=>l)])];}
@@ -4054,7 +4056,7 @@ async function kbMark(lid){S._kbRead.has(lid)?S._kbRead.delete(lid):S._kbRead.ad
 function vKb(){
   if(!S._kb)return `<div class="card"><div class="empty">기초지식 데이터가 없습니다 — 기초지식_v1.json을 가져오세요</div></div><div class="botpad"></div>`;
   const L=S._kb.lessons,r=L.filter(l=>S._kbRead.has(l.id)).length,G=[['S1','설비 기초'],['S3','전기 이론'],['S2','법령·안전']],nx=kbNext(),due=kbDue().length;
-  const top=`<div class="card"><h2>공부 순서</h2>${nx?`<div class="item click" onclick="kbOpen('${nx.id}')"><div class="t"><div class="n" style="white-space:normal">▶ ${esc(nx.t)}</div><div class="d">다음 레슨 · ${nx.min||''}분</div></div></div>`:'<div class="muted">모든 레슨 읽음</div>'}
+  const top=`<div class="card"><h2>공부 순서</h2>${nx?`<div class="item click" onclick="kbOpen('${nx.id}')"><div class="t"><div class="n" style="white-space:normal">▶ ${esc(nx.t)}</div><div class="d">${esc(kbStage(nx.id)||'다음 레슨')} · ${nx.min||''}분</div></div></div>`:'<div class="muted">모든 레슨 읽음</div>'}
     ${due?`<button class="btn full" style="margin-top:8px" onclick="kbReview()">🔁 복습 ${due}문제</button>`:''}
     <div class="kb-bar"><span style="width:${Math.round(r/L.length*100)}%"></span></div><div class="muted" style="font-size:12px">읽음 ${r} / ${L.length}</div></div>`;
   return top+G.map(([st,nm])=>{const g=L.filter(l=>l.st===st);return `<div class="card"><h2>${nm} <span class="cnt">${g.filter(l=>S._kbRead.has(l.id)).length}/${g.length}</span></h2>${g.map(kbItem).join('')}</div>`;}).join('')+`<div class="botpad"></div>`;
