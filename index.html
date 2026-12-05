@@ -273,8 +273,16 @@ h2 .ix,h3 .ix{color:var(--accent);margin-right:.4em;vertical-align:-.18em}.btn .
 /* 설비 상세 */
 .kv{display:grid;grid-template-columns:88px 1fr;gap:5px 10px;font-size:13px;margin:8px 0}
 .kv .k{color:var(--dim);font-weight:500}
-.kb{font-size:14px;line-height:1.6}.kb h3{font-size:15px;margin:12px 0 4px}.kb ul{padding-left:18px;margin:4px 0}.kb .tbl{overflow-x:auto}
-.kb table{border-collapse:collapse;font-size:13px;margin:6px 0}.kb th,.kb td{border:1px solid var(--line,#ccc);padding:4px 6px;vertical-align:top}.kb th{background:var(--panel2)}
+.kb{font-size:14px;line-height:1.7;word-break:keep-all}.kb h3{font-size:15px;margin:18px 0 6px;padding:4px 8px;border-left:4px solid var(--accent,#39f);background:var(--panel2)}
+.kb ul{padding-left:18px;margin:4px 0}.kb li{margin:4px 0}.kb li::marker{color:var(--accent,#39f)}.kb .tbl{overflow-x:auto;margin:6px 0}
+.kb table{border-collapse:collapse;font-size:13px;width:100%;line-height:1.5}.kb th,.kb td{border-bottom:1px solid var(--line,#8884);padding:6px;vertical-align:top;text-align:left}
+.kb th{background:var(--panel2);font-weight:600;white-space:nowrap}.kb td:first-child{font-weight:600;color:var(--accent,#39f)}
+.kb-h{font-weight:700;font-size:15px;margin:16px 0 6px}.kb-box{border-radius:8px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.7;background:var(--panel2)}
+.kb-sum{background:rgba(57,153,255,.12);border:1px solid rgba(57,153,255,.45)}.kb-sum b{display:block;margin-bottom:2px}
+.kb-warn{background:rgba(240,170,40,.14);border:1px solid rgba(240,170,40,.55)}
+.kb-row{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line,#8884);font-size:14px;line-height:1.55;word-break:keep-all}
+.kb-k{font-weight:600;color:var(--accent,#39f)}.kb-chip{display:inline-block;font-size:11.5px;padding:0 7px;border-radius:9px;margin-left:2px;vertical-align:1px;white-space:nowrap}
+.kb-ok{background:rgba(46,170,90,.18);color:#2eaa5a}.kb-ac{background:rgba(57,153,255,.18);color:#3d9bff}.kb-wa{background:rgba(240,170,40,.2);color:#d9930f}
 .kbo{border:1px solid transparent;border-radius:8px}.kbo.kb-ok{background:rgba(46,170,90,.18);border-color:#2eaa5a}.kbo.kb-ng{background:rgba(220,60,60,.16);border-color:#dc3c3c}
 .kbo.kb-ok .n::after{content:' ✓';color:#2eaa5a;font-weight:700}.kbo.kb-ng .n::after{content:' ✗';color:#dc3c3c;font-weight:700}
 .kb .f,.kb pre{font-family:monospace;white-space:pre-wrap;background:var(--panel2);padding:6px;border-radius:4px}.kb .note,.kb .info{border-left:3px solid var(--accent,#39f);padding-left:8px}
@@ -517,7 +525,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v232'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v233'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -3988,13 +3996,20 @@ function kbSec(id,name){
   if(!S._kb)return '';const ids=kbFor(id,name),L=S._kb.lessons.filter(l=>ids.includes(l.id));
   return L.length?sec0('📚 기초 <span class="cnt">'+L.length+'</span>',L.map(kbItem).join(''),false):'';
 }
+function kbSite(s){ // v233: {sum 3줄, rows [항목,내용,보조,칩('ok:'·'ac:'·'wa:')], warn} — v2 데이터(HTML 문자열)도 그대로 표시
+  if(!s)return '';if(typeof s==='string')return `<div class="kb-h">🏭 우리 현장</div><div class="kb">${s}</div>`;
+  const chip=c=>{if(!c)return '';const [t,...r]=c.split(':');return ` <span class="kb-chip kb-${t}">${esc(r.join(':'))}</span>`;};
+  return (s.sum&&s.sum.length?`<div class="kb-box kb-sum"><b>💡 한눈에</b>${s.sum.map((x,i)=>`<div>${'①②③④⑤'[i]||'·'} ${esc(x)}</div>`).join('')}</div>`:'')
+    +(s.rows&&s.rows.length?`<div class="kb-h">🏭 우리 현장</div>${s.rows.map(([k,v,sub,c])=>`<div class="kb-row"><span class="kb-k">${esc(k)}</span><span>${esc(v)}${chip(c)}${sub?`<div class="muted" style="font-size:12px">${esc(sub)}</div>`:''}</span></div>`).join('')}`:'')
+    +(s.warn&&s.warn.length?`<div class="kb-box kb-warn">${s.warn.map(x=>`<div>⚠️ ${esc(x)}</div>`).join('')}</div>`:'');
+}
 function kbOpen(lid){
   const l=S._kb&&S._kb.lessons.find(x=>x.id===lid);if(!l)return;const back=window._cardOpen;
   const C=S._kb.cards.filter(c=>c.l===lid),Q=l.quiz||[];
   openModal(`<h3>${esc(l.t)}</h3><div class="muted">${esc(l.f||'')} · ${l.min||''}분</div>
-    ${l.site?`<details class="card kb" style="margin:8px 0;padding:8px 12px;border-left:3px solid var(--accent,#39f)" open><summary style="cursor:pointer;font-weight:600">🏭 우리 현장</summary>${l.site}</details>`:''}
-    <div class="kb">${l.a}</div>
-    ${l.tip?`<div class="section-note">💡 ${esc(l.tip)}</div>`:''}
+    ${kbSite(l.site)}
+    <div class="kb-h">📖 본문</div><div class="kb">${l.a}</div>
+    ${l.tip?`<div class="kb-box">✍️ <b>답안 요령</b><br>${esc(l.tip)}</div>`:''}
     ${C.length?sec0('🎴 용어 <span class="cnt">'+C.length+'</span>',`<div class="kv">${C.map(c=>`<span class="k">${esc(c.t)}</span><span>${esc(c.d)}</span>`).join('')}</div>`,false):''}
     ${Q.length?sec0('❓ 확인 문제 <span class="cnt">'+Q.length+'</span>',Q.map(q=>`<div class="kbq" style="margin:8px 0"><b>${esc(q.q)}</b>${q.o.map((o,i)=>`<div class="item click kbo" data-ok="${i===q.a?1:0}" onclick="kbAns(this)"><div class="t"><div class="n" style="white-space:normal">${i+1}. ${esc(o)}</div></div></div>`).join('')}<details><summary class="muted" style="cursor:pointer">해설</summary><div class="path-box">${esc(q.e||'')}</div></details></div>`).join(''),false):''}
     <div class="row" style="margin-top:12px;gap:6px"><button class="btn ${S._kbRead.has(lid)?'ghost ':''}sm" onclick="kbMark('${lid}')">${S._kbRead.has(lid)?'읽음 취소':'✅ 읽음'}</button><div class="grow"></div>
