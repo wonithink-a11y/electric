@@ -527,7 +527,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v237'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v238'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -3987,14 +3987,14 @@ function devSec(id,eid,load,opt){ // opt={short 표시 이름, tk 정규화 이�
   return mansec+kbSec(id,o.short)+sec0('📷 기록 <span class="cnt">'+n+'</span>',`<div class="row" style="gap:6px">${tabs}</div><div id="dev-rec" style="margin-top:8px">${panels}</div>`,n>0); // v218: 0건이면 접음 — 맨 위 ＋작성 버튼과 같은 이름 탭이 나란히 보이지 않게
 }
 /* v230: 기초 공부 — 설비 이름·노드 종류로 관련 기초 레슨(데이터 기초지식_v1, meta 'kb')을 고른다 */
-const KB_TYPE={breaker:['L1-05','T-13','L1-08','T-10'],xfmr:['L1-03','T-12','L1-04','T-04','T-05'],bus:['L1-01','L1-02'],source:['L1-01','L1-02']}; // 노드 종류 → 레슨
+const KB_TYPE={breaker:['L1-05','T-13','L1-08','T-10','T-19'],xfmr:['L1-03','T-12','L1-04','T-04','T-05'],bus:['L1-01','L1-02'],source:['L1-01','L1-02']}; // 노드 종류 → 레슨
 const KB_MAP=[[/변압기|\bM?TR\b|TRANS/i,['L1-03','T-12','L1-04','T-04','T-05']],[/VCB|GCB|ACB|MCCB|ELB|차단기/i,['L1-05','T-13','L1-08']],[/\bDS\b|LBS|\bPF\b|퓨즈|단로기|개폐기|\bES\b/i,['L1-06']],
-  [/\bCT\b|\bPT\b|GPT|ZCT|\bVT\b|계기용/i,['L1-07']],[/OCR|OCGR|계전|\b(50|51|87|27|59)\b|RELAY/i,['L1-08']],[/접지|GROUND|EARTH/i,['L1-09','L1-10']],
-  [/케이블|CABLE/i,['L1-11','L1-12']],[/콘덴서|역률|\bSC\b|CAPACITOR/i,['L1-13','T-11']],[/인버터|VFD|VVVF|\bINV|고조파/i,['L1-14','L1-15']],
-  [/MOTOR|모터|전동기|PUMP|펌프|FAN|팬|BLOWER|송풍|COMP|압축기|MOV/i,['L1-15','T-14','T-09']],[/발전기|GEN|EDG|\bDG\b|UPS|ATS|비상/i,['L1-16']]];
+  [/\bCT\b|\bPT\b|GPT|ZCT|\bVT\b|계기용/i,['L1-07','T-17']],[/OCR|OCGR|계전|\b(50|51|87|27|59)\b|RELAY/i,['L1-08','T-19']],[/접지|GROUND|EARTH/i,['L1-09','L1-10']],
+  [/케이블|CABLE/i,['L1-11','L1-12']],[/콘덴서|역률|\bSC\b|CAPACITOR/i,['L1-13','T-11','T-18']],[/인버터|VFD|VVVF|\bINV|고조파/i,['L1-14','L1-15','T-16']],
+  [/MOTOR|모터|전동기|PUMP|펌프|FAN|팬|BLOWER|송풍|COMP|압축기|MOV/i,['L1-15','T-14','T-09']],[/발전기|GEN|EDG|\bDG\b|UPS|ATS|비상/i,['L1-16','T-15']]];
 const KB_NOTE=[[/\b46G?\b|역상/,['T-06','T-07']],[/ZCT|50G|51N|51G|67N|59G|\b64\b/,['T-07','T-08']]]; // v235: 노드 메모(보호 표기) → 이론 레슨
-const KB_STAGES=[['1단계 · 언어 익히기',['T-01','T-11','T-02','T-03']],['2단계 · 수변전 설비',['L1-01','L1-02','L1-03','T-12','T-04','L1-04','T-05','L1-05','T-13','L1-06','L1-07']],
-  ['3단계 · 보호',['T-06','T-07','L1-08','T-10','L1-09','L1-10','T-08']],['4단계 · 부하·품질',['L1-11','L1-12','L1-13','L1-14','L1-15','T-14','T-09','L1-16']],['5단계 · 법령·안전',['L2-01','L2-02','L2-03','L2-04','L2-05','L2-06']]]; // v236: 원리 → 설비 → 보호 → 부하 → 법령
+const KB_STAGES=[['1단계 · 언어 익히기',['T-01','T-11','T-02','T-03']],['2단계 · 수변전 설비',['L1-01','L1-02','L1-03','T-12','T-04','L1-04','T-05','L1-05','T-13','L1-06','L1-07','T-17']],
+  ['3단계 · 보호',['T-06','T-07','L1-08','T-10','T-19','L1-09','L1-10','T-08']],['4단계 · 부하·품질',['L1-11','L1-12','L1-13','T-18','L1-14','T-16','L1-15','T-14','T-09','L1-16','T-15']],['5단계 · 법령·안전',['L2-01','L2-02','L2-03','L2-04','L2-05','L2-06']]]; // v236: 원리 → 설비 → 보호 → 부하 → 법령
 const KB_ORDER=KB_STAGES.flatMap(s=>s[1]),kbStage=id=>(KB_STAGES.find(s=>s[1].includes(id))||[''])[0];
 const KB_STEP=[1,3,7]; // 틀린 문제 복습 간격(일)
 function kbFor(id,name){const n=id&&nodeById(id),s=(name||'')+' '+(n?n.name:''),nt=n&&n.note||'';
@@ -4120,7 +4120,103 @@ const KBA={
    const g=t<ts?0:Math.min(60,(t-ts)*3);q('.mv').setAttribute('x',162+g);
    if(t>=ts&&t<te){const bow=ty?Math.min(40,(t-ts)*1.5):0,j=()=>(Math.random()-.5)*4;q('.arc').setAttribute('d',`M158,${59+j()} Q${160+g/2},${59-bow*1.6+j()} ${162+g},${59+j()}`);}else q('.arc').setAttribute('d','');
    if(t===T)o.innerHTML=`접점이 벌어져도 <b>아크</b>로 전류가 계속 흐르다가 <b>전류 0점</b>에서 꺼진다 · 아크 시간 약 ${((te-ts)/60*16.7).toFixed(1)}ms<br>`+(ty?'ACB: 아크를 금속판(아크 슈트)으로 끌어올려 늘이고 식혀 끈다 → 아크 전압이 높고 접점 마모가 크다'
-    :'VCB: 진공은 절연 회복이 빨라 첫 0점에서 바로 끊는다 → 접점 마모 적음')+'<br>꺼진 직후 접점 사이에 <b>회복전압(TRV)</b>이 걸린다 — 진동하며 최대 약 2배';});}
+    :'VCB: 진공은 절연 회복이 빨라 첫 0점에서 바로 끊는다 → 접점 마모 적음')+'<br>꺼진 직후 접점 사이에 <b>회복전압(TRV)</b>이 걸린다 — 진동하며 최대 약 2배';});},
+ /* v238: 발전기 여자 — 계통 연결 동기기 페이저(V 기준, Xs=1 pu)와 V 곡선 */
+ gen(el){const C=KBA_C;
+  el.innerHTML=`<label class="kba-r">여자 <input type="range" min="60" max="160" value="110"><b></b></label>
+  <label class="kba-r">출력 P <input type="range" min="0" max="100" value="60"><b></b></label>
+  <svg viewBox="0 0 320 210" class="kba-s"><g class="ph"></g></svg><div class="kba-o"></div>`;
+  const [r1,r2]=el.querySelectorAll('input'),o=el.querySelector('.kba-o'),g=el.querySelector('.ph');
+  const st=(E,P)=>{if(P>=E)return null;const d=Math.asin(P/E),ex=E*Math.cos(d)-1,ey=E*Math.sin(d);return {d,ex,ey,Q:E*Math.cos(d)-1,I:Math.hypot(ex,ey)};};
+  const ln=(x1,y1,x2,y2,c,w,da)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"${da?' stroke-dasharray="4 3"':''}/>`;
+  const re=()=>{const E=r1.value/100,P=r2.value/100,s=st(E,P),ox=20,oy=150,k=70;
+   r1.nextElementSibling.textContent=r1.value+'%';r2.nextElementSibling.textContent=r2.value+'%';
+   let h=kbaTx(14,14,'V 단자전압',` fill="${C.v}"`)+kbaTx(14,30,'E 내부 기전력',` fill="${C.f}"`)+kbaTx(14,46,'I 전류',` fill="${C.i}"`);
+   const V=[180,190],xI=v=>180+(v-.6)/1*130,yI=v=>190-v*90; // V 곡선 영역
+   h+=`<rect x="175" y="60" width="140" height="135" fill="none" stroke="currentColor" opacity=".2"/>`+kbaTx(180,74,'V 곡선 (전류-여자)',' opacity=".7"')+kbaTx(180,206,'부족여자 ← → 과여자',' opacity=".7" font-size="11"');
+   const pts=[];for(let e=.6;e<=1.6001;e+=.02){const q=st(e,P);if(q&&q.I<1.5)pts.push([xI(e),yI(q.I)]);}h+=`<path d="${kbaP(pts)}" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".7"/>`;
+   if(s){const Ex=ox+k*E*Math.cos(s.d),Ey=oy-k*E*Math.sin(s.d);
+    h+=ln(ox,oy,ox+k,oy,C.v,4)+ln(ox,oy,Ex,Ey,C.f,4)+ln(ox+k,oy,Ex,Ey,'currentColor',1.5,1)+ln(ox,oy,ox+k*s.ey,oy+k*s.ex,C.i,4)
+     +`<path d="M${ox+30},${oy} A30,30 0 0 0 ${ox+30*Math.cos(s.d)},${oy-30*Math.sin(s.d)}" fill="none" stroke="currentColor" opacity=".6"/>`+kbaTx(ox+34,oy-8,'δ',' font-size="11"')
+     +`<circle cx="${xI(E)}" cy="${yI(s.I)}" r="5" fill="${C.w}"/>`;
+    const pf=P/Math.hypot(P,s.Q)||1;
+    o.innerHTML=`부하각 δ <b>${(s.d*180/Math.PI).toFixed(0)}°</b> · 무효전력 Q <b>${s.Q>=0?'+':''}${s.Q.toFixed(2)}</b> pu (${Math.abs(s.Q)<.02?'역률 1':s.Q>0?'지상 공급 = 과여자':'진상 = 부족여자, 계통에서 무효전력을 받음'}) · 역률 ${pf.toFixed(2)}<br>여자를 올리면 E가 길어져 무효전력을 내보내고(전압 ↑), 내리면 무효전력을 먹는다(전압 ↓). 유효전력은 원동기(터빈)가 정한다.`;}
+   else{h+=ln(ox,oy,ox+k,oy,C.v,4);o.innerHTML=`<b style="color:${C.w}">탈조(동기 이탈)</b> — 여자가 너무 약해 이 출력을 붙잡지 못한다. 부족여자 운전은 안정 한계에 가깝다 → 여자기 제한기(UEL)·40 계자상실 보호`;}
+   g.innerHTML=h;};
+  r1.oninput=re;r2.oninput=re;re();},
+ /* v238: VFD — 정현파 기준 vs 삼각파 비교 PWM(1상), V/f 일정. 캐리어는 눈에 보이게 600Hz로 낮춤 */
+ vfd(el){const C=KBA_C,W=.05,FC=600;
+  el.innerHTML=`<label class="kba-r">출력 주파수 <input type="range" min="5" max="60" value="30"><b></b></label>
+  <svg viewBox="0 0 320 210" class="kba-s"><line x1="10" y1="22" x2="315" y2="22" stroke="${C.w}" stroke-width="2.5"/>
+  <line x1="10" y1="95" x2="315" y2="95" stroke="currentColor" opacity=".2"/><path class="pw" fill="none" stroke="${C.v}" stroke-width="1.2"/><path class="rf" fill="none" stroke="${C.f}" stroke-width="2"/>
+  <line x1="10" y1="170" x2="315" y2="170" stroke="currentColor" opacity=".2"/><path class="ci" fill="none" stroke="${C.i}" stroke-width="2.4"/>
+  ${kbaTx(14,16,'① 정류한 직류 (DC 링크)',` fill="${C.w}"`)}${kbaTx(14,56,'② 스위칭 전압 (PWM) · 기준 사인파',` fill="${C.v}"`)}${kbaTx(14,135,'③ 전동기 전류',` fill="${C.i}"`)}</svg><div class="kba-o"></div>`;
+  const r=el.querySelector('input'),o=el.querySelector('.kba-o');let off=0;
+  const txt=()=>{const f=+r.value,m=f/60;r.nextElementSibling.textContent=f+'Hz';
+   o.innerHTML=`전압 ${Math.round(460*m)}V (460V 60Hz 기준, V/f 일정) · 4극 동기속도 ${Math.round(120*f/4)} rpm<br>직류를 빠르게 켜고 끄는 펄스 폭을 사인파 모양으로 바꾸면 전동기 권선(L)이 걸러 전류가 사인파가 된다. 주파수를 낮추면 전압도 같이 낮춰 자속을 일정하게 유지한다.<br>입력측 정류 → 5·7고조파, 출력측 빠른 펄스 → 긴 케이블 서지·베어링 전류`;};
+  r.oninput=txt;txt();
+  kbaLoop(el,()=>{const f=+r.value,m=Math.max(.1,f/60),P=[],R=[],I=[];off+=W/300;
+   for(let j=0;j<=305;j++){const t=off+j*W/305,ref=m*Math.sin(2*Math.PI*f*t),c=FC*t%1,tri=c<.5?4*c-1:3-4*c,x=10+j;
+    P.push([x,95-(ref>tri?1:-1)*24]);R.push([x,95-ref*24]);I.push([x,170-(m*Math.sin(2*Math.PI*f*t-.6)+.04*tri)*30]);}
+   el.querySelector('.pw').setAttribute('d',kbaP(P));el.querySelector('.rf').setAttribute('d',kbaP(R));el.querySelector('.ci').setAttribute('d',kbaP(I));});},
+ /* v238: CT 2차 개방 — 1차 전류가 전부 여자전류가 되어 철심 포화, 자속 급변 순간 2차 고전압 스파이크 */
+ ct(el){const C=KBA_C,N=360;
+  el.innerHTML=`<div class="row kba-b"><button class="btn sm" data-c="0">2차 정상 (계기 연결)</button><button class="btn sm ghost" data-c="1">2차 개방</button></div>
+  <label class="kba-r">1차 전류 <input type="range" min="10" max="120" value="80"><b></b></label>
+  <svg viewBox="0 0 320 220" class="kba-s">${[50,120,185].map(y=>`<line x1="10" y1="${y}" x2="315" y2="${y}" stroke="currentColor" opacity=".2"/>`).join('')}
+  <path class="a" fill="none" stroke="${C.i}" stroke-width="2"/><path class="b" fill="none" stroke="${C.f}" stroke-width="2.2"/><path class="c" fill="none" stroke="${C.w}" stroke-width="1.8"/>
+  ${kbaTx(14,16,'1차 전류',` fill="${C.i}"`)}${kbaTx(14,92,'철심 자속',` fill="${C.f}"`)}${kbaTx(14,152,'2차 전압',` fill="${C.w}"`)}</svg><div class="kba-o"></div>`;
+  const r=el.querySelector('input'),o=el.querySelector('.kba-o');let op=0,n=0,P=[];
+  const calc=()=>{const L=r.value/100,A=[];let pf=0;
+   for(let j=0;j<=N;j++){const wt=4*Math.PI*j/N,ip=L*Math.sin(wt),ph=op?Math.max(-1,Math.min(1,20*ip)):.04*L*Math.cos(wt-Math.PI/2)*-1,
+    vs=op?(j?(ph-pf)*N/(4*Math.PI)*.35:0):.04*L*Math.sin(wt);pf=ph;A.push([ip,ph,Math.max(-1.6,Math.min(1.6,vs))]);}return A;};
+  const re=()=>{r.nextElementSibling.textContent=r.value+'%';P=calc();n=0;
+   o.innerHTML=op?`<b style="color:${C.w}">위험</b> — 2차가 열리면 1차 전류가 전부 철심을 자화해 포화 → 자속이 뒤집히는 순간 2차에 <b>수 kV 스파이크</b>(그림은 잘라서 표시). 절연 파괴·감전·철심 과열<br>계기·계전기를 뗄 때는 먼저 <b>2차 단락</b>(시험 단자 쇼팅) 후 작업`
+    :`2차 전류 = 1차 ÷ 변류비 (250/5A CT에 200A → 4A). 2차가 짧게 닫혀 있어 1차·2차 자속이 서로 상쇄 → 철심 자속·2차 전압이 작다<br>PT는 반대로 <b>2차 단락 금지</b>(전압원이라 단락되면 큰 전류)`;};
+  el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{op=+b.dataset.c;el.querySelectorAll('[data-c]').forEach(x=>x.classList.toggle('ghost',x!==b));re();});
+  r.oninput=re;re();
+  kbaLoop(el,()=>{if(n>N)return;n=Math.min(N+1,n+6);const S=P.slice(0,n),x=j=>10+j/N*305;
+   el.querySelector('.a').setAttribute('d',kbaP(S.map((p,j)=>[x(j),50-p[0]*24])));el.querySelector('.b').setAttribute('d',kbaP(S.map((p,j)=>[x(j),120-p[1]*24])));
+   el.querySelector('.c').setAttribute('d',kbaP(S.map((p,j)=>[x(j),185-p[2]*20])));});},
+ /* v238: 콘덴서 + 직렬리액터 — 모선에서 본 고조파 확대율 A(n) = |Xb/(n·Xs+Xb)|, Xb = Xc(p·n − 1/n), Xs = 1 */
+ cap(el){const C=KBA_C;
+  el.innerHTML=`<label class="kba-r">콘덴서 용량 <input type="range" min="1" max="10" value="5"><b></b></label>
+  <div class="row kba-b"><span style="font-size:13px">직렬리액터</span>${[0,6,13].map(p=>`<button class="btn sm${p===0?'':' ghost'}" data-p="${p}">${p}%</button>`).join('')}</div>
+  <svg viewBox="0 0 320 210" class="kba-s"><g class="g"></g></svg><div class="kba-o"></div>`;
+  const r=el.querySelector('input'),o=el.querySelector('.kba-o'),g=el.querySelector('.g');let p=0;
+  const X=n=>20+(n-1)/12*290,Y=a=>110-Math.log10(Math.max(.1,Math.min(30,a)))*55;
+  const A=(n,K)=>{const xb=K*(p/100*n-1/n),d=n+xb;return Math.abs(d)<1e-6?30:Math.abs(xb/d);};
+  const re=()=>{const q=+r.value,K=100/q;r.nextElementSibling.textContent=q+'%';
+   const pts=[];for(let n=1;n<=13.001;n+=.02)pts.push([X(n),Y(A(n,K))]);
+   let h=`<rect x="20" y="${Y(30)}" width="290" height="${Y(1)-Y(30)}" fill="${C.w}" opacity=".07"/><line x1="20" y1="${Y(1)}" x2="310" y2="${Y(1)}" stroke="currentColor" opacity=".4" stroke-dasharray="4 3"/>`
+    +kbaTx(250,Y(30)+14,'확대',` fill="${C.w}"`)+kbaTx(250,Y(1)+16,'감쇠',' opacity=".7"')+`<path d="${kbaP(pts)}" fill="none" stroke="${C.v}" stroke-width="2.2"/>`;
+   [3,5,7,11].forEach(n=>{const a=A(n,K);h+=`<circle cx="${X(n)}" cy="${Y(a)}" r="4.5" fill="${a>1?C.w:C.f}"/>`+kbaTx(X(n)-4,200,n+'차',' font-size="11"');});
+   g.innerHTML=h;const np=Math.sqrt(K/(1+K*p/100)),a5=A(5,K);
+   o.innerHTML=`병렬공진 차수 <b>${np.toFixed(2)}</b>${p?` · 직렬공진(콘덴서+SR) ${Math.sqrt(100/p).toFixed(2)}차`:''} · 5고조파 <b>${a5.toFixed(1)}배</b> ${a5>1?'확대':'감쇠'}<br>`
+    +(p?`SR ${p}%면 공진점이 ${p===6?'5차':'3차'} 아래로 내려가 그 위 고조파에서는 콘덴서 쪽이 유도성 → 확대 안 됨`+(p===6?' · 대신 3차 근처에 병렬공진 → 3고조파가 많으면 13%':''):'SR이 없으면 계통 L과 콘덴서 C가 병렬공진 → 근처 고조파가 크게 확대된다. 콘덴서를 늘릴수록 공진점이 낮은 차수로 내려온다')
+    +`<br>콘덴서 용량은 그 모선 단락용량 대비 %`;};
+  el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{p=+b.dataset.p;el.querySelectorAll('[data-p]').forEach(x=>x.classList.toggle('ghost',x!==b));re();});
+  r.oninput=re;re();},
+ /* v238: 보호협조 — IEC 표준 반한시 두 계전기(하위 200A TMS 0.1 고정, 상위 600A TMS 조정) 로그-로그 곡선 */
+ relay(el){const C=KBA_C,ts=(T,Ip,I)=>I>1.05*Ip?T*.14/(Math.pow(I/Ip,.02)-1):Infinity;
+  el.innerHTML=`<label class="kba-r">고장전류 <input type="range" min="1" max="20" step=".5" value="6"><b></b></label>
+  <label class="kba-r">상위 TMS <input type="range" min=".05" max=".5" step=".05" value=".2"><b></b></label>
+  <svg viewBox="0 0 320 215" class="kba-s"><g class="g"></g></svg><div class="kba-o"></div>`;
+  const [r1,r2]=el.querySelectorAll('input'),o=el.querySelector('.kba-o'),g=el.querySelector('.g');
+  const X=I=>30+(Math.log10(I)-2)/(Math.log10(30000)-2)*280,Y=t=>185-(Math.log10(Math.max(.01,Math.min(100,t)))+2)/4*170;
+  const cv=(T,Ip)=>{const P=[];for(let l=Math.log10(Ip*1.06);l<=Math.log10(30000);l+=.02){const I=10**l;P.push([X(I),Y(ts(T,Ip,I))]);}return kbaP(P);};
+  const re=()=>{const If=r1.value*1000,T2=+r2.value,t1=ts(.1,200,If),t2=ts(T2,600,If),cti=t2-t1,ok=cti>=.3,bad=cti<.2;
+   r1.nextElementSibling.textContent=r1.value+'kA';r2.nextElementSibling.textContent=T2.toFixed(2);
+   let h=`<rect x="30" y="${Y(100)}" width="280" height="${Y(.01)-Y(100)}" fill="none" stroke="currentColor" opacity=".25"/>`;
+   [100,1000,10000].forEach(I=>h+=`<line x1="${X(I)}" y1="${Y(100)}" x2="${X(I)}" y2="${Y(.01)}" stroke="currentColor" opacity=".12"/>`+kbaTx(X(I)-10,200,I>=1000?I/1000+'k':I,' font-size="11" opacity=".7"'));
+   [.01,.1,1,10,100].forEach(t=>h+=`<line x1="30" y1="${Y(t)}" x2="310" y2="${Y(t)}" stroke="currentColor" opacity=".12"/>`+kbaTx(2,Y(t)+4,t,' font-size="10" opacity=".7"'));
+   h+=`<path d="${cv(.1,200)}" fill="none" stroke="${C.f}" stroke-width="2.4"/><path d="${cv(T2,600)}" fill="none" stroke="${C.v}" stroke-width="2.4"/>`
+    +`<line x1="${X(If)}" y1="${Y(100)}" x2="${X(If)}" y2="${Y(.01)}" stroke="${C.w}" stroke-dasharray="4 3"/>`
+    +`<circle cx="${X(If)}" cy="${Y(t1)}" r="4.5" fill="${C.f}"/><circle cx="${X(If)}" cy="${Y(t2)}" r="4.5" fill="${C.v}"/>`
+    +kbaTx(36,Y(100)+14,'하위 (피더)',` fill="${C.f}"`)+kbaTx(36,Y(100)+30,'상위 (인입)',` fill="${C.v}"`)+kbaTx(250,213,'전류 A',' font-size="11" opacity=".7"');
+   g.innerHTML=h;
+   o.innerHTML=`하위 <b>${t1.toFixed(2)}초</b> · 상위 <b>${t2.toFixed(2)}초</b> · 시간 간격 <b style="color:${ok?C.f:bad?C.w:C.i}">${cti.toFixed(2)}초 ${ok?'협조 양호':bad?'협조 불량 — 상위가 같이 트립될 수 있음':'빠듯함'}</b><br>고장전류가 커질수록 두 곡선이 가까워진다 → 가장 큰 고장전류(단락전류)에서 간격 0.2~0.4초를 확인한다. 상위 TMS를 올리면 간격이 벌어지지만 상위 보호가 느려진다`;};
+  r1.oninput=re;r2.oninput=re;re();}
 };
 function kbAns(el){ // 고른 보기 ✓/✗, 틀리면 정답도 표시, 해설 펼침
   const q=el.closest('.kbq');q.querySelectorAll('.kbo').forEach(o=>o.classList.remove('kb-ok','kb-ng'));
