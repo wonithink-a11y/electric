@@ -532,7 +532,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v263'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v264'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -3693,10 +3693,10 @@ function flowRecHtml(f,x){
   const k=_flKey(f,x),all=_flPh(k),cur=S._flTab||'rep',cnt={};
   const panels=FLOW_KINDS.map(([c,l])=>{const ph=all.filter(p=>(p.kind||'pic')===c);cnt[c]=ph.length;
     return `<div class="fl-p" data-k="${c}" style="${c===cur?'':'display:none'}"><div class="photostrip" style="margin:4px 0 6px">${ph.map(p=>`<div style="width:76px"><div class="thumb"><img src="${p.dataUrl}" onclick="viewPhoto('${p.id}')"><button class="thx" onclick="delPhoto('${p.id}')">✕</button><button class="thx" style="top:auto;bottom:2px" onclick="photoEdit('${p.id}')">✏️</button></div><div class="muted" style="font-size:11px;text-align:center">${esc((p.added||'').slice(2))}</div></div>`).join('')}<button class="addph" onclick="flowAddPhoto('${esc(k)}','${c}')">＋<br>사진</button></div></div>`;}).join('');
-  const tabs=FLOW_KINDS.map(([c,l])=>`<button class="btn ${c===cur?'':'ghost'} sm grow fl-t" data-k="${c}" onclick="flowTab('${c}')">${l}${cnt[c]?' '+cnt[c]:''}</button>`).join('');
+  const tabs=FLOW_KINDS.map(([c,l])=>`<button class="btn ${c===cur?'':'ghost'} sm grow fl-t" data-k="${c}" onclick="flowRecTab('${c}')">${l}${cnt[c]?' '+cnt[c]:''}</button>`).join('');
   return `<div class="muted" style="margin:12px 0 4px">점검·조치 기록</div><div class="row" style="gap:6px">${tabs}</div><div style="margin-top:6px">${panels}</div>`;
 }
-function flowTab(k){S._flTab=k;document.querySelectorAll('.fl-p').forEach(e=>e.style.display=e.dataset.k===k?'':'none');document.querySelectorAll('.fl-t').forEach(e=>e.classList.toggle('ghost',e.dataset.k!==k));}
+function flowRecTab(k){S._flTab=k;document.querySelectorAll('.fl-p').forEach(e=>e.style.display=e.dataset.k===k?'':'none');document.querySelectorAll('.fl-t').forEach(e=>e.classList.toggle('ghost',e.dataset.k!==k));}
 function flowAddPhoto(k,kind){
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true; // 카메라·사진첩 선택은 폰이 묻는다
   inp.onchange=async()=>{const fs=[...(inp.files||[])];if(!fs.length)return;
@@ -9866,9 +9866,9 @@ function vFind(){
   const panel=tab==='map'?(Z.length?smapCard(Z)||`<div class="card"><h2>🏢 건물로 둘러보기</h2>${grp('PB')}${grp('DH')}</div>`:''):
     `${kindList()}<div class="card"><h2>설비동</h2>${grp('PB')}${grp('DH')}</div><div class="card"><h2>층 도면</h2>${bldFloorList()}</div>
     <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost sm" onclick="S._treeSubTab='path';go('tree')">🔌 계통 트리</button><button class="btn ghost sm" onclick="go('equip')">📋 설비 마스터</button><button class="btn ghost sm" onclick="go('docfind')">📐 도면 찾기</button></div>`;
-  return `<div class="card" style="padding:8px 10px">${devSearchBox('find-sr')}</div>${recH}
+  return `<div class="card" style="padding:8px 10px">${devSearchBox('find-sr')}</div>
   <div class="row" style="gap:6px;margin:0 0 8px">${seg.map(([k,l])=>`<button class="btn ${tab===k?'':'ghost'} grow" style="flex:1 1 0;min-width:0;padding:10px 2px;font-size:13px;white-space:nowrap" onclick="S._findTab='${k}';render()">${l}</button>`).join('')}</div>
-  ${panel}
+  ${panel}${recH}
   <div class="botpad"></div>`;
 }
 function bldFloorList(){ // 도면 칸: 건물마다 층 칩 → 바로 층 도면
@@ -9998,8 +9998,8 @@ function bldDevHtml(b){
   const rows=L.map(({p,k,kd})=>{const m=(k.name||'').match(/^#?(\d+)\s+(.*)$/),nm=m?m[2]:k.name,pn=_kdShort((p.name||'').replace(/\s*\(.*$/,''),26)+(m?' #'+m[1]:'');
     return `<div class="tkid" data-k="${kd}" data-q="${esc((nm+' '+pn+' '+(k.note||'')).toLowerCase())}" onclick="openCard('${k.id}')"><span class="tkid-nm">${esc(nm)}<span class="tpath-meta">${esc(pn)}</span></span>${(fl=>fl?`<button class="btn ghost sm" style="padding:3px 8px;min-width:0" onclick="event.stopPropagation();fmOpen(${fl.si},'${fl.id}')">📍</button>`:'')(S._fmap&&fmLocOf([k.id,...nodeKids(k.id).map(c=>c.id)]))}<span class="tkid-arr">›</span></div>`;}).join('');
   setTimeout(bldFilt,0);
-  const fmL=S._fmap?fmSheetsFor(b.zones,b.id):[];
-  return `${fmL.length?`<div class="card" style="padding:8px 10px"><div class="muted" style="margin-bottom:4px">배치도</div>${fmChips(fmL)}</div>`:''}<div class="card" style="padding:8px 10px"><input id="bd-q" placeholder="이 건물에서 찾기 (이름·태그)" style="width:100%" autocomplete="off" value="${esc(S._bq||'')}" oninput="S._bq=this.value;bldFilt()">
+  const fmL=S._fmap?fmSheetsFor(b.zones,b.id):[],flL=(b.zones||[]).flatMap(z=>_zoneFlows(z).map(f=>[z,f]));
+  return `${flL.length?`<div class="card" style="padding:8px 10px"><div class="chips" style="flex-wrap:wrap">${flL.map(([z,f])=>`<button class="chip on" onclick="findZone('${z}','${f.id}')">🔀 ${esc(f.name)}</button>`).join('')}</div></div>`:''}${fmL.length?`<div class="card" style="padding:8px 10px"><div class="muted" style="margin-bottom:4px">배치도</div>${fmChips(fmL)}</div>`:''}<div class="card" style="padding:8px 10px"><input id="bd-q" placeholder="이 건물에서 찾기 (이름·태그)" style="width:100%" autocomplete="off" value="${esc(S._bq||'')}" oninput="S._bq=this.value;bldFilt()">
     <div class="chips" id="bd-k" style="flex-wrap:wrap;margin-top:8px">${_kindChips(cnt,S._bk,'bldKind')}</div></div>
     <div class="card"><div class="muted" id="bd-n" style="margin-bottom:4px"></div><div id="bd-l">${rows||'<div class="empty">연결된 회선 없음</div>'}</div></div>`;
 }
