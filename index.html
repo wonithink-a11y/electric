@@ -527,7 +527,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v245'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v246'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -3987,14 +3987,14 @@ function devSec(id,eid,load,opt){ // opt={short 표시 이름, tk 정규화 이�
   return mansec+kbSec(id,o.short)+sec0('📷 기록 <span class="cnt">'+n+'</span>',`<div class="row" style="gap:6px">${tabs}</div><div id="dev-rec" style="margin-top:8px">${panels}</div>`,n>0); // v218: 0건이면 접음 — 맨 위 ＋작성 버튼과 같은 이름 탭이 나란히 보이지 않게
 }
 /* v230: 기초 공부 — 설비 이름·노드 종류로 관련 기초 레슨(데이터 기초지식_v1, meta 'kb')을 고른다 */
-const KB_TYPE={breaker:['L1-05','T-13','L1-08','T-10','T-19','W-04','W-12','W-23'],xfmr:['L1-03','T-12','L1-04','T-04','T-05','W-21','W-22','W-07'],bus:['L1-01','L1-02'],source:['L1-01','L1-02']}; // 노드 종류 → 레슨
+const KB_TYPE={breaker:['L1-05','T-13','L1-08','T-10','T-19','W-04','W-12','W-23','W-38','W-39'],xfmr:['L1-03','T-12','L1-04','T-04','T-05','W-21','W-22','W-07'],bus:['L1-01','L1-02'],source:['L1-01','L1-02','W-36','W-37']}; // 노드 종류 → 레슨
 const KB_MAP=[[/변압기|\bM?TR\b|TRANS/i,['L1-03','T-12','B-19','L1-04','T-04','T-05','W-21','W-22','W-07']],[/VCB|GCB|ACB|MCCB|ELB|차단기/i,['L1-05','T-13','L1-08','W-04','W-23']],[/\bDS\b|LBS|\bPF\b|퓨즈|단로기|개폐기|\bES\b/i,['L1-06','W-04']],
   [/\bCT\b|\bPT\b|GPT|ZCT|\bVT\b|계기용/i,['L1-07','T-17','W-09']],[/OCR|OCGR|계전|\b(50|51|87|27|59)\b|RELAY/i,['L1-08','T-19','W-03','W-16','W-12']],[/접지|GROUND|EARTH/i,['L1-09','L1-10','W-14']],
-  [/케이블|CABLE/i,['L1-11','L1-12','C-04','W-15','W-06']],[/\bMC\b|접촉기|시퀀스|\bMCC\b|기동반/i,['C-05','W-24']],[/콘덴서|역률|\bSC\b|CAPACITOR/i,['L1-13','T-11','T-18']],[/인버터|VFD|VVVF|\bINV|고조파/i,['L1-14','L1-15','T-16','W-17']],
-  [/MOTOR|모터|전동기|PUMP|펌프|FAN|팬|BLOWER|송풍|COMP|압축기|MOV/i,['L1-15','T-14','T-09','B-20','W-11','W-06']],[/정류기|충전기|CHARGER|RECTIFIER|축전지|BATT/i,['B-21','W-08']],[/ELB|누전/i,['B-04','B-12']],[/발전기|GEN|EDG|\bDG\b|UPS|ATS|비상/i,['L1-16','T-15','W-19','W-26','W-05']],[/피뢰기|서지|SURGE|ARRESTER|SPD/i,['W-25']],[/분전반|조명|LTG|콘센트|전등/i,['W-27','W-28']]];
+  [/케이블|CABLE/i,['L1-11','L1-12','C-04','W-34','W-33','W-15','W-06']],[/\bMC\b|접촉기|시퀀스|\bMCC\b|기동반/i,['C-05','W-24']],[/콘덴서|역률|\bSC\b|CAPACITOR/i,['L1-13','T-11','T-18']],[/인버터|VFD|VVVF|\bINV|고조파/i,['L1-14','L1-15','T-16','W-17']],
+  [/MOTOR|모터|전동기|PUMP|펌프|FAN|팬|BLOWER|송풍|COMP|압축기|MOV/i,['L1-15','T-14','T-09','B-20','W-11','W-31','W-32','W-06']],[/정류기|충전기|CHARGER|RECTIFIER|축전지|BATT/i,['B-21','W-08','W-35']],[/ELB|누전/i,['B-04','B-12']],[/발전기|GEN|EDG|\bDG\b|UPS|ATS|비상/i,['L1-16','T-15','W-19','W-26','W-05']],[/피뢰기|서지|SURGE|ARRESTER|SPD/i,['W-25']],[/분전반|조명|LTG|콘센트|전등/i,['W-27','W-28']]];
 const KB_NOTE=[[/\b46G?\b|역상/,['T-06','T-07']],[/ZCT|50G|51N|51G|67N|59G|\b64\b/,['T-07','T-08']]]; // v235: 노드 메모(보호 표기) → 이론 레슨
 const KB_STAGES=[['0단계 · 전기 첫걸음',['B-01','B-02','B-03','B-04','B-05','B-06','B-07','B-08','B-09','B-10','B-11','B-12']],['0단계 마무리 · 기초 완성',['B-13','B-14','B-15','B-16','B-17','B-18','B-19','B-20','B-21','B-22']],['0단계 심화 · 기사 과목',['C-01','C-02','C-03','C-04','C-05','C-06','C-07','C-08','C-09','C-10']],['1단계 · 언어 익히기',['T-01','T-11','T-02','T-03']],['2단계 · 수변전 설비',['L1-01','L1-02','L1-03','T-12','T-04','L1-04','T-05','L1-05','T-13','L1-06','L1-07','T-17']],
-  ['3단계 · 보호',['T-06','T-07','L1-08','T-10','T-19','L1-09','L1-10','T-08']],['4단계 · 부하·품질',['L1-11','L1-12','L1-13','T-18','L1-14','T-16','L1-15','T-14','T-09','L1-16','T-15']],['5단계 · 법령·안전',['L2-01','L2-02','L2-03','L2-04','L2-05','L2-06']],['6단계 · 현장 실무',['W-01','W-02','W-03','W-04','W-05','W-06','W-07','W-08','W-09','W-10','W-11','W-12','W-13','W-14','W-15','W-16','W-17','W-18','W-19','W-20','W-21','W-22','W-23','W-24','W-25','W-26','W-27','W-28','W-29','W-30']]]; // v236: 원리 → 설비 → 보호 → 부하 → 법령
+  ['3단계 · 보호',['T-06','T-07','L1-08','T-10','T-19','L1-09','L1-10','T-08']],['4단계 · 부하·품질',['L1-11','L1-12','L1-13','T-18','L1-14','T-16','L1-15','T-14','T-09','L1-16','T-15']],['5단계 · 법령·안전',['L2-01','L2-02','L2-03','L2-04','L2-05','L2-06']],['6단계 · 실무: 도면·조작',['W-01','W-02','W-03','W-04','W-05','W-09','W-10','W-12','W-36','W-37','W-38']],['7단계 · 실무: 측정·진단',['W-06','W-07','W-13','W-14','W-15','W-16','W-18','W-28','W-31','W-32','W-35']],['8단계 · 실무: 운전·정비',['W-08','W-11','W-17','W-19','W-20','W-21','W-22','W-23','W-24','W-25','W-26','W-27','W-33','W-34','W-39','W-29','W-30','W-40']]]; // v236: 원리 → 설비 → 보호 → 부하 → 법령
 const KB_ORDER=KB_STAGES.flatMap(s=>s[1]),kbStage=id=>(KB_STAGES.find(s=>s[1].includes(id))||[''])[0];
 const KB_STEP=[1,3,7]; // 틀린 문제 복습 간격(일)
 function kbFor(id,name){const n=id&&nodeById(id),s=(name||'')+' '+(n?n.name:''),nt=n&&n.note||'';
@@ -4554,6 +4554,28 @@ const KBA={
     +['건전 절연: 흡수전류가 줄면서 저항이 계속 오른다','습기: 누설전류가 커서 오르다 멈춘다 → 건조 후 재측정','오손·열화: 처음부터 평평 → 투입 금지, 원인 조사'][m];};
   el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{m=+b.dataset.k;el.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('ghost',x!==b));re();});re();
   kbaLoop(el,()=>{if(n>200)return;n=Math.min(201,n+2);const k=K[m],r1=R1[m],P=[];for(let j=1;j<=n;j++){const t=j/20;P.push([X(t),Y(r1*Math.pow(t,k))]);}el.querySelector('.p').setAttribute('d',kbaP(P));});},
+ /* v246: 모선 자동절체 · 아크 플래시 */
+ xfer(el){const C=KBA_C,Vt=t=>Math.exp(-t/.35),Dt=t=>Math.min(180,360*t**1.8);
+  el.innerHTML=kbaR('절체(투입) 시점','0','1500','100','ms')+`<svg viewBox="0 0 320 190" class="kba-s"><g class="g"></g><line class="m" y1="20" y2="168" stroke="currentColor" stroke-width="2"/></svg><div class="kba-o"></div>`;
+  const r=el.querySelector('input'),o=el.querySelector('.kba-o'),X=t=>35+t/1.5*275,Y=v=>168-v*140,A=[],B=[];
+  for(let j=0;j<=150;j++){const t=j/100;A.push([X(t),Y(Vt(t))]);B.push([X(t),Y(Dt(t)/180)]);}
+  el.querySelector('.g').innerHTML=`<rect x="${X(0)}" y="20" width="${X(.2)-X(0)}" height="148" fill="${C.f}" opacity=".15"/><rect x="${X(.42)}" y="20" width="${X(1.5)-X(.42)}" height="148" fill="${C.v}" opacity=".08"/>`
+   +`<line x1="35" y1="168" x2="312" y2="168" stroke="currentColor" opacity=".3"/><line x1="35" y1="${Y(.3)}" x2="312" y2="${Y(.3)}" stroke="${C.v}" stroke-dasharray="3 3" opacity=".6"/>`
+   +`<path d="${kbaP(A)}" fill="none" stroke="${C.v}" stroke-width="2.4"/><path d="${kbaP(B)}" fill="none" stroke="${C.i}" stroke-width="2.4"/>`
+   +kbaTx(40,16,'잔류전압',` fill="${C.v}"`)+kbaTx(110,16,'위상차 (180° = 위)',` fill="${C.i}"`)+kbaTx(38,184,'고속',` font-size="11" fill="${C.f}"`)+kbaTx(X(.42)+4,184,'잔류전압 30% 이하',` font-size="11" fill="${C.v}"`)+kbaTx(290,184,'s',' font-size="11" opacity=".7"');
+  const re=()=>{kbaV(el);const t=r.value/1000,V=Vt(t),d=Dt(t),dv=Math.hypot(1-V*Math.cos(d*Math.PI/180),V*Math.sin(d*Math.PI/180)),m=el.querySelector('.m');m.setAttribute('x1',X(t));m.setAttribute('x2',X(t));
+   const ok=d<=20?'고속 절체 OK — 위상이 거의 같아 충격 작다':dv>1.33?'⛔ 투입 금지 — 전압 차 1.33pu 초과 (축·권선 충격)':V<=.3?'잔류전압 절체 OK — 전동기 재가속 전류가 크다':'동기 창은 지났고 잔류전압 30%까지 대기';
+   o.innerHTML=`${r.value}ms: 잔류전압 <b>${(V*100).toFixed(0)}%</b> · 위상차 <b>${d.toFixed(0)}°</b> · 투입 시 전압 차 <b>${dv.toFixed(2)}pu</b><br>${ok} · 감속 곡선은 예시`;};
+  r.oninput=re;re();},
+ arcf(el){const C=KBA_C,X=d=>40+Math.min(400,d)/400*270;
+  el.innerHTML=kbaR('고장전류','5','50','25','kA')+kbaR('차단 시간','50','1000','100','ms')+kbaR('작업 거리','30','100','45','cm')+`<svg viewBox="0 0 320 120" class="kba-s"><g class="g"></g></svg><div class="kba-o"></div>`;
+  const R=el.querySelectorAll('input'),o=el.querySelector('.kba-o');
+  const re=()=>{kbaV(el);const [I,t,D]=[...R].map(x=>+x.value),E45=.0054*I*t,E=E45*(45/D)**2,Db=45*Math.sqrt(E45/1.2),c=E<1.2?C.f:E<8?C.arc:E<40?C.i:C.w;
+   el.querySelector('.g').innerHTML=`<line x1="40" y1="70" x2="312" y2="70" stroke="currentColor" opacity=".3"/><circle cx="40" cy="70" r="9" fill="${C.arc}"/>`+kbaTx(28,100,'아크',' font-size="11"')
+    +`<rect x="40" y="52" width="${X(Db)-40}" height="36" fill="${C.w}" opacity=".15"/><line x1="${X(Db)}" y1="40" x2="${X(Db)}" y2="95" stroke="${C.w}" stroke-dasharray="4 3"/>`+kbaTx(Math.min(X(Db),250)-30,34,'경계 '+(Db>400?'4m+':Db.toFixed(0)+'cm'),` font-size="11" fill="${C.w}"`)
+    +`<circle cx="${X(D)}" cy="62" r="6" fill="none" stroke="${c}" stroke-width="2"/><line x1="${X(D)}" y1="68" x2="${X(D)}" y2="88" stroke="${c}" stroke-width="2"/>`+kbaTx(X(D)-10,112,'작업자',` font-size="11" fill="${c}"`);
+   o.innerHTML=`입사 에너지 약 <b>${E.toFixed(1)}cal/cm²</b> · 화상 경계 ${Db>400?'4m 이상':Db.toFixed(0)+'cm'}<br>`+(E<1.2?'경계 밖 — 화상 위험 낮음':E<8?'보호구 8cal/cm² 등급':E<25?'보호구 25cal/cm² 등급':E<40?'보호구 40cal/cm² 등급':'⛔ 활선 작업 금지 수준 → 정전 작업')+' · 개념용 근사, 실제는 IEEE 1584 계산';};
+  R.forEach(x=>x.oninput=re);re();},
  /* v245: 변압기 온도·수명 · 서지와 피뢰기 */
  hot(el){const C=KBA_C,Y=t=>170-Math.min(150,t)/150*150;
   el.innerHTML=kbaR('부하율 K','0.5','1.5','1','')+kbaR('주위 온도','0','40','20','℃')+`<svg viewBox="0 0 320 190" class="kba-s"><g class="g"></g></svg><div class="kba-o"></div>`;
