@@ -532,7 +532,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v258'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v259'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -3555,7 +3555,7 @@ function _nf(k,t,body,def){const o=(S._nf||{})[k];return `<details class="donebo
 /* ================= v73: 설비동 화면 — 설비동 하나를 한 화면에: 전원 체인 · 판넬 회선표 · 로직 카드 · 도면 =================
    설비동 정의(어느 판넬이 그 설비동인가)는 데이터 설비동_v1.json(meta 'zones')에 둔다. 체인은 계통 트리 경로에서 뽑는다:
    6.9kV 모선 → (차단기 칩) → 변압기 → L/C → 판넬. 박스 초록 = 평상시 가압. 차단기 칩을 탭하면 개방 시 정전범위. */
-function zoneOpen(id){S._zoneId=id;S._zoneTab=_zoneFlow(id)?'flow':'table';S._zq='';S._zdI=0;S._zdP=0;S._treeSubTab='zone';render();window.scrollTo(0,0);
+function zoneOpen(id){S._zk='';S._zoneId=id;S._zoneTab=_zoneFlow(id)?'flow':'table';S._zq='';S._zdI=0;S._zdP=0;S._treeSubTab='zone';render();window.scrollTo(0,0);
   const b=S._zoneTab==='flow'&&document.getElementById('pfz-'+id);if(b&&b!==document.querySelector('.pf-zone'))b.scrollIntoView({block:'start'});}
 /* ================= v91: 공정 흐름 — 설비 동작 순서(크레인→…→연소로)를 단계별 박스로. 정의는 데이터 공정흐름_v1.json(meta 'flows').
    단계(step)마다 나란한 설비(items: A·B 계열, #1~3)를 한 줄에. 이웃 단계의 설비 수가 같으면 줄마다 ↓, 다르면 합류·분기 표시.
@@ -3715,13 +3715,42 @@ function _flRender(){ // 흐름 화면이 떠 있으면 표시(주황 점)만 �
   const n=document.querySelector('.pf-cv');if(n&&a){n.scrollLeft=a[0];n.scrollTop=a[1];}scrollTo(0,y);
 }
 function _zBrk(n){const [l,s]=_kdBrkLabel(n);return esc(l+(s&&s!=='N.O'?' '+s:''))+(n.normalState==='NO'?' · N.O':' · N.C');}
+/* v259 부하 종류 — 회선 이름(DH는 'MCCB MC-003 (실제 이름)' 괄호 안)으로 펌프·팬 등을 가른다. 위에서부터 먼저 맞는 것(MOV PDP=분전반, PACKAGED A/C=공조) */
+const LD_KINDS=[['펌프',/PUMP|펌프|-PP-/i],['팬·공조',/FAN|팬|송풍기|BLOWER|-FN-|\bIDF\b|\bPAF\b|\bSAF\b|환기|배기|급기|AIR HANDLING|-AH-|AIR CONDITIONER|PACKAGED A\/C|에어컨|항온항습|-TH-|CHILL|냉동기|HVAC|냉각탑|COOLING TOWER/i],
+  ['압축기',/COMP|압축기|컴프레서|AIR DRYER|-AD-/i],['히터',/HEATER|히터|-HF-|트레이싱|TRACING/i],['크레인·승강',/CRANE|크레인|HOIST|호이스트|-CX-|LIFT|리프트|ELEVATOR|엘[레리]베이터|승강기|MONORAIL/i],
+  ['이송·처리',/CONVEY|컨베이어|FEEDER|SCREW|이송|-CV-|CRUSH|파쇄|SHRED|AGITAT|교반|MIXER|ROTARY|ROTOR|SCRAPER|DRAG|BUCKET|DRUM|SEPERAT|SEPARAT|PURIFIER|INJECTION|SAMPLING|ASH HANDLING/i],
+  ['조명',/조명|LTG|LIGHTING|항공장애등/i],['제어·통신',/제어전원|제어반|제어판|LCP|CCTV|LAN SYSTEM|PABX|화재|PAGING|MATV|ECMS|DCS|SERVER|RACK|자동제어|보호반|계측|여자기|조작전원/i],
+  ['분전반·전원',/PDP|-DP-|DP-\d|-LP-|LP-\d|분전반|PANEL|PNL|\bATS\b|UPS|충전기|CHARGER|RECEPT|콘센트|변압기|\bTR\b|전원반|공사용|야적장|축전지|INVERTER|인버터|AVR|콘덴서|CAPACITOR|피더|DC SYSTEM|MCC/i],
+  ['밸브·댐퍼',/MOV|VALVE|밸브|DAMPER|댐퍼|ACTUATOR|-HV-|HV-\d|GATE/i]];
+function _ldKind(nm){
+  const s=String(nm||''),inner=(s.match(/^MCCB\b[^(]*\((.*)\)\s*$/)||[])[1];
+  if(/^(SPARE|예비)/i.test((inner||s.replace(/^#?\d+\s+/,'')).trim()))return '';
+  for(const t of inner?[inner]:[s.replace(/\(.*?\)/g,' '),s])for(const [k,re] of LD_KINDS)if(re.test(t))return k;
+  return '기타';
+}
+function _kindChips(cnt,cur,fn){ // cnt={종류:개수} → 칩(LD_KINDS 순서, 기타 맨 끝)
+  return [...LD_KINDS.map(x=>x[0]),'기타'].filter(k=>cnt[k]).map(k=>`<button class="chip${cur===k?' on':''}" onclick="${fn}('${k}')">${k} ${cnt[k]}</button>`).join('');
+}
+function zoneKind(k){S._zk=S._zk===k?'':k;document.querySelectorAll('#zkind .chip').forEach(c=>c.classList.toggle('on',c.textContent.startsWith(S._zk+' ')&&!!S._zk));zoneFilter(S._zq||'');}
+function _zoneLoads(){ // 전 설비동 부하 [{z,p,k,kd}]
+  const out=[];for(const z of S._zones||[])for(const pid of z.panels||[]){const p=nodeById(pid);if(!p)continue;for(const k of nodeKids(pid)){const kd=_ldKind(k.name);if(kd)out.push({z,p,k,kd});}}return out;
+}
+function kindList(){ // 설비 찾기 > 목록 '종류로 찾기'
+  const L=_zoneLoads(),cnt={};L.forEach(x=>cnt[x.kd]=(cnt[x.kd]||0)+1);const cur=S._lk&&cnt[S._lk]?S._lk:'';
+  let body='';
+  if(cur){const by=new Map();L.filter(x=>x.kd===cur).forEach(x=>{if(!by.has(x.z))by.set(x.z,[]);by.get(x.z).push(x);});
+    body=[...by].map(([z,R])=>`<div class="muted" style="margin:10px 0 4px">${esc(z.name)} · ${R.length}</div>`+R.map(({p,k})=>{const m=(k.name||'').match(/^#?(\d+)\s+(.*)$/);
+      return `<div class="tkid" onclick="openCard('${k.id}')"><span class="tkid-nm">${esc(m?m[2]:k.name)}<span class="tpath-meta">${esc(_kdShort((p.name||'').replace(/\s*\(.*$/,''),26))}${m?' #'+esc(m[1]):''}</span></span><span class="tkid-arr">›</span></div>`;}).join('')).join('');}
+  return `<div class="card"><h2>종류로 찾기</h2><div class="chips" style="flex-wrap:wrap">${_kindChips(cnt,cur,'kindPick')}</div>${body}</div>`;
+}
+function kindPick(k){S._lk=S._lk===k?'':k;render();}
 function _zRow(k,i){
   const seg=String(k.note||'').split(' · ').filter(x=>x&&!/근거/.test(x));
   const rate=(seg.find(x=>/\d+\s*AF/.test(x))||'').replace(/^.*?(\d+\s*AF\S*).*$/,'$1'),kw=seg.find(x=>/kW/i.test(x))||'';
   const m=(k.name||'').match(/^#?(\d+)\s+(.*)$/),no=m?m[1]:String(i+1),nm=m?m[2]:k.name||'';
   const sp=/SPARE|예비/i.test(nm)&&!nodeKids(k.id).length;
   const t=nm.match(/^([\dA-Z]+(?:-[\dA-Z]+){2,4})\s+(.*)$/);
-  return `<tr class="${sp?'sp':''}" data-q="${esc((no+' '+nm+' '+(k.note||'')).toLowerCase())}" onclick="openCard('${k.id}')"><td>${esc(no)}</td><td>${t?`<b>${esc(t[1])}</b><br>${esc(t[2])}`:esc(nm||'SPARE')}</td><td>${esc(kw.replace(/kW/i,''))}</td><td>${esc(rate)}</td><td style="white-space:nowrap;text-align:right">${sp?'':_zBtns(k)}</td></tr>`;
+  return `<tr class="${sp?'sp':''}" data-k="${_ldKind(k.name)}" data-q="${esc((no+' '+nm+' '+(k.note||'')).toLowerCase())}" onclick="openCard('${k.id}')"><td>${esc(no)}</td><td>${t?`<b>${esc(t[1])}</b><br>${esc(t[2])}`:esc(nm||'SPARE')}</td><td>${esc(kw.replace(/kW/i,''))}</td><td>${esc(rate)}</td><td style="white-space:nowrap;text-align:right">${sp?'':_zBtns(k)}</td></tr>`;
 }
 function _zBtns(k){
   const lg=[k,...nodeKids(k.id)].find(x=>logicByTag(x)),sl=_nodeSl(k).map(no=>_dwgItem(no)).filter(it=>it.d).length;
@@ -3733,9 +3762,9 @@ function zRowDwg(id){ // 이 회선의 근거 단선도 PDF를 바로 연다(여
   const i=items.findIndex(it=>it.d);if(i>=0)hubGo(i);else toast('PDF가 문서함에 없습니다');
 }
 function zoneFilter(v){
-  S._zq=v;const q=String(v||'').toLowerCase().trim();
-  document.querySelectorAll('.zc-tbl tr[data-q]').forEach(r=>{r.style.display=!q||r.dataset.q.includes(q)?'':'none';});
-  document.querySelectorAll('details.zpan').forEach(d=>{const n=[...d.querySelectorAll('tr[data-q]')].filter(r=>r.style.display!=='none').length;d.style.display=!q||n?'':'none';const c=d.querySelector('.zn');if(c)c.textContent=q?n:c.dataset.all;});
+  S._zq=v;const q=String(v||'').toLowerCase().trim(),zk=S._zk||'',on=q||zk;
+  document.querySelectorAll('.zc-tbl tr[data-q]').forEach(r=>{r.style.display=(!q||r.dataset.q.includes(q))&&(!zk||r.dataset.k===zk)?'':'none';});
+  document.querySelectorAll('details.zpan').forEach(d=>{const n=[...d.querySelectorAll('tr[data-q]')].filter(r=>r.style.display!=='none').length;d.style.display=!on||n?'':'none';const c=d.querySelector('.zn');if(c)c.textContent=on?n:c.dataset.all;});
 }
 function vZone(){
   const Z=(S._zones||[]).filter(z=>(z.panels||[]).some(id=>nodeById(id)));
@@ -3784,7 +3813,8 @@ function vZone(){
         <button class="btn ghost sm" onclick="zoneDwgZ(0.8)">−</button><button class="btn ghost sm" onclick="zoneDwgZ(1.25)">＋</button><div class="grow"></div><button class="btn sm" onclick="zoneDwgFull()">⛶ 전체화면</button></div>
       <div class="muted" id="zd-msg"></div><div style="overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px;background:#fff"><canvas id="zd-cv" style="display:block"></canvas></div>
       <div class="muted" style="margin-top:6px">${esc(dw[S._zdI||0]&&dw[S._zdI||0].title||'')}</div>`:'<div class="empty">연결된 단선도 표기 없음</div>';
-  const body=tab==='flow'?flowTab(z):tab==='table'?`<div class="row" style="gap:6px;margin:0 0 8px"><input class="grow" placeholder="회선 검색: 번호·태그·설명·kW" value="${esc(S._zq||'')}" oninput="zoneFilter(this.value)"><button class="btn ghost sm" onclick="S._zoneSpare=${hide?'false':'true'};render()">${hide?'SPARE 보이기':'SPARE 숨기기'}</button></div>${tbls}`
+  const zkc={};panels.forEach(p=>nodeKids(p.id).forEach(k=>{const d=_ldKind(k.name);if(d)zkc[d]=(zkc[d]||0)+1;}));if(S._zk&&!zkc[S._zk])S._zk='';
+  const body=tab==='flow'?flowTab(z):tab==='table'?`<div class="chips" id="zkind" style="flex-wrap:wrap;margin:0 0 6px">${_kindChips(zkc,S._zk,'zoneKind')}</div><div class="row" style="gap:6px;margin:0 0 8px"><input class="grow" placeholder="회선 검색: 번호·태그·설명·kW" value="${esc(S._zq||'')}" oninput="zoneFilter(this.value)"><button class="btn ghost sm" onclick="S._zoneSpare=${hide?'false':'true'};render()">${hide?'SPARE 보이기':'SPARE 숨기기'}</button></div>${tbls}`
     :tab==='logic'?cardsHtml:tab==='dwg'?dwgHtml
     :`<div class="muted" style="margin:0 0 6px">■ <span style="color:var(--ok)">가압</span> ■ 정지 · 차단기 칩을 탭하면 개방 시 정전범위</div>${chainHtml}`;
   return `<div class="row" style="gap:6px;margin-bottom:8px;align-items:center"><button class="btn ghost sm" onclick="if(S._zoneFind){S._zoneFind=0;S._zoneId='';go('find')}else{S._zoneId='';render()}">‹ 뒤로</button>
@@ -9821,7 +9851,7 @@ function vFind(){
   const tab=S._findTab==='list'?'list':'map',seg=[['map','지도'],['list','목록']];
   const recH=rec.length?`<div class="card" id="find-rec" style="padding:6px 10px;${_dvOk(S['_q_find-sr']||'')?'display:none':''}">${rec.slice(0,S._recAll?10:3).map(recRow).join('')}${rec.length>3&&!S._recAll?`<button class="btn ghost sm full" onclick="S._recAll=1;render()">최근·★ ${rec.length}개 모두</button>`:''}</div>`:'';
   const panel=tab==='map'?(Z.length?smapCard(Z)||`<div class="card"><h2>🏢 건물로 둘러보기</h2>${grp('PB')}${grp('DH')}</div>`:''):
-    `<div class="card"><h2>설비동</h2>${grp('PB')}${grp('DH')}</div><div class="card"><h2>층 도면</h2>${bldFloorList()}</div>
+    `${kindList()}<div class="card"><h2>설비동</h2>${grp('PB')}${grp('DH')}</div><div class="card"><h2>층 도면</h2>${bldFloorList()}</div>
     <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost sm" onclick="S._treeSubTab='path';go('tree')">🔌 계통 트리</button><button class="btn ghost sm" onclick="go('equip')">📋 설비 마스터</button><button class="btn ghost sm" onclick="go('docfind')">📐 도면 찾기</button></div>`;
   return `<div class="card" style="padding:8px 10px">${devSearchBox('find-sr')}</div>${recH}
   <div class="row" style="gap:6px;margin:0 0 8px">${seg.map(([k,l])=>`<button class="btn ${tab===k?'':'ghost'} grow" style="flex:1 1 0;min-width:0;padding:10px 2px;font-size:13px;white-space:nowrap" onclick="S._findTab='${k}';render()">${l}</button>`).join('')}</div>
@@ -9982,7 +10012,7 @@ function render(){
   nb.forEach(b=>b.classList.toggle('on',b.dataset.v===on));
   if(S.view==='tree'&&(S._treeSubTab||'path')==='diagram')requestAnimationFrame(setupTreeDiagram);
   if(S.view==='tree'&&S._treeSubTab==='zone'&&S._zoneId&&S._zoneTab==='dwg')requestAnimationFrame(zoneDwgDraw);
-  if(S.view==='tree'&&S._treeSubTab==='zone'&&S._zoneId&&(S._zoneTab||'table')==='table'&&S._zq)zoneFilter(S._zq);
+  if(S.view==='tree'&&S._treeSubTab==='zone'&&S._zoneId&&(S._zoneTab||'table')==='table'&&(S._zq||S._zk))zoneFilter(S._zq||'');
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 /* 테마(다크/라이트) */
