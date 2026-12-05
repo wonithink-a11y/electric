@@ -527,7 +527,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v249'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v250'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -4049,6 +4049,13 @@ function kbSite(s){ // v233: {sum 3줄, rows [항목,내용,보조,칩('ok:'·'a
 function kbPe(P){ // v249: ProEngineer 모범답안 — 문제·목차(h3)·핵심어만. 답안 전문은 ProEngineer 앱에서
   return P.map(p=>`<details style="margin:6px 0"><summary style="cursor:pointer"><b>${esc(p.id)}</b> ${esc(p.q)}</summary><div class="path-box">${(p.h||[]).map(h=>`<div>${esc(h)}</div>`).join('')}${(p.kw||[]).length?`<div style="margin-top:6px">${p.kw.map(k=>`<span class="kb-chip kb-ac">${esc(k)}</span>`).join(' ')}</div>`:''}</div></details>`).join('');
 }
+function vKbPe(){ // v250: 기술사 = 기사 레슨에 이어진 모범답안(목차·핵심어). 레슨 버튼으로 이론·우리 현장에 돌아감
+  const L=S._kb.lessons,n=new Set(L.flatMap(l=>(l.pe||[]).map(p=>p.id))).size;
+  const G=KB_STAGES.map(s=>[s[0],s[1].map(id=>L.find(l=>l.id===id)).filter(l=>l&&(l.pe||[]).length)]).filter(g=>g[1].length);
+  return `<div class="card"><div class="muted" style="font-size:12px">모범답안 ${n}개 · 레슨 ${G.reduce((a,g)=>a+g[1].length,0)}개</div>
+    <input type="search" placeholder="답안 검색" oninput="const q=this.value.trim().toLowerCase();document.querySelectorAll('.kb-pe').forEach(e=>e.style.display=!q||e.textContent.toLowerCase().includes(q)?'':'none');document.querySelectorAll('.kb-pst').forEach(d=>{const v=[...d.querySelectorAll('.kb-pe')].some(e=>e.style.display!=='none');d.style.display=v?'':'none';if(q)d.open=v;})" style="width:100%;margin-top:8px"></div>`
+   +G.map(([nm,g])=>`<details class="card kb-pst"><summary style="cursor:pointer"><b>${esc(nm)}</b> <span class="cnt">${g.length}</span></summary>${g.map(l=>`<div class="kb-pe" style="margin:10px 0"><div class="row" style="gap:6px;align-items:center"><div class="grow" style="font-weight:600">${esc(l.t)}</div><button class="btn sm ghost" onclick="kbOpen('${l.id}')">◀ 레슨</button></div>${kbPe(l.pe)}</div>`).join('')}</details>`).join('')+`<div class="botpad"></div>`;
+}
 function kbOpen(lid){
   const l=S._kb&&S._kb.lessons.find(x=>x.id===lid);if(!l)return;const back=window._cardOpen;
   const C=S._kb.cards.filter(c=>c.l===lid),Q=l.quiz||[];
@@ -4059,7 +4066,6 @@ function kbOpen(lid){
     ${C.length?sec0('🎴 용어 <span class="cnt">'+C.length+'</span>',`<div class="kv">${C.map(c=>`<span class="k">${esc(c.t)}</span><span>${esc(c.d)}</span>`).join('')}</div>`,false):''}
     ${Q.length?sec0('❓ 확인 문제 <span class="cnt">'+Q.length+'</span>',Q.map((q,i)=>kbQ(lid,q,i)).join(''),false):''}
     ${(l.calc||[]).length?sec0('🧮 계산 문제 <span class="cnt">'+l.calc.length+'</span>',l.calc.map((c,i)=>kbC(lid,c,i)).join(''),false):''}
-    ${(l.pe||[]).length?sec0('🎓 기술사 답안 <span class="cnt">'+l.pe.length+'</span>',kbPe(l.pe),false):''}
     <div class="row" style="margin-top:12px;gap:6px"><button class="btn ${S._kbRead.has(lid)?'ghost ':''}sm" onclick="kbMark('${lid}')">${S._kbRead.has(lid)?'읽음 취소':'✅ 읽음'}</button>
     ${S._kbRead.has(lid)&&kbNext()?`<button class="btn sm" onclick="kbOpen('${kbNext().id}')">다음 ▶</button>`:''}<div class="grow"></div>
     <button class="btn ghost sm" onclick="${back?`_cardReopen('${esc(back)}')`:'closeModal()'}">닫기</button></div>`);
@@ -4674,13 +4680,15 @@ function kbAns(el){ // 고른 보기 ✓/✗, 틀리면 정답도 표시, 해설
 async function kbMark(lid){S._kbRead.has(lid)?S._kbRead.delete(lid):S._kbRead.add(lid);await dbPut('meta',{id:'kbRead',ids:[...S._kbRead]});kbOpen(lid);if(S.view==='kb')render();}
 function vKb(){
   if(!S._kb)return `<div class="card"><div class="empty">기초지식 데이터가 없습니다 — 기초지식_v1.json을 가져오세요</div></div><div class="botpad"></div>`;
+  const tab=`<div class="row" style="gap:6px;margin:8px 0">${[['gi','📘 기사 공부'],['pe','🎓 기술사']].map(([k,t])=>`<button class="btn grow ${(S._kbMode||'gi')===k?'':'ghost'}" onclick="S._kbMode='${k}';render()">${t}</button>`).join('')}</div>`;
+  if(S._kbMode==='pe')return tab+vKbPe();
   const L=S._kb.lessons,r=L.filter(l=>S._kbRead.has(l.id)).length,nx=kbNext(),due=kbDue().length,cur=nx?kbStage(nx.id):'';S._kbIdx=null;
   const G=KB_STAGES.map((s,i)=>[s[0],s[1].map(id=>L.find(l=>l.id===id)).filter(Boolean),i]),rest=L.filter(l=>!KB_ORDER.includes(l.id));if(rest.length)G.push(['기타',rest,null]);
   const top=`<div class="card"><h2>공부 순서</h2>${nx?`<div class="item click" onclick="kbOpen('${nx.id}')"><div class="t"><div class="n" style="white-space:normal">▶ ${esc(nx.t)}</div><div class="d">${esc(kbStage(nx.id)||'다음 레슨')} · ${nx.min||''}분</div></div></div>`:'<div class="muted">모든 레슨 읽음</div>'}
     <div class="row" style="gap:6px;margin-top:8px">${due?`<button class="btn grow" onclick="kbReview()">🔁 복습 ${due}문제</button>`:''}<button class="btn ghost grow" onclick="kbBank(null)">🎲 문제</button></div>
     <div class="kb-bar"><span style="width:${Math.round(r/L.length*100)}%"></span></div><div class="muted" style="font-size:12px">읽음 ${r} / ${L.length}</div>
     <input type="search" placeholder="레슨 검색" oninput="kbFind(this.value)" style="width:100%;margin-top:8px"></div>`;
-  return top+G.map(([nm,g,i])=>{const rd=g.filter(l=>S._kbRead.has(l.id)).length;return `<details class="card kb-st"${nm===cur?' open':''}><summary style="cursor:pointer"><b>${esc(nm)}</b> <span class="cnt">${rd}/${g.length}</span><div class="kb-bar"><span style="width:${Math.round(rd/g.length*100)}%"></span></div></summary>${i!=null?`<button class="btn sm ghost" style="margin:6px 0" onclick="kbBank(${i})">🎲 이 단계 문제</button>`:''}${g.map(kbItem).join('')}</details>`;}).join('')+`<div class="botpad"></div>`;
+  return tab+top+G.map(([nm,g,i])=>{const rd=g.filter(l=>S._kbRead.has(l.id)).length;return `<details class="card kb-st"${nm===cur?' open':''}><summary style="cursor:pointer"><b>${esc(nm)}</b> <span class="cnt">${rd}/${g.length}</span><div class="kb-bar"><span style="width:${Math.round(rd/g.length*100)}%"></span></div></summary>${i!=null?`<button class="btn sm ghost" style="margin:6px 0" onclick="kbBank(${i})">🎲 이 단계 문제</button>`:''}${g.map(kbItem).join('')}</details>`;}).join('')+`<div class="botpad"></div>`;
 }
 function devTab(k){S._devTab=k;document.querySelectorAll('.dv-p').forEach(e=>e.style.display=e.dataset.k===k?'':'none');document.querySelectorAll('.dv-t').forEach(e=>e.classList.toggle('ghost',e.dataset.k!==k));}
 const sec0=(t,b,open)=>`<details class="card" style="margin:8px 0;padding:8px 12px"${open?' open':''}><summary style="cursor:pointer;font-weight:600">${t}</summary><div style="margin-top:8px">${b}</div></details>`;
