@@ -527,7 +527,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v242'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v243'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -3987,14 +3987,14 @@ function devSec(id,eid,load,opt){ // opt={short 표시 이름, tk 정규화 이�
   return mansec+kbSec(id,o.short)+sec0('📷 기록 <span class="cnt">'+n+'</span>',`<div class="row" style="gap:6px">${tabs}</div><div id="dev-rec" style="margin-top:8px">${panels}</div>`,n>0); // v218: 0건이면 접음 — 맨 위 ＋작성 버튼과 같은 이름 탭이 나란히 보이지 않게
 }
 /* v230: 기초 공부 — 설비 이름·노드 종류로 관련 기초 레슨(데이터 기초지식_v1, meta 'kb')을 고른다 */
-const KB_TYPE={breaker:['L1-05','T-13','L1-08','T-10','T-19'],xfmr:['L1-03','T-12','L1-04','T-04','T-05'],bus:['L1-01','L1-02'],source:['L1-01','L1-02']}; // 노드 종류 → 레슨
-const KB_MAP=[[/변압기|\bM?TR\b|TRANS/i,['L1-03','T-12','B-19','L1-04','T-04','T-05']],[/VCB|GCB|ACB|MCCB|ELB|차단기/i,['L1-05','T-13','L1-08']],[/\bDS\b|LBS|\bPF\b|퓨즈|단로기|개폐기|\bES\b/i,['L1-06']],
-  [/\bCT\b|\bPT\b|GPT|ZCT|\bVT\b|계기용/i,['L1-07','T-17']],[/OCR|OCGR|계전|\b(50|51|87|27|59)\b|RELAY/i,['L1-08','T-19']],[/접지|GROUND|EARTH/i,['L1-09','L1-10']],
-  [/케이블|CABLE/i,['L1-11','L1-12','C-04']],[/\bMC\b|접촉기|시퀀스|\bMCC\b|기동반/i,['C-05']],[/콘덴서|역률|\bSC\b|CAPACITOR/i,['L1-13','T-11','T-18']],[/인버터|VFD|VVVF|\bINV|고조파/i,['L1-14','L1-15','T-16']],
-  [/MOTOR|모터|전동기|PUMP|펌프|FAN|팬|BLOWER|송풍|COMP|압축기|MOV/i,['L1-15','T-14','T-09','B-20']],[/정류기|충전기|CHARGER|RECTIFIER/i,['B-21']],[/ELB|누전/i,['B-04','B-12']],[/발전기|GEN|EDG|\bDG\b|UPS|ATS|비상/i,['L1-16','T-15']]];
+const KB_TYPE={breaker:['L1-05','T-13','L1-08','T-10','T-19','W-04'],xfmr:['L1-03','T-12','L1-04','T-04','T-05','W-07'],bus:['L1-01','L1-02'],source:['L1-01','L1-02']}; // 노드 종류 → 레슨
+const KB_MAP=[[/변압기|\bM?TR\b|TRANS/i,['L1-03','T-12','B-19','L1-04','T-04','T-05','W-07']],[/VCB|GCB|ACB|MCCB|ELB|차단기/i,['L1-05','T-13','L1-08','W-04']],[/\bDS\b|LBS|\bPF\b|퓨즈|단로기|개폐기|\bES\b/i,['L1-06','W-04']],
+  [/\bCT\b|\bPT\b|GPT|ZCT|\bVT\b|계기용/i,['L1-07','T-17','W-09']],[/OCR|OCGR|계전|\b(50|51|87|27|59)\b|RELAY/i,['L1-08','T-19','W-03']],[/접지|GROUND|EARTH/i,['L1-09','L1-10']],
+  [/케이블|CABLE/i,['L1-11','L1-12','C-04','W-06']],[/\bMC\b|접촉기|시퀀스|\bMCC\b|기동반/i,['C-05']],[/콘덴서|역률|\bSC\b|CAPACITOR/i,['L1-13','T-11','T-18']],[/인버터|VFD|VVVF|\bINV|고조파/i,['L1-14','L1-15','T-16']],
+  [/MOTOR|모터|전동기|PUMP|펌프|FAN|팬|BLOWER|송풍|COMP|압축기|MOV/i,['L1-15','T-14','T-09','B-20','W-06']],[/정류기|충전기|CHARGER|RECTIFIER|축전지|BATT/i,['B-21','W-08']],[/ELB|누전/i,['B-04','B-12']],[/발전기|GEN|EDG|\bDG\b|UPS|ATS|비상/i,['L1-16','T-15','W-05']]];
 const KB_NOTE=[[/\b46G?\b|역상/,['T-06','T-07']],[/ZCT|50G|51N|51G|67N|59G|\b64\b/,['T-07','T-08']]]; // v235: 노드 메모(보호 표기) → 이론 레슨
 const KB_STAGES=[['0단계 · 전기 첫걸음',['B-01','B-02','B-03','B-04','B-05','B-06','B-07','B-08','B-09','B-10','B-11','B-12']],['0단계 마무리 · 기초 완성',['B-13','B-14','B-15','B-16','B-17','B-18','B-19','B-20','B-21','B-22']],['0단계 심화 · 기사 과목',['C-01','C-02','C-03','C-04','C-05','C-06','C-07','C-08','C-09','C-10']],['1단계 · 언어 익히기',['T-01','T-11','T-02','T-03']],['2단계 · 수변전 설비',['L1-01','L1-02','L1-03','T-12','T-04','L1-04','T-05','L1-05','T-13','L1-06','L1-07','T-17']],
-  ['3단계 · 보호',['T-06','T-07','L1-08','T-10','T-19','L1-09','L1-10','T-08']],['4단계 · 부하·품질',['L1-11','L1-12','L1-13','T-18','L1-14','T-16','L1-15','T-14','T-09','L1-16','T-15']],['5단계 · 법령·안전',['L2-01','L2-02','L2-03','L2-04','L2-05','L2-06']]]; // v236: 원리 → 설비 → 보호 → 부하 → 법령
+  ['3단계 · 보호',['T-06','T-07','L1-08','T-10','T-19','L1-09','L1-10','T-08']],['4단계 · 부하·품질',['L1-11','L1-12','L1-13','T-18','L1-14','T-16','L1-15','T-14','T-09','L1-16','T-15']],['5단계 · 법령·안전',['L2-01','L2-02','L2-03','L2-04','L2-05','L2-06']],['6단계 · 현장 실무',['W-01','W-02','W-03','W-04','W-05','W-06','W-07','W-08','W-09','W-10']]]; // v236: 원리 → 설비 → 보호 → 부하 → 법령
 const KB_ORDER=KB_STAGES.flatMap(s=>s[1]),kbStage=id=>(KB_STAGES.find(s=>s[1].includes(id))||[''])[0];
 const KB_STEP=[1,3,7]; // 틀린 문제 복습 간격(일)
 function kbFor(id,name){const n=id&&nodeById(id),s=(name||'')+' '+(n?n.name:''),nt=n&&n.note||'';
@@ -4533,7 +4533,45 @@ const KBA={
     +kbaTx(14,16,'입력 교류(점선)',' opacity=".7"')+kbaTx(130,16,'출력',` fill="${C.w}"`);
    const vd=m===0?.45:m===1?.9:.9*(1+Math.cos(a))/2;
    o.innerHTML=`직류 평균 전압 = <b>${vd.toFixed(3)} × V</b> → 220V면 <b>${(220*vd).toFixed(0)}V</b><br>`+['다이오드 1개: 반 사이클만 통과 (0.45V)','다이오드 브리지: 음의 반도 뒤집어 사용 (0.9V)','사이리스터: 점호각 α만큼 늦게 켜서 출력 조정 Vd = 0.9V(1 + cosα)/2 → 충전기·직류 가변 전원·여자기'][m];};
-  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{m=+b.dataset.k;el.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('ghost',x!==b));re();});r.oninput=re;re();}
+  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{m=+b.dataset.k;el.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('ghost',x!==b));re();});r.oninput=re;re();},
+ /* v243: 현장 실무 그림 — 동기검정·절연저항 PI·조작 인터록 */
+ sync(el){const C=KBA_C;let th=Math.PI/3,t0=performance.now();
+  el.innerHTML=kbaR('주파수 차 Δf','0','0.5','0.1','Hz')+kbaR('전압 차 ΔV','0','20','3','%')+`<svg viewBox="0 0 320 190" class="kba-s"><circle cx="110" cy="100" r="72" fill="none" stroke="currentColor" opacity=".15"/><path d="M110,100 L${110+80*Math.sin(Math.PI/18)},${100-80*Math.cos(Math.PI/18)} A80,80 0 0,0 ${110-80*Math.sin(Math.PI/18)},${100-80*Math.cos(Math.PI/18)}Z" fill="${C.f}" opacity=".18"/><line x1="110" y1="100" x2="110" y2="35" stroke="${C.v}" stroke-width="3"/><line class="b" x1="110" y1="100" stroke="${C.i}" stroke-width="3"/><line class="d" stroke="${C.w}" stroke-width="2" stroke-dasharray="4 3"/>`
+   +kbaTx(8,16,'모선',` fill="${C.v}"`)+kbaTx(44,16,'발전기',` fill="${C.i}"`)+kbaTx(92,16,'전압 차',` fill="${C.w}"`)+`<circle class="lp" cx="260" cy="85" r="22"/>`+kbaTx(232,130,'25 투입 허가',' font-size="11"')+`</svg><div class="kba-o"></div>`;
+  const [rf,rv]=el.querySelectorAll('input'),o=el.querySelector('.kba-o'),b=el.querySelector('.b'),d=el.querySelector('.d'),lp=el.querySelector('.lp');rf.oninput=rv.oninput=()=>kbaV(el);kbaV(el);
+  kbaLoop(el,()=>{const now=performance.now(),df=+rf.value,dv=+rv.value;th=(th+2*Math.PI*df*(now-t0)/1000)%(2*Math.PI);t0=now;
+   const L=65*(1+dv/100),x=110+L*Math.sin(th),y=100-L*Math.cos(th),dg=((th*180/Math.PI+180)%360)-180,ok=Math.abs(dg)<=10&&dv<=5&&df<=0.2;
+   b.setAttribute('x2',x);b.setAttribute('y2',y);d.setAttribute('x1',110);d.setAttribute('y1',35);d.setAttribute('x2',x);d.setAttribute('y2',y);lp.setAttribute('fill',ok?C.f:'#555');
+   o.innerHTML=`Δθ = <b>${dg.toFixed(0)}°</b> · Δf ${df.toFixed(1)}Hz · ΔV ${dv}% → <b>${ok?'투입 허가':'대기'}</b> (창: Δθ ≤ 10° · Δf ≤ 0.2Hz · ΔV ≤ 5%, 예시)<br>`
+    +(df?`위상이 ${(1/df).toFixed(0)}초에 한 바퀴 돈다(맥놀이). 초록 부채꼴에 들어올 때만 투입`:'Δf = 0이면 위상이 멈춰 창에 못 들어온다 → 조속기로 발전기를 살짝 빠르게')+(dv>5?' · 전압 차가 크다 → AVR로 맞춘다':'');});},
+ pi(el){const C=KBA_C,K=[.48,.2,.02],R1=[500,200,50],N=['양호','습기','불량'];let m=0,n=0;
+  el.innerHTML=`<div class="row kba-b">${N.map((t,i)=>`<button class="btn sm${i?' ghost':''}" data-k="${i}">${t}</button>`).join('')}</div><svg viewBox="0 0 320 190" class="kba-s"><g class="g"></g><path class="p" fill="none" stroke="${C.v}" stroke-width="2.6"/></svg><div class="kba-o"></div>`;
+  const o=el.querySelector('.kba-o'),X=t=>35+t/10*275,Y=r=>165-r/1600*140;
+  const re=()=>{n=0;const k=K[m],r1=R1[m],r=t=>r1*Math.pow(Math.max(t,.05),k),pi=r(10)/r(1),dar=r(1)/r(.5);
+   el.querySelector('.g').innerHTML=`<line x1="35" y1="165" x2="312" y2="165" stroke="currentColor" opacity=".3"/><line x1="35" y1="20" x2="35" y2="165" stroke="currentColor" opacity=".3"/>`
+    +[1,10].map(t=>`<line x1="${X(t)}" y1="20" x2="${X(t)}" y2="165" stroke="currentColor" stroke-dasharray="3 3" opacity=".35"/>`+kbaTx(X(t)-12,182,t+'분',' font-size="11"')).join('')+kbaTx(40,16,'절연저항 MΩ (시간에 따라)',' opacity=".7"');
+   o.innerHTML=`1분 ${r(1).toFixed(0)}MΩ → 10분 ${r(10).toFixed(0)}MΩ · <b>PI = ${pi.toFixed(2)}</b> · DAR = ${dar.toFixed(2)} → <b>${pi<1.0?'위험':pi<2?'의심·재측정':'양호'}</b><br>`
+    +['건전 절연: 흡수전류가 줄면서 저항이 계속 오른다','습기: 누설전류가 커서 오르다 멈춘다 → 건조 후 재측정','오손·열화: 처음부터 평평 → 투입 금지, 원인 조사'][m];};
+  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{m=+b.dataset.k;el.querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('ghost',x!==b));re();});re();
+  kbaLoop(el,()=>{if(n>200)return;n=Math.min(201,n+2);const k=K[m],r1=R1[m],P=[];for(let j=1;j<=n;j++){const t=j/20;P.push([X(t),Y(r1*Math.pow(t,k))]);}el.querySelector('.p').setAttribute('d',kbaP(P));});},
+ ilock(el){const C=KBA_C,s={cb:1,ds:1,es:0},T={cb:'차단기 CB',ds:'단로기 DS',es:'접지 ES'};let msg='운전 중 — 정전: CB → DS → ES 순서로 눌러 본다';
+  el.innerHTML=`<div class="row kba-b">${Object.keys(T).map(k=>`<button class="btn sm ghost" data-k="${k}">${T[k]}</button>`).join('')}</div><svg viewBox="0 0 320 190" class="kba-s"><g class="g"></g></svg><div class="kba-o"></div>`;
+  const o=el.querySelector('.kba-o'),sw=(y,on,c)=>on?`<line x1="140" y1="${y}" x2="140" y2="${y+26}" stroke="${c}" stroke-width="3.5"/>`:`<line x1="140" y1="${y+26}" x2="${158}" y2="${y+4}" stroke="${c}" stroke-width="3.5"/>`;
+  const re=()=>{const up=C.w,dn=s.cb&&s.ds?C.w:'currentColor',dsC=s.ds?C.w:'currentColor';
+   el.querySelector('.g').innerHTML=`<line x1="60" y1="18" x2="220" y2="18" stroke="${C.w}" stroke-width="4"/>`+kbaTx(226,22,'모선 (살아 있음)',` font-size="11" fill="${C.w}"`)
+    +`<line x1="140" y1="18" x2="140" y2="38" stroke="${up}" stroke-width="2.5"/>`+sw(38,s.ds,up)+kbaTx(166,56,'DS '+(s.ds?'투입':'개방'),' font-size="11"')
+    +`<line x1="140" y1="64" x2="140" y2="84" stroke="${dsC}" stroke-width="2.5"/><rect x="128" y="84" width="24" height="28" fill="none" stroke="${s.cb?C.w:'currentColor'}" stroke-width="2.5"/>`+kbaTx(134,103,s.cb?'■':'□',' font-size="12"')+kbaTx(166,102,'CB '+(s.cb?'투입':'개방'),' font-size="11"')
+    +`<line x1="140" y1="112" x2="140" y2="178" stroke="${dn}" stroke-width="2.5" opacity="${s.es&&!(s.cb&&s.ds)?.5:1}"/>`+kbaTx(146,182,'부하·작업 구간',' font-size="11"')
+    +`<line x1="140" y1="140" x2="200" y2="140" stroke="${s.es?C.f:'currentColor'}" stroke-width="2"/>`+(s.es?`<line x1="200" y1="140" x2="200" y2="160" stroke="${C.f}" stroke-width="3.5"/>`:`<line x1="200" y1="140" x2="214" y2="158" stroke="currentColor" stroke-width="3.5"/>`)
+    +`<line x1="188" y1="164" x2="212" y2="164" stroke="currentColor" stroke-width="2"/><line x1="193" y1="169" x2="207" y2="169" stroke="currentColor" stroke-width="2"/>`+kbaTx(216,150,'ES '+(s.es?'투입':'개방'),' font-size="11"');
+   o.innerHTML=msg;};
+  el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+   if(k==='ds'&&s.cb)msg='⛔ 인터록: CB가 투입된 채 DS를 움직이면 부하전류 아크 → <b>CB 먼저 개방</b>';
+   else if(k==='es'&&!s.es&&s.ds)msg='⛔ 인터록: DS가 닫혀 있다 → 접지하면 <b>활선 3상 단락</b>. DS 개방 → 검전 → ES';
+   else if(k==='cb'&&!s.cb&&s.es)msg='⛔ 인터록: ES가 투입돼 있다 → <b>ES 개방이 먼저</b>';
+   else if(k==='ds'&&!s.ds&&s.es)msg='⛔ 인터록: ES 투입 중 DS 투입 금지 → <b>ES 먼저 개방</b>';
+   else{s[k]=1-s[k];msg=s.es?'✅ 작업 구간 접지 완료 (검전 후) — 복전은 ES → DS → CB':!s.cb&&!s.ds?'DS 개방 — 끊긴 곳이 눈에 보인다. 이제 검전 → ES':!s.cb?'CB 개방 — 전류는 끊겼지만 아직 모선과 붙어 있다':s.ds?'운전 중':'CB 투입 — DS가 열려 있어 부하는 아직 죽어 있다 (시험 투입)';}
+   re();});re();}
 };
 function kbaR(t,mn,mx,v,u){return `<label class="kba-r">${t} <input type="range" min="${mn}" max="${mx}" step="${(+mx-+mn)<=3?0.1:1}" value="${v}" data-u="${u}"><b></b></label>`;}
 function kbaV(el){el.querySelectorAll('input[data-u]').forEach(r=>{r.nextElementSibling.textContent=r.value+r.dataset.u;});}
@@ -4545,7 +4583,7 @@ function kbAns(el){ // 고른 보기 ✓/✗, 틀리면 정답도 표시, 해설
 async function kbMark(lid){S._kbRead.has(lid)?S._kbRead.delete(lid):S._kbRead.add(lid);await dbPut('meta',{id:'kbRead',ids:[...S._kbRead]});kbOpen(lid);if(S.view==='kb')render();}
 function vKb(){
   if(!S._kb)return `<div class="card"><div class="empty">기초지식 데이터가 없습니다 — 기초지식_v1.json을 가져오세요</div></div><div class="botpad"></div>`;
-  const L=S._kb.lessons,r=L.filter(l=>S._kbRead.has(l.id)).length,G=[['S0','전기 첫걸음'],['S7','기초 마무리'],['S5','기사 심화'],['S1','설비 기초'],['S3','전기 이론'],['S4','동작 원리'],['S2','법령·안전']],nx=kbNext(),due=kbDue().length;
+  const L=S._kb.lessons,r=L.filter(l=>S._kbRead.has(l.id)).length,G=[['S0','전기 첫걸음'],['S7','기초 마무리'],['S5','기사 심화'],['S1','설비 기초'],['S3','전기 이론'],['S4','동작 원리'],['S2','법령·안전'],['S8','현장 실무']],nx=kbNext(),due=kbDue().length;
   const top=`<div class="card"><h2>공부 순서</h2>${nx?`<div class="item click" onclick="kbOpen('${nx.id}')"><div class="t"><div class="n" style="white-space:normal">▶ ${esc(nx.t)}</div><div class="d">${esc(kbStage(nx.id)||'다음 레슨')} · ${nx.min||''}분</div></div></div>`:'<div class="muted">모든 레슨 읽음</div>'}
     ${due?`<button class="btn full" style="margin-top:8px" onclick="kbReview()">🔁 복습 ${due}문제</button>`:''}
     <div class="kb-bar"><span style="width:${Math.round(r/L.length*100)}%"></span></div><div class="muted" style="font-size:12px">읽음 ${r} / ${L.length}</div></div>`;
