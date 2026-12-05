@@ -273,6 +273,9 @@ h2 .ix,h3 .ix{color:var(--accent);margin-right:.4em;vertical-align:-.18em}.btn .
 /* 설비 상세 */
 .kv{display:grid;grid-template-columns:88px 1fr;gap:5px 10px;font-size:13px;margin:8px 0}
 .kv .k{color:var(--dim);font-weight:500}
+.kb{font-size:14px;line-height:1.6}.kb h3{font-size:15px;margin:12px 0 4px}.kb ul{padding-left:18px;margin:4px 0}.kb .tbl{overflow-x:auto}
+.kb table{border-collapse:collapse;font-size:13px;margin:6px 0}.kb th,.kb td{border:1px solid var(--line,#ccc);padding:4px 6px;vertical-align:top}.kb th{background:var(--panel2)}
+.kb .f,.kb pre{font-family:monospace;white-space:pre-wrap;background:var(--panel2);padding:6px;border-radius:4px}.kb .note,.kb .info{border-left:3px solid var(--accent,#39f);padding-left:8px}
 .tabs{display:flex;gap:5px;margin:10px 0 8px;overflow-x:auto}
 .tabs button{background:var(--panel2);color:var(--dim);padding:8px 13px;font-size:13px;border-radius:4px;white-space:nowrap;font-weight:600}
 .tabs button.on{background:var(--grad);color:var(--on-accent)}
@@ -512,7 +515,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v229'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v230'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -574,6 +577,7 @@ async function loadAll(){
   try{const f=await dbGet('meta','flows');S._flows=f&&f.flows||[];}catch(e){S._flows=[];}
   try{const t=await dbGet('meta','tripTpl');S._tripTpl=t?{name:t.name}:null;const c=await dbGet('meta','tripCfg');S._tripCfg=c||{};}catch(e){S._tripTpl=null;S._tripCfg={};} // v142: 출장비 양식 파일(meta, 백업·동기화 안 감)
   try{const h=await dbGet('meta','ecmsHubs');S._ecms=h?{hubs:h.hubs||[],cases:h.cases||[],stepImgs:h.stepImgs||{}}:{hubs:[],cases:[],stepImgs:{}};}catch(e){S._ecms={hubs:[],cases:[],stepImgs:{}};} // v139: ECMS 허브 표(IP는 코드에 없고 JSON 주입)
+  try{const k=await dbGet('meta','kb');S._kb=k?{lessons:k.lessons||[],cards:k.cards||[]}:null;const r=await dbGet('meta','kbRead');S._kbRead=new Set((r&&r.ids)||[]);}catch(e){S._kb=null;S._kbRead=new Set();} // v230
   try{const l=await dbGet('meta','lclinks');S._lcLinks=(l&&l.map)||{};}catch(e){S._lcLinks={};}
   try{const row=await dbGet('meta','fbConfig');if(row&&row.json)S._fbCfg=JSON.parse(row.json);}catch(e){S._fbCfg=null;}
   try{S._gcCfg=await dbGet('meta','gcCfg')||null;}catch(e){S._gcCfg=null;}
@@ -852,6 +856,7 @@ function _sniffJson(d){
   if(Array.isArray(d.notes)&&d.notes.length&&d.notes[0].tag)return '해석노트';
   if(d.schema==='pwr-guide-v1'&&Array.isArray(d.rules))return '정비지침'; // v120: 운영지침 52200 기준표
   if(d.schema==='pwr-ecms-v1'&&Array.isArray(d.hubs))return 'ECMS허브'; // v139
+  if(d.schema==='pwr-kb-v1'&&Array.isArray(d.lessons))return '기초지식'; // v230
   if(Array.isArray(d.equipment)&&d.equipment.length)return 'seed';
   if(Array.isArray(d.checklists)&&d.checklists.length&&!d.tree)return 'seed'; // v135: 주기업무만 든 파일(설비 없음)도 seed 경로 — id가 없는 체크리스트만 추가
   if(Array.isArray(d.tree)&&d.tree.length)return '계통트리';
@@ -909,6 +914,10 @@ async function _applyJson(kind,d){
   if(kind==='ECMS허브'){ // v139: 허브 IP 대역·사례는 이 기기 meta에만
     await dbPut('meta',{id:'ecmsHubs',hubs:d.hubs,cases:d.cases||[],stepImgs:d.stepImgs||{},added:todayStr()});S._ecms={hubs:d.hubs,cases:d.cases||[],stepImgs:d.stepImgs||{}};
     return `ECMS 허브 ${d.hubs.length}개`;
+  }
+  if(kind==='기초지식'){ // v230: 기초 레슨·개념 카드(ProEngineer L1·L2) — meta에만
+    await dbPut('meta',{id:'kb',lessons:d.lessons,cards:d.cards||[],source:d.source||'',added:todayStr()});S._kb={lessons:d.lessons,cards:d.cards||[]};
+    return `기초 레슨 ${d.lessons.length}개 · 카드 ${(d.cards||[]).length}장`;
   }
   if(kind==='정비지침'){ // v120: 사내 지침이라 코드엔 없고 이 기기 meta에만
     await dbPut('meta',{id:'guide',source:d.source||'',grades:d.grades||{},rules:d.rules,added:todayStr()});S._guide=null;
@@ -3963,7 +3972,37 @@ function devSec(id,eid,load,opt){ // opt={short 표시 이름, tk 정규화 이�
   const n=cnt.rep+cnt.act+cnt.pic;
   setTimeout(manFill,60);
   const mansec=`<details class="card" style="margin:8px 0;padding:8px 12px" open><summary style="cursor:pointer;font-weight:600">📖 관련 매뉴얼</summary><div style="margin-top:8px"><div id="man-rec" data-k="${k}" data-nm="${esc(o.short||'')}" data-re="${esc(_manRe(o.short))}"></div><button class="btn ghost sm" style="margin-top:4px" onclick="manPick('${k}')">＋ 매뉴얼 직접 연결</button></div></details>`;
-  return mansec+sec0('📷 기록 <span class="cnt">'+n+'</span>',`<div class="row" style="gap:6px">${tabs}</div><div id="dev-rec" style="margin-top:8px">${panels}</div>`,n>0); // v218: 0건이면 접음 — 맨 위 ＋작성 버튼과 같은 이름 탭이 나란히 보이지 않게
+  return mansec+kbSec(id,o.short)+sec0('📷 기록 <span class="cnt">'+n+'</span>',`<div class="row" style="gap:6px">${tabs}</div><div id="dev-rec" style="margin-top:8px">${panels}</div>`,n>0); // v218: 0건이면 접음 — 맨 위 ＋작성 버튼과 같은 이름 탭이 나란히 보이지 않게
+}
+/* v230: 기초 공부 — 설비 이름·노드 종류로 관련 기초 레슨(데이터 기초지식_v1, meta 'kb')을 고른다 */
+const KB_TYPE={breaker:['L1-05','L1-08'],xfmr:['L1-03','L1-04'],bus:['L1-01','L1-02'],source:['L1-01','L1-02']}; // 노드 종류 → 레슨
+const KB_MAP=[[/변압기|\bM?TR\b|TRANS/i,['L1-03','L1-04']],[/VCB|GCB|ACB|MCCB|ELB|차단기/i,['L1-05','L1-08']],[/\bDS\b|LBS|\bPF\b|퓨즈|단로기|개폐기|\bES\b/i,['L1-06']],
+  [/\bCT\b|\bPT\b|GPT|ZCT|\bVT\b|계기용/i,['L1-07']],[/OCR|OCGR|계전|\b(50|51|87|27|59)\b|RELAY/i,['L1-08']],[/접지|GROUND|EARTH/i,['L1-09','L1-10']],
+  [/케이블|CABLE/i,['L1-11','L1-12']],[/콘덴서|역률|\bSC\b|CAPACITOR/i,['L1-13']],[/인버터|VFD|VVVF|\bINV|고조파/i,['L1-14','L1-15']],
+  [/MOTOR|모터|전동기|PUMP|펌프|FAN|팬|BLOWER|송풍|COMP|압축기|MOV/i,['L1-15']],[/발전기|GEN|EDG|\bDG\b|UPS|ATS|비상/i,['L1-16']]];
+function kbFor(id,name){const n=id&&nodeById(id),s=(name||'')+' '+(n?n.name:'');return [...new Set([...(n&&KB_TYPE[n.type]||[]),...KB_MAP.filter(([r])=>r.test(s)).flatMap(([,l])=>l)])];}
+function kbItem(l){return `<div class="item click" onclick="kbOpen('${l.id}')"><div class="t"><div class="n" style="white-space:normal">${S._kbRead.has(l.id)?'✅':'📘'} ${esc(l.t)}</div><div class="d">${esc(l.f||'')} · ${l.min||''}분</div></div></div>`;}
+function kbSec(id,name){
+  if(!S._kb)return '';const ids=kbFor(id,name),L=S._kb.lessons.filter(l=>ids.includes(l.id));
+  return L.length?sec0('📚 기초 <span class="cnt">'+L.length+'</span>',L.map(kbItem).join(''),false):'';
+}
+function kbOpen(lid){
+  const l=S._kb&&S._kb.lessons.find(x=>x.id===lid);if(!l)return;const back=window._cardOpen;
+  const C=S._kb.cards.filter(c=>c.l===lid),Q=l.quiz||[];
+  openModal(`<h3>${esc(l.t)}</h3><div class="muted">${esc(l.f||'')} · ${l.min||''}분</div>
+    <div class="kb">${l.a}</div>
+    ${l.tip?`<div class="section-note">💡 ${esc(l.tip)}</div>`:''}
+    ${C.length?sec0('🎴 용어 <span class="cnt">'+C.length+'</span>',`<div class="kv">${C.map(c=>`<span class="k">${esc(c.t)}</span><span>${esc(c.d)}</span>`).join('')}</div>`,false):''}
+    ${Q.length?sec0('❓ 확인 문제 <span class="cnt">'+Q.length+'</span>',Q.map(q=>`<div style="margin:8px 0"><b>${esc(q.q)}</b>${q.o.map((o,i)=>`<div class="item click" onclick="this.style.background=${i===q.a?"'#d7f5dd'":"'#fde0e0'"}"><div class="t"><div class="n" style="white-space:normal">${i+1}. ${esc(o)}</div></div></div>`).join('')}<details><summary class="muted" style="cursor:pointer">해설</summary><div class="path-box">${esc(q.e||'')}</div></details></div>`).join(''),false):''}
+    <div class="row" style="margin-top:12px;gap:6px"><button class="btn ${S._kbRead.has(lid)?'ghost ':''}sm" onclick="kbMark('${lid}')">${S._kbRead.has(lid)?'읽음 취소':'✅ 읽음'}</button><div class="grow"></div>
+    <button class="btn ghost sm" onclick="${back?`_cardReopen('${esc(back)}')`:'closeModal()'}">닫기</button></div>`);
+}
+async function kbMark(lid){S._kbRead.has(lid)?S._kbRead.delete(lid):S._kbRead.add(lid);await dbPut('meta',{id:'kbRead',ids:[...S._kbRead]});kbOpen(lid);if(S.view==='kb')render();}
+function vKb(){
+  if(!S._kb)return `<div class="card"><div class="empty">기초지식 데이터가 없습니다 — 기초지식_v1.json을 가져오세요</div></div><div class="botpad"></div>`;
+  const L=S._kb.lessons,r=L.filter(l=>S._kbRead.has(l.id)).length,G=[['S1','설비 기초'],['S2','법령·안전']];
+  return G.map(([st,nm])=>`<div class="card"><h2>${nm}</h2>${L.filter(l=>l.st===st).map(kbItem).join('')}</div>`).join('')
+    +`<div class="muted" style="text-align:center">읽음 ${r} / ${L.length}</div><div class="botpad"></div>`;
 }
 function devTab(k){S._devTab=k;document.querySelectorAll('.dv-p').forEach(e=>e.style.display=e.dataset.k===k?'':'none');document.querySelectorAll('.dv-t').forEach(e=>e.classList.toggle('ghost',e.dataset.k!==k));}
 const sec0=(t,b,open)=>`<details class="card" style="margin:8px 0;padding:8px 12px"${open?' open':''}><summary style="cursor:pointer;font-weight:600">${t}</summary><div style="margin-top:8px">${b}</div></details>`;
@@ -4782,7 +4821,7 @@ function vMore(){
       ...(document.documentElement.classList.contains('pc')?[]:[['setFieldMode(true)','📱','현장 모드로','현장 모드로 (분석 메뉴 숨기기)','']]),
       ["S._treeSubTab='path';go('tree')",'🔌','계통 트리','계통 트리 · 전원 경로 · 설비동',cnt('tree')],["S._treeSubTab='diagram';S._treeAdv=true;_tdNeedFit=true;go('tree')",'▤','KEY 단선도','KEY 단선도',''],
       ["go('equip')",'🏭','설비 목록','설비 마스터 목록 · 계통도',cnt('equipment')],["go('docfind')",'📐','도면 찾기','도면 찾기 · 둘러보기',cnt('docs')],
-      ["moreLogicSheet()",'⚡','로직 카드','로직 카드 목록 (투입조건·트립·회선)',cnt('logic')],["S._quiz=null;S._qi=0;S._qok=0;S._qrv=0;go('study')",'🎴','계통 학습','계통 학습','']]],
+      ["moreLogicSheet()",'⚡','로직 카드','로직 카드 목록 (투입조건·트립·회선)',cnt('logic')],["S._quiz=null;S._qi=0;S._qok=0;S._qrv=0;go('study')",'🎴','계통 학습','계통 학습',''],["go('kb')",'📚','기초 공부','기초 공부',S._kb?S._kbRead.size+'/'+S._kb.lessons.length:'']]],
     ['데이터·설정',[["go('vault')",'🔐','보안 금고','보안 금고',vb],["moreDataSheet()",'💾','백업·동기화','백업·복원·동기화',''],
       ["setDept()",'🏭','소속 과','소속 과 선택',S._dept||'전력계통과'],["moreSetupSheet()",'🩺','자가진단·초기데이터','자가진단·초기데이터',''],["moreInfoSheet()",'🗺️','로드맵·초기화','로드맵·데이터 초기화','']]]];
   const tile=([oc,ic,t,k,bd])=>{(S._menuAll||(S._menuAll=new Set())).add(k);
@@ -9217,8 +9256,8 @@ function qrOpen(raw){
   if(!openDevice(ref)){S['_q_find-sr']=ref;go('find');toast('QR: '+ref+' — 목록에서 고르세요');}
 }
 const _navOf=v=>v==='tree'&&S._treeSubTab==='zone'?'find':({tree:'more',equip:'more',docfind:'more',insp:'home',chk:'home'})[v]||v;
-const VIEWS={find:vFind,work:vWork,home:vHome,equip:vEquip,tree:vTree,insp:vInsp,chk:vChk,docfind:vDocFind,more:vMore,spare:vSpare,budget:vBudget,stats:vStats,study:vStudy,law:vLaw,proc:vProc,notes:vNotes,vault:vVault,ecms:vEcms,trip:vTrip};
-const TITLES={find:'설비 찾기',work:'작업 — 현장 문서·LOTO',home:'전력계통과 업무',docfind:'도면 찾기',equip:'설비 마스터',tree:'전원계통·차단범위',insp:'법정검사',chk:'주기 체크리스트',more:'더보기',spare:'예비품 재고',budget:'예산 집계',stats:'실적 요약',study:'계통 학습',law:'법령 내비게이터',proc:'매뉴얼 진행 추적',notes:'업무 메모',vault:'🔐 보안 금고',ecms:'ECMS 통신 점검',trip:'출장비 산출내역서'};
+const VIEWS={find:vFind,work:vWork,home:vHome,equip:vEquip,tree:vTree,insp:vInsp,chk:vChk,docfind:vDocFind,more:vMore,spare:vSpare,budget:vBudget,stats:vStats,study:vStudy,law:vLaw,proc:vProc,notes:vNotes,vault:vVault,ecms:vEcms,trip:vTrip,kb:vKb};
+const TITLES={find:'설비 찾기',work:'작업 — 현장 문서·LOTO',home:'전력계통과 업무',docfind:'도면 찾기',equip:'설비 마스터',tree:'전원계통·차단범위',insp:'법정검사',chk:'주기 체크리스트',more:'더보기',spare:'예비품 재고',budget:'예산 집계',stats:'실적 요약',study:'계통 학습',law:'법령 내비게이터',proc:'매뉴얼 진행 추적',notes:'업무 메모',vault:'🔐 보안 금고',ecms:'ECMS 통신 점검',trip:'출장비 산출내역서',kb:'기초 공부'};
 /* v104 메뉴 사용 기록 — 이 기기 meta 'usage'에만(서버로 안 보냄). 2주쯤 쓴 뒤 안 쓰는 메뉴를 고르는 근거. 더보기 › 자가진단 › 📊 */
 function useHit(k){
   const u=S._use||(S._use={since:todayStr(),n:{}});u.n[k]=(u.n[k]||0)+1;
