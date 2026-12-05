@@ -532,7 +532,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v257'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v258'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -4816,7 +4816,7 @@ function openCard(id){
   const kbL=S._kb?S._kb.lessons.filter(l=>kbFor(id,short).includes(l.id)):[],lab=t=>`<div class="muted" style="margin:10px 0 2px">${t}</div>`;
   setTimeout(manFill,60);
   const refH=`${lab('📖 매뉴얼')}<div id="man-rec" data-k="${k}" data-nm="${esc(short)}" data-re="${esc(_manRe(short))}"></div><button class="btn ghost sm" onclick="manPick('${k}')">＋ 매뉴얼 연결</button>
-    ${items.length?lab('📐 도면')+dwgH:''}${kbL.length?lab('📚 기초 공부')+kbL.map(kbItem).join(''):''}
+    ${items.length?lab('📐 도면')+dwgH:''}${kbL.length?lab('📚 기초 공부')+kbL.slice(0,3).map(kbItem).join('')+(kbL.length>3?`<div style="display:none">${kbL.slice(3).map(kbItem).join('')}</div><button class="btn ghost sm" onclick="this.previousElementSibling.style.display='';this.remove()">기초 공부 ${kbL.length}개 모두</button>`:''):''}
     <button class="btn ghost sm" style="margin-top:8px" onclick="closeModal();openHub('${id}')">🧭 도면·로직 허브</button>`;
   const more=[['addMeas',`'${esc(mk)}'`,'＋ 측정'],['cardTodo',`'${esc(ref)}','${esc(short)}'`,'＋ 할 일'],...(e?[['editFault',`'','${e.id}'`,'＋ 고장'],['editNote',`'','${e.id}'`,'＋ 메모']]:[]),
     ['devAddPhoto',`'${k}','pic'`,'📎 사진'],['devAddDoc',`'${k}','rep'`,'📎 PDF'],['devPickDoc',`'${k}','rep'`,'📎 문서함에서']];
@@ -4831,7 +4831,7 @@ function openCard(id){
     ${csec('now','📌 걸린 일',nowH.length,nowH.join(''),true)}
     ${csec('rec','📝 기록'+reH,tl.length+ph.length+lk.length,recH,false)}
     ${csec('iso',fb?'🔒 격리·정전':'⚡ 전원 경로',fb?eqD.length:0,impH+(fb?lab('전원 경로'):'')+pathH+(logicH?lab('동작 로직')+logicH:''),false)}
-    ${csec('ref','📚 자료',items.length+kbL.length,refH,false)}
+    ${csec('ref','📚 자료',items.length,refH,false)}
     ${csec('spec','🛡 사양·연결',kids.length+ties.length,protH+noteFull+specH+(conH?lab('연결 설비')+conH:''),false)}
     <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:6px">
       <button class="btn ghost sm" onclick="nodeMenu('${id}')">🔬 분석·편집</button>${e?`<button class="btn ghost sm" onclick="openEquip('${e.id}',1)">설비 대장</button>`:''}
@@ -5504,7 +5504,7 @@ function vMore(){
       ["go('spare')",'🧰','예비품','예비품 재고',cnt('spares')],["go('budget')",'💰','예산','예산 집계',cnt('budget')],["go('stats')",'📈','실적 요약','실적 요약',''],
       ["go('notes')",'🗒️','업무 메모','업무 메모',cnt('notes')],["go('trip')",'🧾','출장비','출장비 산출내역서',''],["go('ecms')",'🛠️','ECMS 점검','ECMS 통신 점검','']]],
     ['문서·보고',[["moreDocsSheet()",'🗂️','도면·문서','도면·문서 관리',cnt('docs')],["driveFiles('')",'☁️','드라이브 파일','드라이브 파일',''],
-      ["go('proc')",'📑','매뉴얼 진행','매뉴얼 진행 추적',''],["moreReportSheet()",'📝','보고서','보고서 생성',''],["moreHwpxSheet()",'📄','hwpx 양식','hwpx 양식 생성','']]],
+      ["go('man')",'📘','매뉴얼','매뉴얼',''],["go('proc')",'📑','매뉴얼 진행','매뉴얼 진행 추적',''],["moreReportSheet()",'📝','보고서','보고서 생성',''],["moreHwpxSheet()",'📄','hwpx 양식','hwpx 양식 생성','']]],
     ['안전·법령',[["go('work')",'🔒','작업·LOTO','작업 서류·LOTO (작업 탭)',''],["go('law')",'📖','법령','법령 내비게이터',cnt('laws')],
       ["moreFaultSheet()",'🔎','고장모드','고장모드 라이브러리',FAULTMODE_LIB.length]]],
     ['🔬 분석',fieldOn()?[['setFieldMode(false)','🔬','분석 메뉴 보기','분석 메뉴 보기','']]:[
@@ -9791,7 +9791,7 @@ function devRowsHtml(q,act,id){
   return chips+info+`<div class="tkid-list">${vis.slice(0,mx).map(row).join('')}</div>`
     +(vis.length>mx?`<button class="btn ghost sm full" onclick="S._dvMax=${mx+50};devLive(S['_q_${id}'],'${id}','${a}')">더 보기 (${mx}/${vis.length})</button>`:'');
 }
-function devLive(q,id,act){const el=document.getElementById(id);if(el)el.innerHTML=devRowsHtml(q,act,id);}
+function devLive(q,id,act){const el=document.getElementById(id);if(el)el.innerHTML=devRowsHtml(q,act,id);const r=id==='find-sr'&&document.getElementById('find-rec');if(r)r.style.display=_dvOk(q)?'none':'';}
 function devFilt(id,act,key,val){const f=key==='k'?'_dvKind':'_dvPl';S[f]=S[f]===val?'':val;devLive(S['_q_'+id],id,act);}
 function devDeep(q){S._treeSubTab='drill';go('tree');const i=$('#tree-find');if(i){i.value=q;treeFind();}}
 /* 검색 칸 키: ↑↓ = 결과 선택, Enter = 선택(없으면 맨 위) 열기, Esc = 지우기 */
@@ -9817,13 +9817,13 @@ function vFind(){
   const grp=pl=>{const L=Z.filter(z=>(z.plant||'PB')===pl);return L.length?`<div class="muted" style="margin:8px 0 4px">${pl==='DH'?'DH 열원설비':'PB 발전설비'}</div><div class="chips" style="flex-wrap:wrap">${L.map(z=>`<button class="chip" onclick="findZone('${z.id}')">${esc(z.name)}</button>`).join('')}</div>`:'';};
   const recRow=h=>`<div class="tkid" onclick="openDevice('${esc(h.key)}')"><span class="tkid-ic">${h.f?'★':'🕘'}</span><span class="tkid-nm">${esc(h.label)}</span><span class="tkid-arr">›</span></div>`;
   const fav=S._fav||[],rec=[...fav.map(x=>({...x,f:1})),...(_rec().hubs||[]).filter(h=>!fav.some(f=>f.key===h.key))].slice(0,10);
-  const tab=S._findTab||'map',seg=[['map','지도'],['list','목록'],['rec','최근·★'],['man','매뉴얼']]; // v257: 설비동·층 도면 두 칸(같은 건물 목록) → '목록' 하나
+  /* v258: 검색창 → 최근·★(3개) → 지도|목록 두 보기. 매뉴얼은 더보기로(view man) */
+  const tab=S._findTab==='list'?'list':'map',seg=[['map','지도'],['list','목록']];
+  const recH=rec.length?`<div class="card" id="find-rec" style="padding:6px 10px;${_dvOk(S['_q_find-sr']||'')?'display:none':''}">${rec.slice(0,S._recAll?10:3).map(recRow).join('')}${rec.length>3&&!S._recAll?`<button class="btn ghost sm full" onclick="S._recAll=1;render()">최근·★ ${rec.length}개 모두</button>`:''}</div>`:'';
   const panel=tab==='map'?(Z.length?smapCard(Z)||`<div class="card"><h2>🏢 건물로 둘러보기</h2>${grp('PB')}${grp('DH')}</div>`:''):
-    tab==='man'?manPanel():
-    tab==='rec'?`<div class="card"><h2>최근·즐겨찾기</h2>${rec.length?rec.map(recRow).join(''):'<div class="empty">아직 없음</div>'}</div>`:
     `<div class="card"><h2>설비동</h2>${grp('PB')}${grp('DH')}</div><div class="card"><h2>층 도면</h2>${bldFloorList()}</div>
     <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost sm" onclick="S._treeSubTab='path';go('tree')">🔌 계통 트리</button><button class="btn ghost sm" onclick="go('equip')">📋 설비 마스터</button><button class="btn ghost sm" onclick="go('docfind')">📐 도면 찾기</button></div>`;
-  return `<div class="card" style="padding:8px 10px">${devSearchBox('find-sr')}</div>
+  return `<div class="card" style="padding:8px 10px">${devSearchBox('find-sr')}</div>${recH}
   <div class="row" style="gap:6px;margin:0 0 8px">${seg.map(([k,l])=>`<button class="btn ${tab===k?'':'ghost'} grow" style="flex:1 1 0;min-width:0;padding:10px 2px;font-size:13px;white-space:nowrap" onclick="S._findTab='${k}';render()">${l}</button>`).join('')}</div>
   ${panel}
   <div class="botpad"></div>`;
@@ -9945,9 +9945,9 @@ function qrOpen(raw){
   let ref=raw;try{const u=new URL(raw);ref=u.searchParams.get('hub')||new URLSearchParams(u.hash.slice(1)).get('hub')||raw;}catch(e){}
   if(!openDevice(ref)){S['_q_find-sr']=ref;go('find');toast('QR: '+ref+' — 목록에서 고르세요');}
 }
-const _navOf=v=>v==='tree'&&S._treeSubTab==='zone'?'find':({tree:'more',equip:'more',docfind:'more',insp:'home',chk:'home'})[v]||v;
-const VIEWS={find:vFind,work:vWork,home:vHome,equip:vEquip,tree:vTree,insp:vInsp,chk:vChk,docfind:vDocFind,more:vMore,spare:vSpare,budget:vBudget,stats:vStats,study:vStudy,law:vLaw,proc:vProc,notes:vNotes,vault:vVault,ecms:vEcms,trip:vTrip,kb:vKb};
-const TITLES={find:'설비 찾기',work:'작업 — 현장 문서·LOTO',home:'전력계통과 업무',docfind:'도면 찾기',equip:'설비 마스터',tree:'전원계통·차단범위',insp:'법정검사',chk:'주기 체크리스트',more:'더보기',spare:'예비품 재고',budget:'예산 집계',stats:'실적 요약',study:'계통 학습',law:'법령 내비게이터',proc:'매뉴얼 진행 추적',notes:'업무 메모',vault:'🔐 보안 금고',ecms:'ECMS 통신 점검',trip:'출장비 산출내역서',kb:'기초 공부'};
+const _navOf=v=>v==='tree'&&S._treeSubTab==='zone'?'find':({tree:'more',equip:'more',docfind:'more',man:'more',insp:'home',chk:'home'})[v]||v;
+const VIEWS={find:vFind,work:vWork,home:vHome,equip:vEquip,tree:vTree,insp:vInsp,chk:vChk,docfind:vDocFind,more:vMore,spare:vSpare,budget:vBudget,stats:vStats,study:vStudy,law:vLaw,proc:vProc,notes:vNotes,vault:vVault,ecms:vEcms,trip:vTrip,kb:vKb,man:()=>manPanel()+'<div class="botpad"></div>'};
+const TITLES={find:'설비 찾기',work:'작업 — 현장 문서·LOTO',home:'전력계통과 업무',docfind:'도면 찾기',equip:'설비 마스터',tree:'전원계통·차단범위',insp:'법정검사',chk:'주기 체크리스트',more:'더보기',spare:'예비품 재고',budget:'예산 집계',stats:'실적 요약',study:'계통 학습',law:'법령 내비게이터',proc:'매뉴얼 진행 추적',notes:'업무 메모',vault:'🔐 보안 금고',ecms:'ECMS 통신 점검',trip:'출장비 산출내역서',kb:'기초 공부',man:'매뉴얼'};
 /* v104 메뉴 사용 기록 — 이 기기 meta 'usage'에만(서버로 안 보냄). 2주쯤 쓴 뒤 안 쓰는 메뉴를 고르는 근거. 더보기 › 자가진단 › 📊 */
 function useHit(k){
   const u=S._use||(S._use={since:todayStr(),n:{}});u.n[k]=(u.n[k]||0)+1;
