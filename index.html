@@ -515,7 +515,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v230'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v231'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -3990,6 +3990,7 @@ function kbOpen(lid){
   const l=S._kb&&S._kb.lessons.find(x=>x.id===lid);if(!l)return;const back=window._cardOpen;
   const C=S._kb.cards.filter(c=>c.l===lid),Q=l.quiz||[];
   openModal(`<h3>${esc(l.t)}</h3><div class="muted">${esc(l.f||'')} · ${l.min||''}분</div>
+    ${l.site?`<details class="card kb" style="margin:8px 0;padding:8px 12px;border-left:3px solid var(--accent,#39f)" open><summary style="cursor:pointer;font-weight:600">🏭 우리 현장</summary>${l.site}</details>`:''}
     <div class="kb">${l.a}</div>
     ${l.tip?`<div class="section-note">💡 ${esc(l.tip)}</div>`:''}
     ${C.length?sec0('🎴 용어 <span class="cnt">'+C.length+'</span>',`<div class="kv">${C.map(c=>`<span class="k">${esc(c.t)}</span><span>${esc(c.d)}</span>`).join('')}</div>`,false):''}
