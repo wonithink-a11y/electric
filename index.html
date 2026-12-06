@@ -532,7 +532,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v275'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v276'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -5824,24 +5824,23 @@ function vMore(){
     ['업무',[["go('insp')",'📋','법정검사·정비','법정검사',cnt('inspections')],["go('chk')",'✅','주기 체크','주기 체크리스트',cnt('checklists')],
       ["go('spare')",'🧰','예비품','예비품 재고',cnt('spares')],["go('budget')",'💰','예산','예산 집계',cnt('budget')],["go('stats')",'📈','실적 요약','실적 요약',''],
       ["go('notes')",'🗒️','업무 메모','업무 메모',cnt('notes')],["go('trip')",'🧾','출장비','출장비 산출내역서',''],["go('ecms')",'🛠️','ECMS 점검','ECMS 통신 점검','']]],
-    ['문서·보고',[["moreDocsSheet()",'🗂️','도면·문서','도면·문서 관리',cnt('docs')],["driveFiles('')",'☁️','드라이브 파일','드라이브 파일',''],
-      ["go('man')",'📘','매뉴얼','매뉴얼',''],["go('eqlink')",'🔗','설비 연결','설비 연결',''],["go('proc')",'🕘','매뉴얼 진행','매뉴얼 진행 추적',''],["moreReportSheet()",'📝','보고서','보고서 생성',''],["moreHwpxSheet()",'📥','hwpx 양식','hwpx 양식 생성','']]],
-    ['안전·법령',[["go('work')",'🔒','작업·LOTO','작업 서류·LOTO (작업 탭)',''],["go('law')",'📖','법령','법령 내비게이터',cnt('laws')],
-      ["moreFaultSheet()",'🔎','고장모드','고장모드 라이브러리',FAULTMODE_LIB.length]]],
-    ['공부',[["go('kb')",'📚','기초 공부','기초 공부',S._kb?S._kbRead.size+'/'+S._kb.lessons.length:''],["S._quiz=null;S._qi=0;S._qok=0;S._qrv=0;go('study')",'🎴','계통 학습','계통 학습','']]], // v275: 현장 모드(폰 기본)에서도 보이게 분석 묶음에서 꺼냄
+    ['문서·보고',[["moreHub('🗂️ 문서',MORE_DOC)",'🗂️','문서','문서',cnt('docs')],["moreReportSheet()",'📝','보고서','보고서 생성',''],["go('eqlink')",'🔗','설비 연결','설비 연결','']]], // v276: 문서 4갈래·보고서 2갈래를 타일 하나씩으로
+    ['안전·법령·공부',[["go('work')",'🔒','작업·LOTO','작업 서류·LOTO (작업 탭)',''],["go('law')",'📖','법령','법령 내비게이터',cnt('laws')],
+      ["go('kb')",'📚','기초 공부','기초 공부',S._kb?S._kbRead.size+'/'+S._kb.lessons.length:''],["S._quiz=null;S._qi=0;S._qok=0;S._qrv=0;go('study')",'🎴','계통 학습','계통 학습','']]], // 고장모드 타일은 뺌(설비 카드 🔍 진단에서 씀)
     ['분석',fieldOn()?[['setFieldMode(false)','🔬','분석 메뉴 보기','분석 메뉴 보기','']]:[
       ...(document.documentElement.classList.contains('pc')?[]:[['setFieldMode(true)','📱','현장 모드로','현장 모드로 (분석 메뉴 숨기기)','']]),
       ["S._treeSubTab='path';go('tree')",'🔌','계통 트리','계통 트리 · 전원 경로 · 설비동',cnt('tree')],["S._treeSubTab='diagram';S._treeAdv=true;_tdNeedFit=true;go('tree')",'▤','KEY 단선도','KEY 단선도',''],
       ["go('equip')",'🏭','설비 목록','설비 마스터 목록 · 계통도',cnt('equipment')],["go('docfind')",'📐','도면 찾기','도면 찾기 · 둘러보기',cnt('docs')],
       ["moreLogicSheet()",'⚡','로직 카드','로직 카드 목록 (투입조건·트립·회선)',cnt('logic')]]],
-    ['데이터·설정',[["driveSeed()",'☁️','데이터 받기','드라이브 전체 데이터 받기',''],["go('vault')",'🔐','보안 금고','보안 금고',vb],["moreDataSheet()",'💾','백업·동기화','백업·복원·동기화',''],
-      ["setDept()",'🏭','소속 과','소속 과 선택',S._dept||'전력계통과'],["moreSetupSheet()",'🩺','자가진단·초기데이터','자가진단·초기데이터',''],["moreInfoSheet()",'🗺️','로드맵·초기화','로드맵·데이터 초기화','']]]];
+    ['데이터·설정',[["driveSeed()",'☁️','데이터 받기','드라이브 전체 데이터 받기',''],["moreDataSheet()",'💾','백업·동기화','백업·복원·동기화',''],["go('vault')",'🔐','보안 금고','보안 금고',vb],
+      ["moreSetHub()",'⚙','설정','설정','']]]];
+  [...MORE_DOC,...MORE_SET].forEach(x=>(S._menuAll||(S._menuAll=new Set())).add(x[3]));
   const tile=([oc,ic,t,k,bd])=>{(S._menuAll||(S._menuAll=new Set())).add(k);
     return `<button class="mt" onclick="useHit('메뉴:${k}');${oc}"><span class="mt-i">${icx(ic)}</span><span class="mt-t">${t}</span>${bd?`<span class="mt-n">${bd}</span>`:''}</button>`;};
   const used=(S._use&&S._use.n)||{},all=M.flatMap(s=>s[1]),fav=all.filter(x=>(used['메뉴:'+x[3]]||0)>=3).sort((a,b)=>used['메뉴:'+b[3]]-used['메뉴:'+a[3]]).slice(0,4);
   const sec=(h,L)=>L.length?`<div class="card mt-card"><h2>${h}</h2><div class="mt-grid">${L.map(tile).join('')}</div></div>`:'';
   return `
-  <div class="muted" style="margin:2px 2px 10px">앱 ${APP_VER} · 계통 ${cnt('tree')}노드 · 설비 ${cnt('equipment')} · 로직 카드 ${cnt('logic')}장 · 도면 ${cnt('docs')}
+  <div class="muted" style="margin:2px 2px 10px">앱 ${APP_VER}
     ${cnt('logic')?'':'<br><b style="color:var(--warn,#e0a800)">로직 카드 0장 — 아래 [🩺 자가진단·초기데이터]에서 로직 카드 JSON(logic_cards_v4~v10)을 넣어야 설비 카드의 로직 칸과 로직↔스키매틱 그림이 나옵니다.</b>'}</div>`
   +(fav.length?sec('⭐ 자주 쓰는',fav):'')+M.map(([h,L])=>sec(h,L)).join('')+`<div class="botpad"></div>`;
 }
@@ -5881,6 +5880,14 @@ async function driveOpen(i,page){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
   toast('다운로드 폴더에 받음 — 알림에서 열면 한컴·엑셀 앱으로 열립니다');
 }
+/* v276: 더보기 묶음 타일 → 안에서 고르는 시트. 사용 기록 키는 옛 타일 이름 그대로(기록 이어짐) */
+const MORE_DOC=[["moreDocsSheet()",'🗂️','도면·문서 관리','도면·문서 관리'],["driveFiles('')",'☁️','드라이브 파일','드라이브 파일'],["go('man')",'📘','매뉴얼','매뉴얼'],["go('proc')",'🕘','매뉴얼 진행','매뉴얼 진행 추적']];
+const MORE_SET=[["setDept()",'🏭','소속 과','소속 과 선택'],["useSheet()",'📊','메뉴 사용 기록','메뉴 사용 기록'],["moreSetupSheet()",'🩺','자가진단·초기데이터','자가진단·초기데이터'],["moreInfoSheet()",'🗺️','로드맵·초기화','로드맵·데이터 초기화']];
+function moreHub(h,L,top){
+  openModal(`<h3>${h}</h3>${top||''}${L.map(([oc,ic,t,k])=>`<button class="btn full" onclick="closeModal();useHit('메뉴:${k}');${oc}">${ic} ${t}</button>`).join('')}
+    <button class="btn ghost sm full" style="margin-top:8px" onclick="closeModal()">닫기</button>`);
+}
+function moreSetHub(){const c=k=>S[k]?.length||0;moreHub('⚙️ 설정',MORE_SET,`<div class="muted" style="margin-bottom:6px">앱 ${APP_VER} · 계통 ${c('tree')}노드 · 설비 ${c('equipment')} · 로직 카드 ${c('logic')}장 · 도면 ${c('docs')} · ${esc(S._dept||'전력계통과')}</div>`);}
 function moreDocsSheet(){
   const reidx=S.docs.filter(d=>d.ext==='pdf'&&!(d.pages&&d.pages.length)).length;
   openModal(`<h3>🗂️ 도면·문서 관리 <span class="cnt">${S.docs.length}건</span></h3>
@@ -5901,6 +5908,7 @@ function moreReportSheet(){
     <button class="btn full" onclick="closeModal();rptRepair()">🛠️ 수리계획(업무지시전)</button>
     <button class="btn full" onclick="closeModal();rptMonthly()">📋 월간 점검정비 보고</button>
     <button class="btn full" onclick="closeModal();rptInspection()">🏷️ 법정검사 수검 결과 보고</button>
+    <button class="btn ghost full" onclick="closeModal();useHit('메뉴:hwpx 양식 생성');moreHwpxSheet()">📥 hwpx 양식에 바로 채우기</button>
     <button class="btn ghost sm full" style="margin-top:8px" onclick="closeModal()">닫기</button>`);
 }
 function moreHwpxSheet(){
@@ -7471,7 +7479,6 @@ window.addEventListener('load',()=>setTimeout(()=>arcKick(1000),8000));
 function fdocCard(){
   const n=S.notes.filter(x=>x.kind==='fdoc').length;
   return `<div class="card"><h2>📄 현장 문서 <span class="cnt">${n}건</span></h2>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0">${Object.entries(FDOC_TYPES).map(([k,t])=>`<button class="btn sm" style="line-height:1.4" onclick="openFdoc('','${k}')">${t.ic}<br>${t.short}</button>`).join('')}</div>
     <div id="arc-bar">${arcBar()}</div>
     ${n?`<div id="fd-chips">${fdChipsHtml()}</div><input id="fd-q" placeholder="문서함 검색 (설비·내용)" value="${esc(S._fdq||'')}" oninput="S._fdq=this.value;$('#fd-list').innerHTML=fdListHtml()">`:''}
     <div id="fd-list">${fdListHtml()}</div></div>`;
