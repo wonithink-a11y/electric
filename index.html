@@ -532,7 +532,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v272'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v273'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -4137,7 +4137,7 @@ function kbOpen(lid){
 }
 /* v237: 레슨 본문 <div class="kb-anim" data-a="motor|xfmr|cb"> 자리에 움직이는 그림. 일반 원리만(실설비 값 없음), 모달이 닫히면 루프 멈춤 */
 const KBA_C={v:'#3d9bff',i:'#e8833a',f:'#2eaa5a',w:'#e5534b',arc:'#ffb02e'};
-function kbAnim(root){(root||document).querySelectorAll('.kb-anim[data-a]').forEach(el=>{const f=KBA[el.dataset.a];if(f&&!el.dataset.on){el.dataset.on='1';f(el);}});}
+function kbAnim(root){(root||document).querySelectorAll('.kb-anim[data-a]').forEach(el=>{const f=KBA[el.dataset.a];if(f&&!el.dataset.on){el.dataset.on='1';f(el);kbaQ(el,el.dataset.a);}});}
 function kbaLoop(el,fn){ // v272: 움직이는 그림마다 보통·느리게·멈춤(자체 kbaCtl 있는 그림은 그것을 씀). 느리게 = 4프레임에 1번
   if(!el.querySelector('[data-sp]')){const row=document.createElement('div');row.className='row kba-b';row.innerHTML=['보통','느리게','멈춤'].map((t,i)=>`<button class="btn sm${i?' ghost':''}" data-sp="${[1,.25,0][i]}">${t}</button>`).join('');
    const sv=el.querySelector('svg.kba-s');sv?sv.before(row):el.prepend(row);kbaSel(el,'sp',v=>{el._rate=+v;});}
@@ -4964,6 +4964,42 @@ function kbaBs(k,L){return `<div class="row kba-b">${L.map((t,i)=>`<button class
 function kbaSel(el,k,f){const B=el.querySelectorAll(`[data-${k}]`);B.forEach(b=>b.onclick=()=>{B.forEach(x=>x.classList.toggle('ghost',x!==b));f(b.dataset[k]);});}
 function kbaR(t,mn,mx,v,u){return `<label class="kba-r">${t} <input type="range" min="${mn}" max="${mx}" step="${(+mx-+mn)<=3?0.1:1}" value="${v}" data-u="${u}"><b></b></label>`;}
 function kbaV(el){el.querySelectorAll('input[data-u]').forEach(r=>{r.nextElementSibling.textContent=r.value+r.dataset.u;});}
+// v273: 예측 문제 — 그림 위에서 먼저 맞혀 보고, 고르면 정답·한 줄 풀이 + 해당 장면으로 바꿈. [질문, 보기, 정답, 풀이, 누를 버튼]
+const KBA_Q={
+ gen1:['코일을 120° 간격으로 3개 두고 돌리면 전압은?',['사인파 1줄','120°씩 어긋난 사인파 3줄','직류 3줄'],1,'같은 회전에서 코일 위치가 120° 다르니 전압도 120°씩 늦게 나온다 = 3상','[data-p="1"]'],
+ rfield:['회전자가 회전자계와 똑같은 속도로 돌면 토크는?',['최대','0','반대 방향'],1,'속도가 같으면 막대가 자력선을 스치지 않아 전류가 없다 → 힘 0. 그래서 유도전동기는 늘 조금 늦게(슬립) 돈다','[data-st="2"]'],
+ motor:['유도전동기에 부하를 늘리면 속도는?',['조금 떨어진다','동기속도 그대로','멈춘다'],0,'슬립이 커져야 막대 전류·토크가 커진다 — 그래서 부하가 늘면 회전수가 조금 내려간다'],
+ magnet:['자석 사이 도선에 전류를 흘리면?',['도선이 힘을 받아 움직인다','뜨거워지기만 한다','아무 일 없다'],0,'플레밍 왼손 — 전동기가 도는 원리','[data-m="2"]'],
+ xfmr0:['변압기 1차에 직류를 넣으면 2차 전압은?',['권수비대로 나온다','0V','2배'],1,'자속이 변하지 않으면 2차 전압이 안 생긴다. 1차는 권선 저항만 남아 큰 전류 → 과열','[data-k="1"]'],
+ yd:['Y 결선에서 선간전압은 상전압의 몇 배?',['1배','√3배','3배'],1,'두 상전압이 120° 어긋나 있어 그 차이는 √3배 (220V × √3 = 380V)','[data-m="0"]'],
+ phasor:['도는 화살표 끝의 높이를 시간에 따라 그리면?',['직선','사인파','삼각파'],1,'일정하게 도는 것의 그림자 = 사인파. 교류를 화살표 하나로 다루는 이유'],
+ pf:['같은 부하에 콘덴서를 달면 선로 전류는?',['커진다','줄어든다','그대로'],1,'콘덴서가 무효전력을 그 자리에서 대 주니 선로는 유효분만 나르면 된다'],
+ fault:['변압기 %Z가 작을수록 2차 단락전류는?',['작아진다','커진다','상관없다'],1,'단락전류 = 정격전류 × 100/%Z — %Z가 반이면 단락전류는 2배','.go'],
+ genx:['계자(전자석) 전류를 끊으면 고정자 전압은?',['그대로','0','커진다'],1,'발전기 전압은 도는 자속이 만든다 — 계자를 잃으면 돌아도 전압이 없다'],
+ cb:['진공차단기(VCB)의 아크는 무엇으로 꺼지나?',['소호판이 아크를 쪼갠다','전류 0점에서 금속 증기가 흩어진다','절연유'],1,'진공 속엔 아크를 이어 줄 기체가 없어 첫 전류 0점에서 꺼진다. 소호판은 ACB','[data-t="0"]'],
+ ct:['통전 중 CT 2차를 열면?',['전류 0이라 안전','2차에 아주 높은 전압이 생긴다','1차 전류가 끊긴다'],1,'1차 전류는 그대로인데 2차가 상쇄를 못 해 철심 포화 → 뾰족한 고전압. CT 2차는 반드시 단락','[data-c="1"]'],
+ dcm:['정류자 대신 슬립링을 쓰면 브러시 전압은?',['직류','교류','0'],1,'정류자는 반 바퀴마다 브러시 연결을 바꿔 한 방향으로 만든다 — 슬립링은 코일 전압 그대로','[data-k="1"]'],
+ rms:['220V 교류의 최고 순간 전압은?',['220V','약 311V','약 156V'],1,'실효값 × √2 = 311V — 절연은 최고값을 견뎌야 한다','[data-v="220"]'],
+ rc:['충전된 콘덴서를 저항으로 방전하면 전압은?',['곧게 줄어든다','처음엔 빠르게, 점점 느리게','한 번에 0'],1,'전압이 낮아질수록 전류도 줄어 느려진다 — RC 시간마다 약 37%로','[data-c="0"]'],
+ shock:['손이 젖으면 같은 220V에서 몸에 흐르는 전류는?',['줄어든다','커진다','같다'],1,'피부 저항이 수 kΩ → 수백 Ω으로 떨어져 전류가 몇 배','[data-r="500"]'],
+ reso:['직렬 공진 때 전류는?',['최대','0','보통'],0,'L과 C의 리액턴스가 상쇄되어 R만 남는다','[data-k="0"]'],
+ surge:['피뢰기가 있으면 기기에 걸리는 서지 전압은?',['그대로','일정 값에서 잘린다','0'],1,'피뢰기가 높은 전압만 대지로 흘려 제한전압 근처로 묶는다','[data-k="1"]'],
+ rect:['전파 정류는 반파보다?',['출력이 덜 끊긴다','전압이 반','교류 그대로'],0,'음(−)의 반쪽도 뒤집어 쓰니 빈 구간이 없다','[data-k="1"]'],
+ seq:['기동 PB를 눌렀다 떼면 전동기는?',['멈춘다','계속 돈다','반대로 돈다'],1,'MC 보조접점이 PB를 대신 잡아 준다 = 자기유지','[data-b="on"]'],
+ three:['3상 평형이면 중성선 전류는?',['0','한 상의 3배','한 상의 √3배'],0,'120°씩 어긋난 세 전류의 합은 0 — 불평형만큼만 흐른다'],
+ vdrop:['같은 전류에서 케이블 길이가 2배면 전압강하는?',['같다','2배','절반'],1,'전압강하 = 전류 × 선로 저항, 저항은 길이에 비례'],
+ kcl:['한 점으로 들어온 전류와 나간 전류는?',['합이 같다','들어온 게 크다','나간 게 크다'],0,'전하는 쌓이지 않는다 — 키르히호프 전류 법칙'],
+ ohm:['전압이 같을 때 저항을 2배로 하면 전류는?',['2배','절반','같다'],1,'I = V/R'],
+ relay:['과전류 계전기는 전류가 클수록 동작 시간이?',['길어진다','짧아진다','같다'],1,'반한시 특성 — 큰 사고일수록 빨리 끊는다'],
+ vfd:['인버터로 60Hz → 30Hz로 낮추면 전동기 속도는?',['약 절반','그대로','2배'],0,'동기속도 = 120f/P — 주파수에 비례'],
+ sync:['전압·주파수·위상이 어긋난 채 동기 투입하면?',['큰 돌입전류와 충격','아무 일 없다','전압만 조금 떨어진다'],0,'두 계통 사이 전압 차가 그대로 단락처럼 걸린다'],
+ start:['Y-Δ 기동은 직입 기동보다 기동 전류가?',['약 1/3','같다','3배'],0,'Y로 걸면 코일 전압이 1/√3, 선전류는 1/3']
+};
+function kbaQ(el,k){const q=KBA_Q[k];if(!q)return;const d=document.createElement('div');d.className='kba-q';d.style.margin='0 0 6px';
+ d.innerHTML=`<b>${q[0]}</b><div class="row kba-b">${q[1].map((t,i)=>`<button class="btn sm ghost" data-qa="${i}">${t}</button>`).join('')}</div><div class="kba-qr"></div>`;
+ const B=d.querySelectorAll('[data-qa]');B.forEach(b=>b.onclick=()=>{const ok=+b.dataset.qa===q[2];B.forEach((x,i)=>{x.disabled=true;x.classList.toggle('ghost',i!==q[2]);if(i===+b.dataset.qa&&!ok)x.style.textDecoration='line-through';});
+  d.querySelector('.kba-qr').innerHTML=`<b>${ok?'✓':'✗'}</b> ${q[3]}`;const g=q[4]&&el.querySelector(q[4]);g&&g.click();});
+ el.prepend(d);}
 function kbAns(el){ // 고른 보기 ✓/✗, 틀리면 정답도 표시, 해설 펼침
   const q=el.closest('.kbq');q.querySelectorAll('.kbo').forEach(o=>o.classList.remove('kb-ok','kb-ng'));
   el.classList.add(el.dataset.ok==='1'?'kb-ok':'kb-ng');q.querySelector('.kbo[data-ok="1"]').classList.add('kb-ok');q.querySelector('details').open=true;
