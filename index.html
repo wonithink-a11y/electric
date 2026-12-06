@@ -532,7 +532,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v284'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v285'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -5556,6 +5556,49 @@ Object.assign(KBF,{
    [X+16,X+52,X+88].forEach(x=>{h+=kbfL([[x,40],[x,82]])+(k==2?kbfL([[x,52],[x+6,60]],'currentColor',1):'')+kbfB(x-7,70,14,10,'','');});});
   h+=kbaTx(8,108,'단일: 싸고 단순 · 모선 사고 = 전부 정전','font-size="10"')+kbaTx(8,124,'섹션: 타이로 나눠 반만 정전','font-size="10"')+kbaTx(8,140,'이중: 한쪽 점검 중에도 운전 · 비싸고 조작 복잡','font-size="10"');
   return kbfS(340,148,h);}}
+});
+/* v285: 그림 묶음 7 — 설계기준 체계·감리 흐름·측정기 연결·유전체 경계·논리 게이트·예비품 재고·정비 등급·ALTS */
+Object.assign(KBF,{
+ kds:{t:'건설기준 체계 — 설계는 KDS, 시공은 KCS',l:['L2-06'],q:/KDS|KCS|건설 ?기준|에너지 ?절약 ?설계/,s:()=>{const C=KBA_C;let h=kbfB(110,8,120,28,'국가건설기준',C.v,'font-size="11" font-weight="bold"')+kbfA(150,36,80,58)+kbfA(190,36,260,58);
+  h+=kbfB(20,58,120,40,'KDS 설계기준|무엇을·얼마나',C.i,'font-size="10"')+kbfB(200,58,120,40,'KCS 표준시방서|어떻게 시공',C.f,'font-size="10"');
+  h+=kbfB(20,114,300,28,'+ 에너지절약설계기준 (의무·권장 항목 점수)',C.arc,'font-size="10"')+kbaTx(8,166,'전기는 KDS 31(전기설비)·KCS 31 · KEC와 함께 본다','font-size="10"');
+  return kbfS(340,174,h);}},
+ supv:{t:'감리 흐름 — 설계감리와 공사감리',l:['L2-05'],q:/감리/,s:()=>{const C=KBA_C;let h='';
+  [['설계',C.v],['설계감리',C.i],['시공',C.v],['공사감리',C.i],['사용전검사',C.w],['준공',C.f]].forEach(([t,c],i)=>{const x=6+i*56;h+=kbfB(x,24,50,30,t,c,'font-size="9"');if(i<5)h+=kbfA(x+50,39,x+56,39);});
+  h+=kbaTx(8,84,'설계감리: 도면·계산서가 기준에 맞는지','font-size="10"')+kbaTx(8,100,'공사감리: 시공이 도면대로인지 (상주·비상주)','font-size="10"')+kbaTx(8,116,'근거: 전력기술관리법 — 규모에 따라 대상이 정해진다','font-size="10" opacity=".8"');
+  return kbfS(340,124,h);}},
+ meter:{t:'측정기 연결 — 전압은 병렬, 전류는 직렬',l:['B-10'],q:/측정기|계측기|클램프|멀티 ?미터|테스터/,s:()=>{const C=KBA_C;let h='';
+  const M=(x,y,t,c)=>`<circle cx="${x}" cy="${y}" r="11" fill="none" stroke="${c}" stroke-width="2"/>`+kbfT(x,y,t,`font-size="10" fill="${c}"`);
+  h+=kbaTx(80,14,'전압계 — 병렬','text-anchor="middle" font-size="11" font-weight="bold"')+kbfL([[20,30],[140,30]])+kbfL([[20,76],[140,76]])+kbfB(60,40,40,26,'부하','','font-size="9"')+kbfL([[80,30],[80,40]])+kbfL([[80,66],[80,76]])+kbfL([[120,30],[120,42]],C.v)+M(120,53,'V',C.v)+kbfL([[120,64],[120,76]],C.v);
+  h+=kbaTx(250,14,'전류계 — 직렬','text-anchor="middle" font-size="11" font-weight="bold"')+kbfL([[190,30],[239,30]])+M(250,30,'A',C.i)+kbfL([[261,30],[310,30]])+kbfL([[190,76],[310,76]])+kbfB(270,40,40,26,'부하','','font-size="9"')+kbfL([[290,30],[290,40]])+kbfL([[290,66],[290,76]]);
+  h+=kbaTx(80,104,'클램프 — 한 선만 감싼다','text-anchor="middle" font-size="11" font-weight="bold"')+kbfL([[30,128],[130,128]],C.i,2)+`<ellipse cx="80" cy="128" rx="14" ry="18" fill="none" stroke="${C.f}" stroke-width="3"/>`+kbaTx(80,162,'두 선을 같이 물면 0','text-anchor="middle" font-size="9" opacity=".8"');
+  h+=kbaTx(250,104,'절연저항계','text-anchor="middle" font-size="11" font-weight="bold"');['정전·검전 먼저','측정 뒤 방전','전압 범위 맞춤'].forEach((t,i)=>{h+=kbaTx(250,126+i*16,t,'text-anchor="middle" font-size="10"');});
+  return kbfS(340,172,h);}},
+ efield:{t:'유전체 경계 — 전기력선이 꺾인다',l:['C-11','C-01'],q:/유전체|경계 ?조건|영상법/,s:()=>{const C=KBA_C;let h=`<rect x="20" y="10" width="200" height="60" fill="${C.v}" fill-opacity=".08"/><rect x="20" y="70" width="200" height="60" fill="${C.i}" fill-opacity=".15"/>`+kbfL([[20,70],[220,70]],'currentColor',1.5);
+  h+=kbaTx(28,26,'ε₁ (작다)','font-size="10"')+kbaTx(28,124,'ε₂ (크다)','font-size="10"');
+  [70,120,170].forEach(x=>{h+=kbfL([[x-30,12],[x,70]],C.w,1.8)+kbfA(x,70,x+52,126,C.w,1.8);});
+  h+=kbfL([[120,40],[120,100]],'currentColor',1,'3 3')+kbaTx(126,58,'θ₁','font-size="10"')+kbaTx(126,96,'θ₂','font-size="10"');
+  h+=kbaTx(232,40,'tanθ₁ ÷ tanθ₂','font-size="10"')+kbaTx(232,56,'= ε₁ ÷ ε₂','font-size="10"')+kbaTx(232,84,'D 수직 성분 같음','font-size="10"')+kbaTx(232,100,'E 접선 성분 같음','font-size="10"');
+  h+=kbaTx(8,152,'ε 큰 쪽으로 들어가면 법선에서 더 멀어진다','font-size="10"');
+  return kbfS(340,160,h);}},
+ logic:{t:'논리 게이트 — AND·OR·NOT',l:['C-20','C-05'],q:/논리 ?회로|불 ?대수|상태 ?방정식/,s:()=>{const C=KBA_C;let h='';
+  const T=(x,n,rows,c)=>kbaTx(x+50,14,n,`text-anchor="middle" font-size="12" font-weight="bold" fill="${c}"`)+rows.map((r,i)=>kbaTx(x+50,36+i*16,r,'text-anchor="middle" font-size="10"')).join('');
+  h+=T(6,'AND',['A B → X','0 0 → 0','0 1 → 0','1 0 → 0','1 1 → 1'],C.v)+T(118,'OR',['A B → X','0 0 → 0','0 1 → 1','1 0 → 1','1 1 → 1'],C.i)+T(230,'NOT',['A → X','0 → 1','1 → 0'],C.w);
+  h+=kbaTx(8,130,'시퀀스로: AND = 접점 직렬 · OR = 병렬 · NOT = b접점','font-size="10"');
+  return kbfS(340,138,h);}},
+ spare:{t:'예비품 재고 — 발주점과 안전재고',l:['W-40'],q:/예비품|정수 ?(책정|관리)|재고 ?관리/,s:()=>{const C=KBA_C,X=34,Y=16,W=280,H=100,py=v=>Y+H-H*v;let h=kbfAx(X,Y,W,H,'시간','재고');
+  const P=[];[[0,1],[.3,.35],[.3,1],[.62,.3],[.62,1],[.95,.4]].forEach(([t,v])=>P.push([X+W*t,py(v)]));h+=kbfL(P,C.v,2.5);
+  h+=kbfL([[X,py(.2)],[X+W,py(.2)]],C.w,1.2,'4 3')+kbaTx(X+W,py(.2)-4,'안전재고','text-anchor="end" font-size="10" fill="'+C.w+'"')+kbfL([[X,py(.5)],[X+W,py(.5)]],C.i,1.2,'4 3')+kbaTx(X+W,py(.5)-4,'발주점','text-anchor="end" font-size="10" fill="'+C.i+'"');
+  h+=kbaTx(8,140,'발주점 = 조달 기간 동안 쓸 양 + 안전재고','font-size="10"')+kbaTx(8,156,'고장 나면 오래 멈추는 품목일수록 정수를 넉넉히','font-size="10"');
+  return kbfS(340,164,h);}},
+ grade:{t:'정비 등급 — 자주·가볍게부터 드물게·깊게까지',l:['W-61'],q:/정비 ?등급|예방 ?정비|정비 ?주기/,s:()=>{const C=KBA_C;let h='';
+  [['C급','자주 · 외관·청소·조임',C.f,12],['B급','가끔 · 측정·시험 추가',C.arc,5],['A급','드물게 · 분해·정밀 진단',C.w,2]].forEach(([n,t,c,k],i)=>{const y=14+i*36;h+=kbaTx(8,y+14,n,`font-size="12" font-weight="bold" fill="${c}"`);for(let j=0;j<k;j++)h+=`<circle cx="${52+j*(150/(k))}" cy="${y+10}" r="5" fill="${c}" fill-opacity=".7"/>`;h+=kbaTx(212,y+14,t,'font-size="10"');});
+  h+=kbaTx(8,130,'주기는 운영지침 기준표로 — 설비별로 다르다','font-size="10" opacity=".8"');
+  return kbfS(340,138,h);}},
+ alts:{t:'ALTS — 상용 선로가 죽으면 예비 선로로',l:['W-62'],q:/ALTS|자동 ?부하 ?전환/,s:()=>{const C=KBA_C;let h=kbfB(20,10,80,26,'상용 선로',C.f,'font-size="10"')+kbfB(240,10,80,26,'예비 선로',C.arc,'font-size="10"')+kbfL([[60,36],[60,60],[150,60]],C.f,2)+kbfL([[280,36],[280,60],[190,60]],C.arc,2,'5 3');
+  h+=kbfB(140,48,60,26,'ALTS','', 'font-size="11" font-weight="bold"')+kbfA(170,74,170,98,'currentColor',2)+kbfB(130,98,80,26,'수전 설비','', 'font-size="10"');
+  h+=kbaTx(8,146,'상용 정전 감지 → 예비로 자동 전환 (수 초)','font-size="10"')+kbaTx(8,162,'두 선로가 같이 붙지 않게 기계·전기 인터록','font-size="10"');
+  return kbfS(340,170,h);}}
 });
 function kbAns(el){ // 고른 보기 ✓/✗, 틀리면 정답도 표시, 해설 펼침
   const q=el.closest('.kbq');q.querySelectorAll('.kbo').forEach(o=>o.classList.remove('kb-ok','kb-ng'));
