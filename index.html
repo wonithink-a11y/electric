@@ -532,7 +532,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v280'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v281'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -5167,6 +5167,137 @@ Object.assign(KBF,{ // v280 묶음 2: 배전·보호·조작
   h+=kbfL([[160,40],[178,40]])+kbfL([[202,40],[224,40]])+kbfL([[248,40],[270,40]])+kbfL([[294,40],[312,40]])+kbfL([[160,40],[160,72],[222,72]])+kbfL([[312,40],[312,72],[256,72]])+kbaTx(239,76,'3V₀','text-anchor="middle" font-size="11" font-weight="bold" fill="'+C.w+'"');
   h+=kbaTx(250,112,'GPT 오픈델타','text-anchor="middle" font-size="11" font-weight="bold"')+kbaTx(250,128,'평소 세 전압 합 = 0','text-anchor="middle" font-size="10"')+kbaTx(250,142,'지락 → 3V₀ → 64·OVGR','text-anchor="middle" font-size="10" fill="'+C.w+'"');
   return kbfS(340,150,h);}},
+});
+/* v281: 그림 묶음 3 — 변성기·케이블·과부하·UPS·ATS·발전기 용량·피뢰기·절연협조·서지·접촉전압·접지저항·PI·역률·인버터·상사법칙·트립 대응·열화상·법 체계·DC 지락 */
+Object.assign(KBF,{
+ ctpt:{t:'CT는 직렬, PT는 병렬 — 2차 다루는 법이 정반대',l:['L1-07','W-09'],q:/계기용 ?변성기|변류기|\bCT\b|\bPT\b/,s:()=>{const C=KBA_C;let h=kbfL([[10,34],[330,34]],C.v,3)+kbaTx(160,26,'고압 선로','text-anchor="middle" font-size="11" opacity=".7"');
+  h+=`<circle cx="90" cy="34" r="11" fill="none" stroke="${C.i}" stroke-width="2.5"/>`+kbaTx(90,16,'CT (직렬)','text-anchor="middle" font-size="11" font-weight="bold"');
+  h+=kbfL([[84,45],[84,70]],C.i)+kbfL([[96,45],[96,70]],C.i)+kbfB(40,70,100,34,'전류계·계전기|2차 5A (1A)',C.i,'font-size="11"');
+  h+=kbfL([[240,34],[240,50]],C.f)+`<circle cx="240" cy="58" r="8" fill="none" stroke="${C.f}" stroke-width="2"/><circle cx="240" cy="72" r="8" fill="none" stroke="${C.f}" stroke-width="2"/>`+kbaTx(240,16,'PT (병렬)','text-anchor="middle" font-size="11" font-weight="bold"');
+  h+=kbfL([[240,80],[240,88]],C.f)+kbfB(190,88,100,34,'전압계·계전기|2차 110V',C.f,'font-size="11"');
+  const n=(x,a)=>a.map((t,i)=>kbaTx(x,140+i*15,t,`text-anchor="middle" font-size="11"${i==0?` fill="${C.w}"`:''}`)).join('');
+  h+=n(90,['2차 개방 금지','→ 수 kV 고전압·소손','점검: 단락 후 분리'])+n(240,['2차 단락 금지','→ 과전류·소손','2차 퓨즈로 보호']);
+  return kbfS(340,180,h);}},
+ cable:{t:'고압 케이블(CV) 층 구조 — 벗긴 단면',l:['L1-11','W-33','W-15'],q:/케이블.{0,8}(구조|구성|종류|차폐)|XLPE|차폐층/,s:()=>{const C=KBA_C,cy=82;let h='';
+  const L=[['시스',70,120,'currentColor','물·외상 보호',0],['동 차폐',60,150,C.i,'접지·고장전류',1],['외부 반도전',54,166,'#888','전계 고르게',0],['XLPE 절연',48,214,C.v,'전압 견딤',1],['내부 반도전',24,224,'#888','전계 고르게',0],['도체',20,268,C.arc,'구리 — 전류',1]];
+  L.forEach(([n,hh,x2,c])=>{h+=`<rect x="10" y="${cy-hh/2}" width="${x2-10}" height="${hh}" fill="${c}" fill-opacity=".3" stroke="${c}" stroke-width="1.2"/>`;});
+  const lx=[60,100,150,196,240,284];let x1=10;
+  L.forEach(([n,hh,x2,c,r,dn],i)=>{const m=(x1+x2)/2;x1=x2;const ty=dn?cy+hh/2:cy-hh/2,ly=dn?128:36;h+=kbfL([[m,ty],[lx[i],ly]],c==='#888'?'currentColor':c,1);
+   h+=kbaTx(lx[i],dn?ly+14:ly-18,n,'text-anchor="middle" font-size="11" font-weight="bold"')+kbaTx(lx[i],dn?ly+28:ly-5,r,'text-anchor="middle" font-size="10" opacity=".8"');});
+  h+=kbaTx(170,180,'차폐는 꼭 접지 — 한쪽·양쪽은 순환전류·유도전압 보고','text-anchor="middle" font-size="11"');
+  return kbfS(340,188,h);}},
+ iz:{t:'과부하 보호 조건 — 부하 ≤ 차단기 ≤ 전선',l:['C-04','W-34','L1-11'],q:/과부하 ?보호|허용 ?전류|분기 ?회로.{0,6}차단기/,s:()=>{const C=KBA_C,O=20,U=160;let h='';
+  [['부하 전류 Ib',50,C.f],['차단기 In',110,C.i],['전선 허용 Iz',160,C.v],['I2 ≤ 1.45 Iz',232,C.w]].forEach(([n,w,c],i)=>{const y=14+i*26;h+=`<rect x="${O}" y="${y}" width="${w}" height="18" rx="3" fill="${c}" fill-opacity=".3" stroke="${c}"${i==3?' stroke-dasharray="4 3"':''}/>`+kbaTx(O+w+6,y+13,n,'font-size="11" font-weight="bold"');});
+  h+=kbfL([[O+U,10],[O+U,118]],C.v,1,'3 3');
+  h+=kbaTx(10,140,'Ib ≤ In ≤ Iz : 차단기가 전선보다 먼저','font-size="11"')+kbaTx(10,156,'I2 ≤ 1.45 Iz : 과부하가 길어지기 전에 끊김','font-size="11"')+kbaTx(10,172,'I2 = 차단기가 약속 시간 안에 끊는 전류','font-size="11" opacity=".75"');
+  return kbfS(340,180,h);}},
+ upsp:{t:'UPS 전력 경로 — 평소·정전·고장',l:['L1-16','W-19','W-08'],q:/UPS|무정전/,s:()=>{const C=KBA_C;let h=kbaTx(4,78,'상용','font-size="11"');
+  h+=kbfA(28,74,40,74,C.f)+kbfB(40,60,60,28,'정류기',C.f,'font-size="11"')+kbfL([[100,74],[140,74]],C.f,2)+kbfB(140,60,60,28,'인버터',C.f,'font-size="11"')+kbfA(200,74,220,74,C.f)+kbfB(220,60,40,28,'STS','', 'font-size="11"')+kbfA(260,74,280,74,C.f)+kbfB(280,60,52,28,'부하','', 'font-size="11"');
+  h+=kbfL([[120,74],[120,104]],C.arc,2)+kbfB(95,104,50,24,'축전지',C.arc,'font-size="11"')+kbaTx(126,96,'DC','font-size="10" opacity=".7"');
+  h+=kbfL([[30,74],[30,34],[240,34],[240,60]],C.i,1.5,'5 3')+kbaTx(135,28,'바이패스 (UPS 고장·점검 때)','text-anchor="middle" font-size="11"');
+  h+=kbaTx(8,152,'평소: 정류기 → 인버터 (+ 축전지 충전)','font-size="11"')+kbaTx(8,168,'정전: 축전지 → 인버터 — 끊김 없음','font-size="11" fill="'+C.arc+'"')+kbaTx(8,184,'UPS 고장: STS가 바이패스로 순간 전환','font-size="11" fill="'+C.i+'"');
+  return kbfS(340,192,h);}},
+ atst:{t:'정전 → 발전기 → ATS 절체 → 복전 (시간 순서)',l:['W-19','W-26','L1-16'],q:/ATS|자동 ?(절체|전환) ?개폐기|예비 ?전원.{0,12}(절체|절환)/,s:()=>{const C=KBA_C;let h='';
+  const R=(y,a)=>a.map(([x1,x2,c])=>`<rect x="${x1}" y="${y}" width="${x2-x1}" height="12" rx="2" fill="${c}" fill-opacity=".55"/>`).join('');
+  h+=kbaTx(20,24,'상용 전원','font-size="11"')+R(28,[[20,70,C.f],[250,330,C.f]]);
+  h+=kbaTx(20,64,'발전기','font-size="11"')+kbfL([[80,80],[150,68]],C.i,2)+R(68,[[150,290,C.i]]);
+  h+=kbaTx(20,104,'부하','font-size="11"')+R(108,[[20,70,C.v],[160,282,C.i],[290,330,C.v]]);
+  h+=kbfL([[20,134],[330,134]]);[[70,'정전'],[150,'~10초 전압 확립'],[250,'복전']].forEach(([x,t])=>{h+=kbfL([[x,20],[x,134]],'currentColor',1,'3 3')+kbaTx(x,148,t,'text-anchor="middle" font-size="10"');});
+  h+=kbaTx(115,124,'정전 구간','text-anchor="middle" font-size="10" fill="'+C.w+'"');
+  h+=kbaTx(8,172,'정전 감지 → 발전기 기동 → 전압·주파수 확립 → 절체','font-size="11"')+kbaTx(8,188,'복전 → 수 분 안정 확인 → 상용 복귀 → 발전기 냉각 운전','font-size="11"');
+  return kbfS(340,196,h);}},
+ gsz:{t:'비상발전기 용량 — 세 조건 중 가장 큰 값',l:['L1-16','W-26'],q:/발전기.{0,12}용량/,s:()=>{const C=KBA_C;let h='';
+  [['PG1|정상 부하|ΣkW ÷ 효율·역률',C.f],['PG2|큰 전동기 기동|전압강하 허용치',C.i],['PG3|기동 순간|최대 부하',C.v]].forEach(([t,c],i)=>{const x=8+i*110;h+=kbfB(x,10,104,60,t,c,'font-size="11"')+kbfA(x+52,70,170,102);});
+  h+=kbfB(90,104,160,28,'가장 큰 값 = 발전기 용량',C.w,'font-size="12" font-weight="bold"');
+  h+=kbaTx(170,152,'큰 전동기가 있으면 보통 PG2가 정한다','text-anchor="middle" font-size="11"')+kbaTx(170,168,'기동 방식(Y-Δ·인버터)으로 PG2를 줄인다','text-anchor="middle" font-size="11" opacity=".8"');
+  return kbfS(340,176,h);}},
+ lavi:{t:'피뢰기 V-I 특성 — 평소엔 절연, 서지엔 도체',l:['W-25','C-10'],q:/피뢰기|서지 ?보호|SPD/,s:()=>{const C=KBA_C,X=40,Y=20,W=270,H=110,px=x=>X+W*(x+6)/10,py=y=>Y+H-H*(y-.6)/1.4;let h=kbfAx(X,Y,W,H,'','전압')+kbaTx(X+W*.55,Y+H+14,'전류 (log 눈금)','text-anchor="middle" font-size="10"');
+  h+=kbfF(X,Y,W,H,x=>x<-4.5?.7+.3*(x+6)/1.5:1+.06*(x+4.5),-6,4,.6,2,C.v,2.5);
+  [[.8,'운전 전압',C.f],[1.51,'제한 전압',C.i],[1.85,'기기 BIL',C.w]].forEach(([v,t,c])=>{h+=kbfL([[X,py(v)],[X+W,py(v)]],c,1,'4 3')+kbaTx(X+W,py(v)-4,t,`text-anchor="end" font-size="10" fill="${c}"`);});
+  h+=kbaTx(px(-3),Y+H+14,'1mA','text-anchor="middle" font-size="10"')+kbaTx(px(4),Y+H+14,'10kA','text-anchor="middle" font-size="10"');
+  h+=kbaTx(px(-5.8),py(1.25),'μA만 흐름','font-size="10"')+kbaTx(px(.3),py(1.12),'서지 → 접지로','font-size="10"');
+  h+=kbaTx(10,166,'BIL ÷ 제한전압 = 보호 여유 (클수록 안전)','font-size="11"');
+  return kbfS(340,174,h);}},
+ bil:{t:'절연협조 — 피뢰기가 제일 먼저 방전하게',l:['C-10','W-25'],q:/절연 ?협조|BIL|기준 ?충격/,s:()=>{const C=KBA_C,X=112,K=.9;let h='';
+  [['선로 애자',200,'currentColor','최고'],['변압기 BIL',150,C.w,'150kV'],['피뢰기 제한',65,C.i,'≈65kV'],['운전 상전압',13,C.f,'13kV']].forEach(([n,v,c,t],i)=>{const y=14+i*30;h+=kbaTx(X-6,y+13,n,'text-anchor="end" font-size="11"')+`<rect x="${X}" y="${y}" width="${v*K}" height="18" rx="3" fill="${c}" fill-opacity=".35" stroke="${c}"/>`+kbaTx(X+v*K+4,y+13,t,'font-size="10"');});
+  h+=kbfL([[X+65*K,92],[X+65*K,100]],C.arc,1,'2 2')+kbfL([[X+150*K,62],[X+150*K,100]],C.arc,1,'2 2')+kbfA(X+108*K,98,X+65*K+2,98,C.arc)+kbfA(X+108*K,98,X+150*K-2,98,C.arc)+kbaTx(X+150*K+4,102,'여유','font-size="10" fill="'+C.arc+'"');
+  h+=kbaTx(8,148,'22.9kV급 예. 높은 곳 → 낮은 곳 순서로 절연을 짠다','font-size="11"')+kbaTx(8,164,'피뢰기는 보호할 기기 가까이 (선이 길면 여유 ↓)','font-size="11" opacity=".8"');
+  return kbfS(340,172,h);}},
+ surgew:{t:'뇌 서지 표준파 1.2/50μs',l:['C-15','W-25'],q:/서지|충격파|뇌 ?(격|전압)|이상 ?전압/,s:()=>{const C=KBA_C,X=30,Y=18,W=290,H=110;let h=kbfAx(X,Y,W,H,'시간 (μs)','전압');
+  h+=kbfF(X,Y,W,H,t=>1.037*(Math.exp(-t/68.2)-Math.exp(-t/.405)),0,100,0,1.1,C.w,2.5,'',300);
+  const py=v=>Y+H-H*v/1.1,px=t=>X+W*t/100;
+  h+=kbfL([[X,py(.5)],[px(50),py(.5)],[px(50),Y+H]],'currentColor',1,'3 3')+kbaTx(px(50),Y+H+14,'50','text-anchor="middle" font-size="10"')+kbaTx(X-4,py(.5)+4,'½','text-anchor="end" font-size="10"');
+  h+=kbaTx(px(9),py(1.05),'파두 1.2μs — 순식간에 최고','font-size="10" fill="'+C.w+'"')+kbaTx(px(52),py(.56),'파미 50μs: 절반으로 줄 때','font-size="10"');
+  h+=kbaTx(10,162,'BIL·피뢰기 시험의 기준 파형','font-size="11"')+kbaTx(10,178,'개폐 서지(차단기 조작)는 250/2500μs로 더 길다','font-size="11" opacity=".8"');
+  return kbfS(340,186,h);}},
+ touch:{t:'접촉 전압·보폭 전압 — 지락 때 땅도 전압이 생긴다',l:['L1-09','W-47','B-12','W-14'],q:/접촉 ?전압|보폭 ?전압|감전/,s:()=>{const C=KBA_C;let h=kbfL([[10,90],[330,90]],'currentColor',2);
+  h+=kbfB(130,40,40,50,'기기','', 'font-size="11"')+kbaTx(150,34,'⚡ 지락','text-anchor="middle" font-size="11" fill="'+C.w+'"');
+  const man=(x,l,r,arm)=>`<circle cx="${x}" cy="48" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/>`+kbfL([[x,54],[x,72]])+kbfL([[l,90],[x,72],[r,90]])+(arm?kbfL([[x,60],[arm,58]]):kbfL([[x-10,66],[x,60],[x+10,66]]));
+  h+=man(200,194,206,170)+man(80,60,100,0);
+  const f=x=>{const d=Math.max(0,Math.abs(x-150)-20);return 1/(1+d/20);};
+  h+=kbfF(10,100,320,70,f,10,330,0,1,C.w,2)+kbaTx(326,180,'땅 표면 전위','text-anchor="end" font-size="10" fill="'+C.w+'"');
+  const py=x=>100+70*(1-f(x));
+  h+=kbfL([[206,90],[206,py(206)]],'currentColor',1,'2 2')+kbfL([[215,100],[215,py(206)]],C.i,2)+kbaTx(221,126,'Et','font-size="11" font-weight="bold" fill="'+C.i+'"');
+  h+=kbfL([[60,90],[60,py(60)]],'currentColor',1,'2 2')+kbfL([[100,90],[100,py(100)]],'currentColor',1,'2 2')+kbfL([[60,py(60)],[60,py(100)]],C.v,2)+kbaTx(40,py(80),'Es','font-size="11" font-weight="bold" fill="'+C.v+'"');
+  h+=kbaTx(8,196,'접촉 전압 Et: 손(기기)과 발 사이','font-size="11" fill="'+C.i+'"')+kbaTx(8,212,'보폭 전압 Es: 두 발 사이','font-size="11" fill="'+C.v+'"')+kbaTx(8,228,'줄이기: 접지저항↓·등전위 본딩·자갈·빠른 차단','font-size="11"');
+  return kbfS(340,236,h);}},
+ e3p:{t:'접지저항 측정 (전위강하법) — P는 61.8% 자리',l:['W-14','L1-09'],q:/접지 ?저항.{0,8}(측정|시험)|전위 ?강하법|3 ?전극/,s:()=>{const C=KBA_C,G=60,E=40,Cx=300,P=Math.round(E+.618*(Cx-E));let h=kbfL([[10,G],[330,G]],'currentColor',2);
+  h+=kbfB(130,6,80,26,'접지저항계','', 'font-size="11"');
+  [[E,'E 측정 대상',C.f],[P,'P 전위',C.v],[Cx,'C 전류',C.i]].forEach(([x,t,c])=>{h+=kbfL([[x,G],[x,G+28]],c,4)+kbfL([[x,G],[x,44],[170,44],[170,32]],c,1,'3 2')+kbaTx(x,G+42,t,'text-anchor="middle" font-size="10"');});
+  const f=x=>.5+.5*(1/(1+(Cx-E-x)/12)-1/(1+x/12));
+  h+=kbfF(E,120,Cx-E,50,f,0,Cx-E,0,1,C.w,2)+kbfL([[P,112],[P,172]],C.v,1,'3 3')+kbaTx(P+4,128,'평평한 곳 = 참값','font-size="10" fill="'+C.v+'"');
+  h+=kbaTx(10,194,'E–C 거리 넉넉히 (대상 크기의 수 배), P를 앞뒤로 옮겨 값이 같은지 확인','font-size="10"');
+  return kbfS(340,202,h);}},
+ pi:{t:'절연저항 시간 곡선 — 좋은 절연은 계속 오른다',l:['W-06','W-32','W-60'],q:/절연 ?저항|성극 ?지수|\bPI\b|DAR|절연 ?진단/,s:()=>{const C=KBA_C,X=34,Y=18,W=270,H=110;let h=kbfAx(X,Y,W,H,'','MΩ')+kbaTx(X+W*.55,Y+H+14,'시간 (분)','text-anchor="middle" font-size="10"');
+  const g=t=>.2+.8*(1-Math.exp(-t/3)),b=t=>.35+.05*(1-Math.exp(-t/2));h+=kbfF(X,Y,W,H,g,0,10,0,1.1,C.f,2.5)+kbfF(X,Y,W,H,b,0,10,0,1.1,C.w,2.5);
+  const px=t=>X+W*t/10;[1,10].forEach(t=>{h+=kbfL([[px(t),Y],[px(t),Y+H]],'currentColor',1,'3 3')+kbaTx(px(t),Y+H+14,t+'분','text-anchor="middle" font-size="10"');});
+  h+=kbaTx(px(3.2),Y+18,'양호: PI ≥ 2','font-size="11" fill="'+C.f+'"')+kbaTx(px(3.2),Y+H-14,'습기·오염: 평평 (PI ≈ 1)','font-size="11" fill="'+C.w+'"');
+  h+=kbaTx(10,164,'PI = R 10분 ÷ R 1분 · DAR = R 60초 ÷ R 30초','font-size="11"')+kbaTx(10,180,'온도 따라 값이 크게 변함 → 비율로 판정','font-size="11" opacity=".8"');
+  return kbfS(340,188,h);}},
+ pftri:{t:'전력 삼각형과 역률 개선 — 콘덴서가 Q를 줄인다',l:['L1-13','T-03','B-03','B-17'],q:/역률|무효 ?전력|피상 ?전력|전력용 ?콘덴서/,s:()=>{const C=KBA_C;let h='';
+  h+=kbfA(30,150,250,150,C.f,3)+kbfL([[250,150],[250,30]],C.i,3)+kbfL([[30,150],[250,30]],C.v,2.5)+kbfL([[30,150],[250,110]],C.v,2,'6 4');
+  h+=kbfL([[262,30],[268,30],[268,110],[262,110]],C.arc,2)+kbfT(296,70,'Qc|콘덴서','font-size="11" fill="'+C.arc+'"');
+  h+=kbaTx(244,86,'Q 무효','text-anchor="end" font-size="11" fill="'+C.i+'"')+kbaTx(110,82,'S 피상 (kVA)','text-anchor="middle" font-size="11" fill="'+C.v+'"')+kbaTx(170,118,'S′ 개선 후','text-anchor="middle" font-size="11" fill="'+C.v+'"');
+  h+=`<path d="M70,150 A40,40 0 0 0 64.6,130.6" fill="none" stroke="currentColor"/>`+kbaTx(76,142,'θ','font-size="11"')+kbaTx(140,168,'P 유효 (kW) — 일하는 전력','text-anchor="middle" font-size="11" fill="'+C.f+'"');
+  h+=kbaTx(8,192,'역률 cosθ = P ÷ S · Qc = P(tanθ1 − tanθ2)','font-size="11"')+kbaTx(8,208,'역률↑ → 전류↓ → 손실·전압강하·요금↓','font-size="11"');
+  return kbfS(340,216,h);}},
+ vfdb:{t:'인버터(VFD) 속 — AC → DC → 가변 AC',l:['W-17','T-16','W-57','C-23'],q:/인버터.{0,6}(전동기|속도)|전동기.{0,10}인버터|VVVF|VFD|속도 ?제어/,s:()=>{const C=KBA_C;let h=kbaTx(4,45,'3상','font-size="11"');
+  h+=kbfA(26,41,30,41)+kbfB(30,26,64,30,'정류기|AC→DC',C.v,'font-size="10"')+kbfL([[94,32],[150,32]],C.arc,2)+kbfL([[94,50],[150,50]],C.arc,2)+kbfL([[122,32],[122,38]],C.arc,2)+kbfL([[114,38],[130,38]],C.arc,2)+kbfL([[114,44],[130,44]],C.arc,2)+kbfL([[122,44],[122,50]],C.arc,2)+kbfT(122,68,'DC 링크|평활 C','font-size="10"');
+  h+=kbfB(150,26,74,30,'인버터 IGBT|DC→가변 AC',C.i,'font-size="10"')+kbfA(224,41,256,41,C.i)+`<circle cx="274" cy="41" r="17" fill="none" stroke="currentColor" stroke-width="1.5"/>`+kbfT(274,41,'M','font-weight="bold"')+kbaTx(240,24,'가변 V·f','text-anchor="middle" font-size="10"');
+  const X=40,Y=104,W=200,H=56;h+=kbfAx(X,Y,W,H,'f','V');
+  h+=kbfF(X,Y,W,H,f=>f<60?.08+.92*f/60:1,0,75,0,1.15,C.i,2.5)+kbfL([[X+W*.8,Y],[X+W*.8,Y+H]],'currentColor',1,'3 3')+kbaTx(X+W*.8,Y+H+14,'60Hz','text-anchor="middle" font-size="10"');
+  h+=kbaTx(X+W*.35,Y+8,'V/f 일정','text-anchor="middle" font-size="10"')+kbaTx(X+W*.9,Y-4,'V 최대','text-anchor="middle" font-size="10"');
+  h+=kbaTx(8,192,'V/f 일정 → 자속 일정 → 토크 유지','font-size="11"')+kbaTx(8,208,'주의: 고조파·전동기 서지·저속 냉각·DC 링크 C 수명','font-size="11" opacity=".8"');
+  return kbfS(340,216,h);}},
+ affin:{t:'팬·펌프 상사 법칙 — 속도를 조금 줄이면 동력은 크게 준다',l:['W-50','W-57'],q:/상사 ?법칙|팬.{0,8}펌프|펌프.{0,8}팬|동력 ?설비.{0,10}(에너지|절감)/,s:()=>{const C=KBA_C,X=40,Y=20,W=230,H=120;let h=kbfAx(X,Y,W,H,'속도 N','%');
+  [[1,C.f,'유량 Q ∝ N'],[2,C.i,'양정 H ∝ N²'],[3,C.w,'동력 P ∝ N³']].forEach(([p,c,t],i)=>{h+=kbfF(X,Y,W,H,n=>Math.pow(n,p),0,1,0,1,c,2.5)+kbaTx(X+W+4,Y+34+i*16,t,`font-size="10" fill="${c}"`);});
+  const px=X+W*.8;h+=kbfL([[px,Y],[px,Y+H]],'currentColor',1,'3 3')+kbaTx(px,Y+H+14,'80%','text-anchor="middle" font-size="10"');
+  [[.8,C.f],[.64,C.i],[.512,C.w]].forEach(([v,c])=>{const y=Y+H-H*v;h+=`<circle cx="${px}" cy="${y}" r="3" fill="${c}"/>`+kbaTx(px-6,y+4,Math.round(v*100),`text-anchor="end" font-size="10" fill="${c}"`);});
+  h+=kbaTx(8,172,'속도 80% → 동력 약 51% (0.8³)','font-size="11"')+kbaTx(8,188,'댐퍼·밸브로 조이면 동력은 거의 그대로','font-size="11" opacity=".8"');
+  return kbfS(340,196,h);}},
+ tripf:{t:'트립 났을 때 — 다시 넣기 전에 다섯 단계',l:['W-12','W-30','W-37'],q:/트립.{0,6}(대응|원인|조치)|고장 ?(대응|조치|복구)|사고 ?(대응|조치)|정전 ?(복구|후)/,s:()=>{const C=KBA_C;let h='';
+  [['① 안전 확보 · 상황 보고','currentColor'],['② 계전기 표시·이벤트 기록 사진',C.v],['③ 어느 차단기 · 어느 요소(50·51·87…)',C.v],['④ 외관·냄새·절연저항 점검',C.i],['⑤ 원인 제거 후 재투입 — 모르면 금지',C.w]].forEach(([t,c],i)=>{const y=8+i*38;h+=kbfB(20,y,300,26,t,c,'font-size="11"');if(i<4)h+=kbfA(170,y+26,170,y+38);});
+  return kbfS(340,200,h);}},
+ thermo:{t:'열화상 3상 비교 — 온도차 ΔT로 판정',l:['W-13','W-28'],q:/열화상|적외선|접촉 ?불량/,s:()=>{const C=KBA_C,B=120;let h='';
+  [['R',42],['S',44],['T',56]].forEach(([n,t],i)=>{const x=30+i*44,hh=(t-20)*2.4,c=t>50?C.w:C.f;h+=`<rect x="${x}" y="${B-hh}" width="28" height="${hh}" rx="3" fill="${c}" fill-opacity=".45" stroke="${c}"/>`+kbaTx(x+14,B+14,n,'text-anchor="middle" font-size="11"')+kbaTx(x+14,B-hh-4,t+'℃','text-anchor="middle" font-size="10"');});
+  h+=kbfL([[24,B],[166,B]]);h+=kbaTx(98,150,'ΔT = 56 − 42 = 14℃ → 이상','text-anchor="middle" font-size="11" fill="'+C.w+'"');
+  const X=200,W=24;[['10℃ ↑ 이상',C.w,10,40],['5~10 요주의',C.arc,50,30],['5℃ ↓ 정상',C.f,80,40]].forEach(([t,c,y,hh])=>{h+=`<rect x="${X}" y="${y}" width="${W}" height="${hh}" fill="${c}" fill-opacity=".55"/>`+kbaTx(X+W+6,y+hh/2+4,t,'font-size="10"');});
+  h+=kbaTx(200,138,'부하 걸고 · 같은 조건 상끼리','font-size="10" opacity=".8"')+kbaTx(200,152,'반짝이는 면은 방사율 주의','font-size="10" opacity=".8"');
+  return kbfS(340,160,h);}},
+ law:{t:'전기 법령 체계 — 법 → 시행령 → 규칙 → 고시 → KEC',l:['L2-01','L2-02','L2-03','W-29'],q:/법령|전기사업법|전기안전관리법|전력기술관리법|KEC.{0,6}(구성|체계)/,s:()=>{const C=KBA_C;let h='';
+  [['법률 (국회)',C.w],['시행령 (대통령령)',C.i],['시행규칙 (부령)',C.arc],['전기설비기술기준 (고시)',C.v],['KEC (기술기준 세부)',C.f]].forEach(([t,c],i)=>{const y=8+i*36;h+=kbfB(8+i*6,y,150-i*12,26,t,c,'font-size="10"');if(i<4)h+=kbfA(83,y+26,83,y+36);});
+  [['전기사업법','사업·공급 질서'],['전기안전관리법','안전관리자·검사·점검'],['전력기술관리법','설계·감리'],['산업안전보건법','작업자 감전 방지']].forEach(([n,r],i)=>{const y=12+i*44;h+=kbaTx(180,y+10,n,'font-size="11" font-weight="bold"')+kbaTx(180,y+26,r,'font-size="10" opacity=".8"');});
+  h+=kbfL([[170,8],[170,182]],'currentColor',1,'3 3')+kbaTx(8,200,'아래로 갈수록 구체적 — 현장 기준은 KEC로 찾는다','font-size="11"');
+  return kbfS(340,208,h);}},
+ dcg:{t:'DC 지락 — 양극·음극 대지 전압으로 찾는다',l:['W-35','W-08'],q:/직류 ?(접지|지락) ?(검출|찾)|DC ?지락/,s:()=>{const C=KBA_C;let h=kbfL([[40,24],[320,24]],C.w,2.5)+kbfL([[40,110],[320,110]],C.v,2.5)+kbaTx(30,28,'+','text-anchor="end" font-weight="bold"')+kbaTx(30,114,'−','text-anchor="end" font-weight="bold"');
+  h+=kbfL([[50,24],[50,56]])+kbfL([[40,56],[60,56]],'currentColor',2.5)+kbfL([[44,64],[56,64]],'currentColor',2.5)+kbfL([[50,64],[50,110]])+kbaTx(66,64,'축전지','font-size="10"');
+  h+=kbfL([[130,24],[130,44]])+kbfB(122,44,16,18,'','')+kbfL([[130,62],[130,72]])+kbfB(122,72,16,18,'','')+kbfL([[130,90],[130,110]])+kbfL([[130,67],[150,67]])+kbfG(150,67);
+  h+=kbaTx(112,56,'V1','text-anchor="end" font-size="10" fill="'+C.w+'"')+kbaTx(112,86,'V2','text-anchor="end" font-size="10" fill="'+C.v+'"');
+  [220,280].forEach((x,i)=>{h+=kbfL([[x,24],[x,52]])+kbfB(x-18,52,36,26,'부하'+(i+1),'','font-size="10"')+kbfL([[x,78],[x,110]]);});
+  h+=kbfL([[250,24],[250,50]],C.w,1.5,'2 2')+kbfG(250,50,C.w)+kbaTx(256,44,'지락','font-size="10" fill="'+C.w+'"');
+  [['평소','+55 / −55V','currentColor'],['+ 지락','0 / −110V',C.w],['− 지락','+110 / 0V',C.v]].forEach(([a,b,c],i)=>{const y=140+i*16;h+=kbaTx(14,y,a,`font-size="11" fill="${c}"`)+kbaTx(80,y,'V1 / V2 = '+b,'font-size="11"');});
+  h+=kbaTx(14,198,'찾기: 회로를 하나씩 잠깐 끊어 → 전압이 돌아오는 회로','font-size="11"')+kbaTx(14,214,'110V 계통 예 · 끊기 전 보호·제어 영향 확인','font-size="10" opacity=".8"');
+  return kbfS(340,222,h);}}
 });
 function kbAns(el){ // 고른 보기 ✓/✗, 틀리면 정답도 표시, 해설 펼침
   const q=el.closest('.kbq');q.querySelectorAll('.kbo').forEach(o=>o.classList.remove('kb-ok','kb-ng'));
