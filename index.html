@@ -532,7 +532,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v267'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v268'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -886,6 +886,18 @@ function _sniffJson(d){
   if(Array.isArray(d)&&d.length&&d[0].tag)return '로직카드';
   return '알수없음';
 }
+async function _moveRecs(mv){ /* v268: 계통트리 파일의 moveRecs {옛 설비 id: 새 설비 id} — 노드 연결을 옮길 때 그 설비에 적은 기록
+     (점검·고장·측정·메모·현장 문서·사진 = equipId·devKey·refId)과 기기에서 적은 위치·메모 등도 새 설비로. 이미 옮겼으면 0건(여러 번 받아도 안전). */
+  if(!mv||typeof mv!=='object')return 0;let m=0;const F=['equipId','devKey','refId'];
+  for(const s of STORES){if(['equipment','tree','meta','laws','vault','logic'].includes(s))continue;
+    const rs=(await dbAll(s)).filter(r=>r&&F.some(f=>mv[r[f]]));if(!rs.length)continue;
+    await dbBulkPut(s,rs.map(r=>{const o={...r};F.forEach(f=>{if(mv[o[f]])o[f]=mv[o[f]];});if(_TS_STORES.has(s))o.updatedAt=Date.now();return o;}));m+=rs.length;}
+  const eqs=new Map((await dbAll('equipment')).map(x=>[x.id,x])),up=[];
+  for(const [o,n] of Object.entries(mv)){const a=eqs.get(o),b=eqs.get(n);if(!a||!b)continue;let ch=0;const c={...b};
+    ['location','feeder','spare','memo','voltLine','usage'].forEach(k=>{if(!c[k]&&a[k]){c[k]=a[k];ch=1;}});if(ch)up.push(c);}
+  if(up.length)await dbBulkPut('equipment',up);
+  return m;
+}
 async function _applyJson(kind,d){
   if(kind==='seed'){
     /* v115: 병합 — 기기에서 적은 위치·급전·예비품·메모·전압선·용도와 seed에 없는 필드는 지키고, 마스터(이름·등급·주기·계획)는 seed로 갱신.
@@ -921,7 +933,8 @@ async function _applyJson(kind,d){
     const del=Array.isArray(d.delete)?d.delete.length:0;
     if(del)for(const id of d.delete)await dbDel('tree',id);
     invalidateAdj();
-    return `계통 노드 ${trn.length}개 갱신`+(del?` · ${del}개 삭제 요청`:'');
+    const mv=await _moveRecs(d.moveRecs);
+    return `계통 노드 ${trn.length}개 갱신`+(del?` · ${del}개 삭제 요청`:'')+(mv?` · 기록 ${mv}건 새 설비로 옮김`:'');
   }
   if(kind==='로직카드'){
     const list=Array.isArray(d)?d:d.logic;let n=0;
