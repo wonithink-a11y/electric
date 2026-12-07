@@ -208,6 +208,7 @@ header .hd-t{flex:1;min-width:0}header .hd-tag{font-size:11px;color:var(--dim);l
 .xt{border-collapse:collapse;font-size:12px;min-width:100%}
 .xt td,.xt th{border:1px solid var(--line);padding:4px 3px;text-align:center;white-space:nowrap}
 .xt thead td,.xt thead th{background:var(--panel2);font-weight:600;color:var(--dim);position:sticky;top:0;font-size:11px}
+.xt.pfb td{text-align:left;white-space:normal;vertical-align:top}.xt.pfb td:first-child{text-align:center}.xt.pfb tr.click{cursor:pointer}
 .xt tbody th{text-align:left;font-weight:400;white-space:normal;min-width:112px;max-width:140px;position:sticky;left:0;background:var(--panel);z-index:1;font-size:11px;line-height:1.25}
 .xt tbody th b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .xt thead th{left:0;z-index:2}.xt tbody th .muted{font-size:11px}
@@ -541,7 +542,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v294'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v295'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -3618,12 +3619,30 @@ function _pfEl(x){return !!(x.node||(x.eq||[]).length||(x.parts||[]).some(p=>p.n
 function _pfOn(x,live){const ps=(x.parts||[]).filter(p=>p.node);return x.node?live.has(x.node):ps.some(p=>live.has(p.node));}
 /* v92: 흐름 탭 — 위에 흐름 고르기(설비동에 흐름이 여럿이면)·그림/목록 전환·확대, 기본은 DCS 모양 그림(flowSvg) */
 function flowTab(z){
-  const L=_zoneFlows(z.id),f=_zoneFlow(z.id),pic=S._pfMode!=='list'&&f.view;
+  const L=_zoneFlows(z.id),f=_zoneFlow(z.id),brk=S._pfMode==='brk',pic=!brk&&S._pfMode!=='list'&&f.view;
+  const mb=(m,t)=>`<button class="btn ${(m==='pic'?pic:m==='brk'?brk:!pic&&!brk)?'':'ghost'} sm" onclick="S._pfMode='${m}';render()">${t}</button>`;
   return `<div class="row" style="gap:6px;margin:0 0 8px;flex-wrap:wrap;align-items:center">
     ${L.length>1?L.map(x=>`<button class="btn ${x===f?'':'ghost'} sm" onclick="S._flowSel='${esc(x.id)}';render()">${esc(x.name)}</button>`).join(''):`<b>${esc(f.name)}</b>`}
-    <div class="grow"></div>${f.view?`<button class="btn ghost sm" onclick="S._pfMode='${pic?'list':'pic'}';render()">${pic?'☰ 단계 목록':'▦ 그림'}</button>`:''}
+    <div class="grow"></div>${f.view?mb('pic','▦ 그림'):''}${mb('list','☰ 단계')}${mb('brk','⚡ 차단기')}
     ${pic?`<button class="btn ghost sm" onclick="pfZoom(0.8)">−</button><button class="btn ghost sm" onclick="pfZoom(1.25)">＋</button><button class="btn ghost sm" onclick="pfZoom(0)">맞춤</button>`:''}</div>`+
-    (pic?flowSvg(f):flowHtml(f,z.id));
+    (brk?flowBrk(f):pic?flowSvg(f):flowHtml(f,z.id));
+}
+/* v295: 흐름 설비 ↔ 차단기 — 회선 노드에서 MCC(모선)·차단기(판넬 안 모터면 그 판넬 회선)·정격 */
+function _pfBrk(id){
+  const P=pathUp(id);if(!P.length)return '';
+  const b=P.find(n=>n.type==='breaker')||P[0],bus=P.find(n=>n.type==='bus'),nm=s=>String(s||'').replace(/\s*\(.*$/,'').trim();
+  const r=(String(b.note||'').match(/(?:(?:MCCB|ACB|MCB|ELB)(?:\s+T\.?M)?\s+)?\d+AF\/\d+AT/)||[''])[0].trim();
+  return [bus&&nm(bus.name),nm(b.name)+(b.panelNo&&!/^#/.test(b.name)?' '+b.panelNo:''),r].filter(Boolean).join(' › ');
+}
+function flowBrk(f){
+  _pfFill(f);const live=energizedSet([],{normal:true});let h='',no=0,n=0,miss=0;
+  f.steps.forEach((s,si)=>{if(!s.side)no++;s.items.forEach((x,ii)=>{
+    const ps=(x.parts||[]).length?x.parts:(x.eq||[]).length||x.node?[{name:'',eq:(x.eq||[])[0],node:x.node}]:[];
+    ps.forEach(p=>{const e=p.eq&&(S.equipment||[]).find(q=>q.id===p.eq),b=p.node&&_pfBrk(p.node);n++;if(!b)miss++;
+      h+=`<tr class="click" onclick="${p.node?`openCard('${p.node}')`:`flowItem('${esc(f.id)}',${si},${ii})`}"><td>${s.side?'↳':no}</td><td>${esc(x.name)}${p.name&&p.name!==x.name?`<div class="muted" style="font-size:12px">${esc(p.name)}</div>`:''}</td>
+        <td>${e?esc([e.tagNo,e.ratedKw&&e.ratedKw+'kW'].filter(Boolean).join(' · ')):''}</td><td>${b?`${live.has(p.node)?'🟢':'⚪'} ${esc(b)}`:'<span class="muted">회선 없음</span>'}</td></tr>`;});
+  });});
+  return `<div class="muted" style="margin:0 0 6px">${n}개 중 차단기 연결 ${n-miss}</div><div style="overflow-x:auto"><table class="xt pfb"><thead><tr><th>#</th><th>설비</th><th>대장</th><th>MCC › 차단기 › 정격</th></tr></thead><tbody>${h}</tbody></table></div>`;
 }
 function pfZoom(k){
   const sv=document.getElementById('pf-svg');if(!sv)return;const W=+sv.dataset.w,box=sv.parentElement.clientWidth-4;
@@ -3749,7 +3768,8 @@ function flowItem(fid,si,ii){
   const seg=nd=>String(nd&&nd.note||'').split(' · ').map(t=>t.trim()).filter(t=>t&&t.length<60&&!/^근거|보정|확인 대기|^v\d+/.test(t));
   const eqRow=(e,label,node)=>{const ys=Object.keys(e&&e.grades||{}).sort(),y=ys[ys.length-1];
     return `<div class="item click" onclick="${e?`openEquip('${e.id}')`:`openCard('${node}')`}"><div class="t"><div class="n" style="white-space:normal">${esc(label||e.name)}</div>
-      <div class="d" style="white-space:normal">${e?[e.tagNo,e.ratedKw&&e.ratedKw+'kW',e.voltage&&e.voltage+'kV',e.group].filter(Boolean).map(esc).join(' · ')+(y?` · ${y} 등급 ${esc(e.grades[y])}`:''):esc(seg(nodeById(node)).join(' · '))}</div></div>
+      <div class="d" style="white-space:normal">${e?[e.tagNo,e.ratedKw&&e.ratedKw+'kW',e.voltage&&e.voltage+'kV',e.group].filter(Boolean).map(esc).join(' · ')+(y?` · ${y} 등급 ${esc(e.grades[y])}`:''):esc(seg(nodeById(node)).join(' · '))}</div>
+      ${node&&_pfBrk(node)?`<div class="d" style="white-space:normal">⚡ ${esc(_pfBrk(node))}</div>`:''}</div>
       ${node?`<button class="btn ghost sm" style="padding:3px 6px;min-width:0" title="전원·정전 영향" onclick="event.stopPropagation();openCard('${node}')">🔌</button>`:''}</div>`;};
   const rows=(x.parts||[]).length?x.parts.map(p=>{const e=p.eq&&(S.equipment||[]).find(q=>q.id===p.eq);return e||p.node?eqRow(e,p.name,p.node):'';}).join('')
     :_pfEqs(x).map(e=>eqRow(e,'',(x.eq||[]).length===1?x.node:'')).join('');
