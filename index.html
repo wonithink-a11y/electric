@@ -379,8 +379,8 @@ mark{background:var(--warn);color:#111;border-radius:3px;padding:0 1px}
 .pf-box small{display:block;font-weight:400;color:var(--dim);font-size:11px;margin-top:2px}
 .pf-arr{display:flex;gap:6px;height:20px}.pf-arr>div{flex:1;text-align:center;color:var(--dim);font-size:13px;line-height:20px}
 .pf-arr.mix>div{color:var(--accent)}
-.pf-cv{overflow:auto;max-height:78vh;background:#d9dcdf;border:1px solid var(--line);border-radius:4px;-webkit-overflow-scrolling:touch}
-.pf-cv svg{display:block;height:auto}.pf-sh{cursor:pointer}.pf-sh:hover{filter:brightness(1.12) drop-shadow(0 0 3px #1f6fff)}
+.pf-cv{overflow:auto;max-height:78vh;background:#f7f9fb;border:1px solid var(--line);border-radius:4px;-webkit-overflow-scrolling:touch}
+.pf-cv svg{display:block;height:auto}.pf-sh{cursor:pointer}.pf-sh:hover{filter:drop-shadow(0 0 4px rgba(37,99,201,.55))}
 .lf-box{border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:8px 0;background:var(--panel)}
 .lf-h{font-weight:600;margin-bottom:2px}.lf-d{color:var(--dim);font-size:12px;margin-bottom:8px}
 .lf-g{border-left:3px solid var(--ok);padding:4px 0 4px 10px;margin:6px 0}.lf-g.or{border-left-color:var(--warn)}
@@ -541,7 +541,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v292'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v293'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -3629,57 +3629,92 @@ function pfZoom(k){
   const sv=document.getElementById('pf-svg');if(!sv)return;const W=+sv.dataset.w,box=sv.parentElement.clientWidth-4;
   S._pfZ=k?Math.max(0.3,Math.min(2.5,(S._pfZ||box/W)*k)):box/W;sv.style.width=Math.round(W*S._pfZ)+'px';
 }
-/* DCS 모양 기호 — (x,y,w,h) 상자 안에 그린다. 회색 금속 몸체·파란 벨트·초록 날개는 DCS 화면 색을 따름 */
+/* v293 흐름도 기호 — P&ID(배관계장도) 느낌: 흰 몸체·가는 선·무채색, 색은 공정선에만. (x,y,w,h) 상자 안에 그린다.
+   v92~v292의 DCS 화면 흉내(파랑 벨트·초록 날개·두꺼운 회색)는 버림 — 키 이름은 그대로라 옛 흐름 view도 새 모양으로 그려진다 */
+const _PK='#2a3442',_PW=1.6,_pO=(e='')=>`fill="#fff" stroke="${_PK}" stroke-width="${_PW}"${e}`,_pM=`fill="url(#pfm)" stroke="${_PK}" stroke-width="${_PW}"`,_pL=(w=1.2)=>`fill="none" stroke="${_PK}" stroke-width="${w}"`;
+const _pzig=(x,y,w,h,n)=>{let p=`${x},${y+h/2}`;for(let i=0;i<n;i++)p+=` ${x+w*(i+.5)/n},${y+(i%2?h:0)}`;return p+` ${x+w},${y+h/2}`;};
+const _pvess=(x,y,w,h,f)=>{const r=Math.min(w/2,h*.18);return `<path d="M${x},${y+r} A${w/2},${r} 0 0 1 ${x+w},${y+r} L${x+w},${y+h-r} A${w/2},${r} 0 0 1 ${x},${y+h-r} Z" ${f||_pM}/>`;};
+const _phdrum=(x,y,w,h,f)=>{const r=Math.min(h/2,w*.16);return `<path d="M${x+r},${y} L${x+w-r},${y} A${r},${h/2} 0 0 1 ${x+w-r},${y+h} L${x+r},${y+h} A${r},${h/2} 0 0 1 ${x+r},${y} Z" ${f||_pM}/>`;};
 const PF_SYM={
-  conv:(x,y,w,h,s)=>{const r=Math.min(h/2,9),b=(yy,hh)=>`<rect x="${x}" y="${yy}" width="${w}" height="${hh}" rx="${hh/2}" fill="#1f3fd8" stroke="#0a1c7a" stroke-width="1.5"/><circle cx="${x+hh/2}" cy="${yy+hh/2}" r="${hh/2-3}" fill="#fff"/><circle cx="${x+w-hh/2}" cy="${yy+hh/2}" r="${hh/2-3}" fill="#fff"/>`;
-    return s.dbl?b(y,h/2-1)+b(y+h/2+1,h/2-1):b(y,h);},
-  incl:(x,y,w,h,s)=>{const t=s.th||14;return `<polygon points="${x},${y+h-t} ${x+w},${y} ${x+w},${y+t} ${x},${y+h}" fill="#1f3fd8" stroke="#0a1c7a" stroke-width="1.5"/><polygon points="${x-4},${y+h+4} ${x+w+4},${y+t+4} ${x+w+4},${y+t+9} ${x-4},${y+h+9}" fill="#b9bec4"/>`;},
-  hopper:(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e9ebee" stroke="#333" stroke-width="2"/><polygon points="${x+8},${y+h-30} ${x+w-8},${y+h-30} ${x+w/2+14},${y+h-4} ${x+w/2-14},${y+h-4}" fill="url(#pfm)" stroke="#555"/>`,
-  drum:(x,y,w,h)=>`<circle cx="${x+w/2}" cy="${y+h/2}" r="${w/2}" fill="#1f3fd8" stroke="#0a1c7a" stroke-width="2"/><circle cx="${x+w/2}" cy="${y+h/2}" r="${w/5}" fill="#fff"/>`,
-  bin:(x,y,w,h)=>`<polygon points="${x},${y} ${x+w},${y} ${x+w},${y+h*.62} ${x+w/2+w*.14},${y+h} ${x+w/2-w*.14},${y+h} ${x},${y+h*.62}" fill="url(#pfm)" stroke="#444" stroke-width="2"/><text x="${x+w/2}" y="${y+h*.4}" text-anchor="middle" font-size="12" fill="#222">SURGE BIN</text>`,
-  screw:(x,y,w,h)=>{let z='';for(let i=0;i<w;i+=12)z+=`${x+i},${y+(i/12%2?2:h-2)} `;return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#dfe8d6" stroke="#2c6b2c" stroke-width="1.5"/><polyline points="${z}" fill="none" stroke="#1d9a1d" stroke-width="2"/>`;},
-  fan:(x,y,w,h)=>{const cx=x+w/2,cy=y+h/2,r=Math.min(w,h)/2;let bl='';for(let a=0;a<360;a+=90){const t=a*Math.PI/180;bl+=`<path d="M${cx},${cy} Q${cx+r*.9*Math.cos(t)},${cy+r*.9*Math.sin(t)} ${cx+r*.8*Math.cos(t+1)},${cy+r*.8*Math.sin(t+1)} Z" fill="#22b14c"/>`;}
-    return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#eef0f2" stroke="#555" stroke-width="2"/>${bl}`;},
-  feeder:(x,y,w,h)=>`<polygon points="${x+w*.25},${y} ${x+w*.75},${y} ${x+w},${y+h} ${x},${y+h}" fill="#f4e21a" stroke="#7a6d00" stroke-width="1.5"/>`,
-  bf:(x,y,w,h)=>{let c='';const n=3,cw=w/n;for(let i=0;i<n;i++)c+=`<polygon points="${x+i*cw},${y+h*.6} ${x+(i+1)*cw},${y+h*.6} ${x+i*cw+cw*.6},${y+h} ${x+i*cw+cw*.4},${y+h}" fill="url(#pfm)" stroke="#444"/>`;
-    return `<rect x="${x}" y="${y}" width="${w}" height="${h*.6}" fill="url(#pfm)" stroke="#444" stroke-width="2"/>${c}<text x="${x+w/2}" y="${y+h*.32}" text-anchor="middle" font-size="12" fill="#222">BAG FILTER</text>`;},
-  vessel:(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2.6}" fill="url(#pfm)" stroke="#444" stroke-width="2"/>`,
-  stack:(x,y,w,h)=>`<polygon points="${x+w*.2},${y} ${x+w*.8},${y} ${x+w},${y+h} ${x},${y+h}" fill="url(#pfm)" stroke="#444" stroke-width="2"/>`,
-  furnace:(x,y,w,h)=>`<polygon points="${x},${y} ${x+w},${y} ${x+w},${y+h*.85} ${x+w*.75},${y+h} ${x+w*.25},${y+h} ${x},${y+h*.85}" fill="#7d8188" stroke="#333" stroke-width="3"/>`,
-  cyclone:(x,y,w,h)=>`<polygon points="${x},${y} ${x+w},${y} ${x+w},${y+h*.45} ${x+w*.62},${y+h} ${x+w*.38},${y+h} ${x},${y+h*.45}" fill="#8a8e95" stroke="#333" stroke-width="3"/>`,
-  boiler:(x,y,w,h)=>{let c='';for(let i=1;i<6;i++){const yy=y+h*i/7;c+=`<polyline points="${x+10},${yy} ${x+w*.3},${yy-8} ${x+w*.5},${yy} ${x+w*.7},${yy-8} ${x+w-10},${yy}" fill="none" stroke="#ddd" stroke-width="2"/>`;}
-    return `<polygon points="${x},${y} ${x+w},${y} ${x+w},${y+h*.8} ${x+w/2},${y+h} ${x},${y+h*.8}" fill="#7d8188" stroke="#333" stroke-width="3"/>${c}`;},
-  crane:(x,y,w,h)=>{const gx=x+w*.6;return `<rect x="${x}" y="${y}" width="${w}" height="8" fill="#9aa0a6" stroke="#333"/><rect x="${gx-18}" y="${y+8}" width="36" height="14" fill="#5f6368"/><line x1="${gx}" y1="${y+22}" x2="${gx}" y2="${y+h-22}" stroke="#333" stroke-width="2" stroke-dasharray="4 3"/>
-    <path d="M${gx-20},${y+h} Q${gx-22},${y+h-22} ${gx},${y+h-22} Q${gx+22},${y+h-22} ${gx+20},${y+h}" fill="none" stroke="#333" stroke-width="4"/>`;},
-  pit:(x,y,w,h)=>`<polyline points="${x},${y} ${x},${y+h} ${x+w},${y+h} ${x+w},${y}" fill="none" stroke="#333" stroke-width="3"/><polygon points="${x+3},${y+h*.35} ${x+w-3},${y+h*.85} ${x+w-3},${y+h-2} ${x+3},${y+h-2}" fill="#8b8f95"/>`,
-  magsep:(x,y,w,h)=>`<rect x="${x+6}" y="${y+h*.3}" width="${w-12}" height="${h*.4}" fill="#9aa0a6" stroke="#333"/><circle cx="${x+h/2}" cy="${y+h/2}" r="${h/2-2}" fill="#eee" stroke="#333" stroke-width="2"/><circle cx="${x+w-h/2}" cy="${y+h/2}" r="${h/2-2}" fill="#eee" stroke="#333" stroke-width="2"/><rect x="${x+w/2-10}" y="${y+h*.32}" width="20" height="${h*.36}" fill="#555"/>`,
-  damper:(x,y,w,h)=>`<polygon points="${x},${y} ${x+w*.35},${y} ${x+w/2},${y+h*.4} ${x+w*.65},${y} ${x+w},${y} ${x+w*.62},${y+h*.55} ${x+w*.62},${y+h} ${x+w*.38},${y+h} ${x+w*.38},${y+h*.55}" fill="#c3c7cc" stroke="#555"/>`,
-  scrubber:(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="url(#pfm)" stroke="#444" stroke-width="2"/><rect x="${x+6}" y="${y+h*.3}" width="${w-12}" height="${h*.18}" fill="none" stroke="#666" stroke-dasharray="3 3"/>`,
-  tank:(x,y,w,h)=>`<polygon points="${x},${y} ${x+w},${y} ${x+w},${y+h*.68} ${x+w*.58},${y+h} ${x+w*.42},${y+h} ${x},${y+h*.68}" fill="url(#pfm)" stroke="#444" stroke-width="2"/>`,
-  fbhe:(x,y,w,h)=>{let c='';for(let i=1;i<4;i++){const xx=x+w*i/4;c+=`<polyline points="${xx-18},${y+h*.25} ${xx},${y+h*.4} ${xx-18},${y+h*.55} ${xx},${y+h*.7}" fill="none" stroke="#ddd" stroke-width="2"/>`;}
-    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#7d8188" stroke="#333" stroke-width="3"/>${c}`;},
-  pump:(x,y,w,h)=>`<circle cx="${x+w/2}" cy="${y+h/2}" r="${w/2}" fill="#eef0f2" stroke="#555" stroke-width="2"/><polygon points="${x+w*.3},${y+h*.22} ${x+w*.82},${y+h/2} ${x+w*.3},${y+h*.78}" fill="#22b14c"/>`,
-  inj:(x,y,w,h)=>`<rect x="${x}" y="${y+h*.35}" width="${w*.7}" height="${h*.3}" fill="#d0409a"/><polygon points="${x+w*.7},${y+h*.2} ${x+w},${y} ${x+w},${y+h} ${x+w*.7},${y+h*.8}" fill="#d0409a"/>`
+  pump:(x,y,w,h)=>{const r=Math.min(w,h)/2-2,cx=x+w/2,cy=y+h/2;return `<path d="M${cx-r*.75},${cy+r*.66} L${cx-r*1.05},${y+h} L${cx+r*1.05},${y+h} L${cx+r*.75},${cy+r*.66}" ${_pO()}/><circle cx="${cx}" cy="${cy}" r="${r}" ${_pO()}/><path d="M${cx},${cy-r} L${cx+r+6},${cy-r} L${cx+r+6},${cy-r*.45}" ${_pL(_PW)}/><circle cx="${cx}" cy="${cy}" r="2.2" fill="${_PK}"/>`;},
+  fan:(x,y,w,h)=>{const r=Math.min(w,h)/2-2,cx=x+w/2,cy=y+h/2;let b='';for(let a=-90;a<270;a+=120){const t=a*Math.PI/180,u=t+.75;b+=`<path d="M${cx},${cy} Q${cx+r*.95*Math.cos(t)},${cy+r*.95*Math.sin(t)} ${cx+r*.78*Math.cos(u)},${cy+r*.78*Math.sin(u)} Z" fill="#dfe5ec" stroke="${_PK}" stroke-width="1"/>`;}
+    return `<circle cx="${cx}" cy="${cy}" r="${r}" ${_pO()}/>${b}<circle cx="${cx}" cy="${cy}" r="2.6" fill="${_PK}"/>`;},
+  comp:(x,y,w,h)=>{const r=Math.min(w,h)/2-2,cx=x+w/2,cy=y+h/2;return `<circle cx="${cx}" cy="${cy}" r="${r}" ${_pO()}/><path d="M${cx-r*.7},${cy-r*.7} L${cx+r*.85},${cy-r*.3} M${cx-r*.7},${cy+r*.7} L${cx+r*.85},${cy+r*.3}" ${_pL(_PW)}/>`;},
+  vessel:(x,y,w,h)=>_pvess(x,y,w,h),
+  hdrum:(x,y,w,h)=>_phdrum(x,y,w,h),
+  tank:(x,y,w,h)=>`<path d="M${x},${y} L${x+w},${y} L${x+w},${y+h*.66} L${x+w*.58},${y+h} L${x+w*.42},${y+h} L${x},${y+h*.66} Z" ${_pM}/>`,
+  silo:(x,y,w,h)=>`<path d="M${x},${y+8} A${w/2},8 0 0 1 ${x+w},${y+8} L${x+w},${y+h*.7} L${x+w*.6},${y+h} L${x+w*.4},${y+h} L${x},${y+h*.7} Z" ${_pM}/><line x1="${x}" y1="${y+h*.7}" x2="${x+w}" y2="${y+h*.7}" stroke="${_PK}" stroke-width=".8" stroke-dasharray="3 3"/>`,
+  dea:(x,y,w,h)=>_phdrum(x,y+h*.42,w,h*.58)+_pvess(x+w*.36,y,w*.28,h*.5),
+  hx:(x,y,w,h)=>_phdrum(x,y,w,h,_pO())+`<polyline points="${_pzig(x+w*.16,y+h*.22,w*.68,h*.56,6)}" ${_pL()}/>`,
+  coil:(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" ${_pO()}/><polyline points="${(()=>{let p='',n=5;for(let i=0;i<=n;i++){const yy=y+h*(.15+.7*i/n);p+=i%2?`${x+w*.85},${yy} ${x+w*.15},${yy} `:`${x+w*.15},${yy} ${x+w*.85},${yy} `;}return p;})()}" ${_pL()}/>`,
+  turbine:(x,y,w,h)=>`<path d="M${x},${y+h*.3} L${x+w},${y} L${x+w},${y+h} L${x},${y+h*.7} Z" ${_pM}/><line x1="${x-8}" y1="${y+h/2}" x2="${x}" y2="${y+h/2}" stroke="${_PK}" stroke-width="3"/><line x1="${x+w}" y1="${y+h/2}" x2="${x+w+8}" y2="${y+h/2}" stroke="${_PK}" stroke-width="3"/>`,
+  gen:(x,y,w,h)=>{const r=Math.min(w,h)/2-2;return `<circle cx="${x+w/2}" cy="${y+h/2}" r="${r}" ${_pO()}/><text x="${x+w/2}" y="${y+h/2+r*.36}" text-anchor="middle" font-size="${r*1.05}" font-weight="700" fill="${_PK}">G</text>`;},
+  acc:(x,y,w,h)=>{let f='';for(let i=0;i<3;i++){const cx=x+w*(i+.5)/3,cy=y+h*.84,r=Math.min(w/8,h*.13);f+=`<circle cx="${cx}" cy="${cy}" r="${r}" ${_pO()}/><line x1="${cx-r*.8}" y1="${cy}" x2="${cx+r*.8}" y2="${cy}" stroke="${_PK}"/>`;}
+    return `<line x1="${x+w/2}" y1="${y}" x2="${x+w/2}" y2="${y+h*.08}" stroke="${_PK}" stroke-width="3"/><rect x="${x+w*.3}" y="${y+h*.06}" width="${w*.4}" height="${h*.08}" ${_pM}/><path d="M${x+w/2},${y+h*.14} L${x+w*.06},${y+h*.66} M${x+w/2},${y+h*.14} L${x+w*.94},${y+h*.66}" fill="none" stroke="${_PK}" stroke-width="4"/><path d="M${x+w/2},${y+h*.14} L${x+w*.06},${y+h*.66} M${x+w/2},${y+h*.14} L${x+w*.94},${y+h*.66}" fill="none" stroke="#dfe5ec" stroke-width="2"/><rect x="${x}" y="${y+h*.66}" width="${w}" height="${h*.34}" fill="none" stroke="${_PK}" stroke-width="${_PW}"/>${f}`;},
+  ct:(x,y,w,h)=>`<path d="M${x+w*.08},${y+h*.22} L${x+w*.92},${y+h*.22} L${x+w},${y+h} L${x},${y+h} Z" ${_pM}/><rect x="${x+w*.28}" y="${y}" width="${w*.44}" height="${h*.22}" ${_pO()}/><path d="M${x+w*.34},${y+h*.11} L${x+w*.66},${y+h*.11}" stroke="${_PK}" stroke-width="2.5"/>${[.35,.5,.65].map(t=>`<line x1="${x+w*.1}" y1="${y+h*t+h*.12}" x2="${x+w*.9}" y2="${y+h*t+h*.12}" stroke="${_PK}" stroke-width=".7" stroke-dasharray="4 3"/>`).join('')}`,
+  filter:(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" ${_pO()}/><line x1="${x}" y1="${y+h}" x2="${x+w}" y2="${y}" stroke="${_PK}" stroke-width="1" stroke-dasharray="4 3"/>`,
+  dryer:(x,y,w,h)=>_pvess(x,y,w,h)+`<path d="M${x+3},${y+h*.4} L${x+w-3},${y+h*.4} M${x+3},${y+h*.6} L${x+w-3},${y+h*.6}" stroke="${_PK}" stroke-width=".8" stroke-dasharray="2 2"/>`,
+  valve:(x,y,w,h)=>`<path d="M${x},${y+h*.2} L${x+w},${y+h*.8} L${x+w},${y+h*.2} L${x},${y+h*.8} Z" ${_pO()}/>`,
+  xfmr:(x,y,w,h)=>{const r=Math.min(w,h*.6)/2-1;return `<circle cx="${x+w/2}" cy="${y+r+1}" r="${r}" fill="none" stroke="${_PK}" stroke-width="${_PW}"/><circle cx="${x+w/2}" cy="${y+h-r-1}" r="${r}" fill="none" stroke="${_PK}" stroke-width="${_PW}"/>`;},
+  cb:(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" ${_pO()}/><path d="M${x+4},${y+4} L${x+w-4},${y+h-4} M${x+w-4},${y+4} L${x+4},${y+h-4}" ${_pL()}/>`,
+  panel:(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" ${_pO()}/><rect x="${x+w*.15}" y="${y+h*.15}" width="${w*.7}" height="${h*.3}" fill="#e8edf2" stroke="${_PK}" stroke-width=".8"/>${[.6,.75].map(t=>`<line x1="${x+w*.15}" y1="${y+h*t}" x2="${x+w*.85}" y2="${y+h*t}" stroke="${_PK}" stroke-width=".8"/>`).join('')}`,
+  heater:(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" ${_pO()}/><polyline points="${_pzig(x+4,y+h*.25,w-8,h*.5,6)}" fill="none" stroke="#c0392b" stroke-width="1.4"/>`,
+  vib:(x,y,w,h)=>{const r=Math.min(w,h)/2-2;return `<circle cx="${x+w/2}" cy="${y+h/2}" r="${r}" ${_pO()}/><polyline points="${_pzig(x+w/2-r*.65,y+h/2-r*.35,r*1.3,r*.7,4)}" ${_pL()}/>`;},
+  burner:(x,y,w,h)=>`<path d="M${x},${y+h*.35} L${x+w*.6},${y+h*.35} L${x+w*.6},${y+h*.65} L${x},${y+h*.65} Z" ${_pO()}/><path d="M${x+w*.6},${y+h/2} Q${x+w*.85},${y+h*.1} ${x+w},${y+h/2} Q${x+w*.85},${y+h*.9} ${x+w*.6},${y+h/2} Z" fill="#f6c453" stroke="#b07a1e"/>`,
+  sb:(x,y,w,h)=>`<line x1="${x}" y1="${y+h/2}" x2="${x+w}" y2="${y+h/2}" stroke="${_PK}" stroke-width="3"/><rect x="${x}" y="${y+h*.28}" width="${w*.22}" height="${h*.44}" ${_pO()}/>${[.55,.75,.95].map(t=>`<path d="M${x+w*t},${y+h/2} l-5,-7 M${x+w*t},${y+h/2} l-5,7" stroke="${_PK}"/>`).join('')}`,
+  /* 고체·연료 이송 기호(옛 흐름 키) */
+  conv:(x,y,w,h,s)=>{const b=(yy,hh)=>{const r=hh/2;return `<path d="M${x+r},${yy} L${x+w-r},${yy} A${r},${r} 0 0 1 ${x+w-r},${yy+hh} L${x+r},${yy+hh} A${r},${r} 0 0 1 ${x+r},${yy} Z" ${_pO()}/><circle cx="${x+r}" cy="${yy+r}" r="${Math.max(2,r-3)}" ${_pL(1)}/><circle cx="${x+w-r}" cy="${yy+r}" r="${Math.max(2,r-3)}" ${_pL(1)}/>`;};
+    const hh=Math.min(h,16);return s.dbl?b(y,h/2-2)+b(y+h/2+2,h/2-2):b(y+(h-hh)/2,hh);},
+  incl:(x,y,w,h,s)=>{const t=Math.min(s.th||14,12);return `<path d="M${x},${y+h-t} L${x+w},${y} L${x+w},${y+t} L${x},${y+h} Z" ${_pO()}/><circle cx="${x+t/2}" cy="${y+h-t/2}" r="${t/2-2}" ${_pL(1)}/><circle cx="${x+w-t/2}" cy="${y+t/2}" r="${t/2-2}" ${_pL(1)}/>`;},
+  hopper:(x,y,w,h)=>`<path d="M${x},${y} L${x+w},${y} L${x+w*.62},${y+h} L${x+w*.38},${y+h} Z" ${_pM}/>`,
+  drum:(x,y,w,h)=>{const r=Math.min(w,h)/2-1;return `<circle cx="${x+w/2}" cy="${y+h/2}" r="${r}" ${_pO()}/><circle cx="${x+w/2}" cy="${y+h/2}" r="${r*.35}" ${_pL(1)}/>${[0,60,120].map(a=>{const t=a*Math.PI/180;return `<line x1="${x+w/2-r*.35*Math.cos(t)}" y1="${y+h/2-r*.35*Math.sin(t)}" x2="${x+w/2-r*Math.cos(t)}" y2="${y+h/2-r*Math.sin(t)}" stroke="${_PK}" stroke-width=".9"/>`;}).join('')}`;},
+  bin:(x,y,w,h)=>`<path d="M${x},${y} L${x+w},${y} L${x+w},${y+h*.6} L${x+w*.62},${y+h} L${x+w*.38},${y+h} L${x},${y+h*.6} Z" ${_pM}/>`,
+  screw:(x,y,w,h)=>{const hh=Math.min(h,18),yy=y+(h-hh)/2;return `<rect x="${x}" y="${yy}" width="${w}" height="${hh}" rx="2" ${_pO()}/><polyline points="${_pzig(x+3,yy+3,w-6,hh-6,Math.max(4,Math.round(w/10)))}" ${_pL(1)}/>`;},
+  feeder:(x,y,w,h)=>{const s=Math.min(w,h),cx=x+w/2,cy=y+h/2,r=s/2-2;return `<rect x="${cx-r}" y="${cy-r}" width="${2*r}" height="${2*r}" ${_pO()}/><circle cx="${cx}" cy="${cy}" r="${r*.8}" ${_pL(1)}/><path d="M${cx-r*.56},${cy-r*.56} L${cx+r*.56},${cy+r*.56} M${cx+r*.56},${cy-r*.56} L${cx-r*.56},${cy+r*.56}" ${_pL(1)}/>`;},
+  bf:(x,y,w,h)=>{let c='',n=3,cw=w/n,b='';for(let i=0;i<n;i++)c+=`<path d="M${x+i*cw},${y+h*.62} L${x+(i+1)*cw},${y+h*.62} L${x+i*cw+cw*.6},${y+h} L${x+i*cw+cw*.4},${y+h} Z" ${_pM}/>`;
+    for(let i=1;i<8;i++)b+=`<line x1="${x+w*i/8}" y1="${y+h*.12}" x2="${x+w*i/8}" y2="${y+h*.55}" stroke="${_PK}" stroke-width=".8" stroke-dasharray="3 2"/>`;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h*.62}" ${_pM}/>${b}${c}`;},
+  stack:(x,y,w,h)=>`<path d="M${x+w*.28},${y} L${x+w*.72},${y} L${x+w},${y+h} L${x},${y+h} Z" ${_pM}/><line x1="${x+w*.26}" y1="${y+h*.12}" x2="${x+w*.74}" y2="${y+h*.12}" stroke="${_PK}"/>`,
+  furnace:(x,y,w,h)=>`<path d="M${x},${y} L${x+w},${y} L${x+w},${y+h*.85} L${x+w*.75},${y+h} L${x+w*.25},${y+h} L${x},${y+h*.85} Z" ${_pM}/>${[.3,.5,.7].map(t=>`<path d="M${x+w*t},${y+h*.86} q-6,-14 0,-26 q6,12 0,26" fill="#f6c453" stroke="#b07a1e" stroke-width=".8"/>`).join('')}`,
+  cyclone:(x,y,w,h)=>`<path d="M${x},${y} L${x+w},${y} L${x+w},${y+h*.42} L${x+w*.6},${y+h} L${x+w*.4},${y+h} L${x},${y+h*.42} Z" ${_pM}/><path d="M${x+w*.3},${y+h*.12} q${w*.2},${h*.06} ${w*.4},0 M${x+w*.34},${y+h*.26} q${w*.16},${h*.05} ${w*.32},0" ${_pL(.8)}/>`,
+  boiler:(x,y,w,h)=>{let c='';for(let i=1;i<6;i++)c+=`<line x1="${x+w*i/6}" y1="${y+6}" x2="${x+w*i/6}" y2="${y+h*.78}" stroke="${_PK}" stroke-width=".8"/>`;return `<path d="M${x},${y} L${x+w},${y} L${x+w},${y+h*.8} L${x+w/2},${y+h} L${x},${y+h*.8} Z" ${_pM}/>${c}`;},
+  crane:(x,y,w,h)=>{const gx=x+w*.6;return `<rect x="${x}" y="${y}" width="${w}" height="7" ${_pO()}/><rect x="${gx-16}" y="${y+7}" width="32" height="12" ${_pO()}/><line x1="${gx}" y1="${y+19}" x2="${gx}" y2="${y+h-20}" stroke="${_PK}" stroke-width="1" stroke-dasharray="4 3"/><path d="M${gx-18},${y+h} Q${gx-20},${y+h-20} ${gx},${y+h-20} Q${gx+20},${y+h-20} ${gx+18},${y+h}" ${_pL(2.4)}/>`;},
+  pit:(x,y,w,h)=>`<polyline points="${x},${y} ${x},${y+h} ${x+w},${y+h} ${x+w},${y}" ${_pL(2)}/><path d="M${x+2},${y+h*.4} L${x+w-2},${y+h*.82} L${x+w-2},${y+h-1} L${x+2},${y+h-1} Z" fill="#e4dccf" stroke="none"/>`,
+  magsep:(x,y,w,h)=>`<rect x="${x+w*.2}" y="${y}" width="${w*.6}" height="${h*.45}" ${_pO()}/><text x="${x+w/2}" y="${y+h*.34}" text-anchor="middle" font-size="${h*.3}" font-weight="700" fill="${_PK}">M</text>`+PF_SYM.conv(x,y+h*.55,w,h*.45,{}),
+  damper:(x,y,w,h)=>{const r=Math.min(w,h)/2-2;return `<circle cx="${x+w/2}" cy="${y+h/2}" r="${r}" ${_pO()}/><line x1="${x+w/2-r*.7}" y1="${y+h/2+r*.7}" x2="${x+w/2+r*.7}" y2="${y+h/2-r*.7}" stroke="${_PK}" stroke-width="2.4"/>`;},
+  scrubber:(x,y,w,h)=>_pvess(x,y,w,h)+[.3,.42].map(t=>`<line x1="${x+4}" y1="${y+h*t}" x2="${x+w-4}" y2="${y+h*t}" stroke="${_PK}" stroke-width=".8" stroke-dasharray="1 4"/>`).join(''),
+  fbhe:(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" ${_pM}/><polyline points="${_pzig(x+w*.1,y+h*.3,w*.8,h*.4,7)}" ${_pL()}/>`,
+  inj:(x,y,w,h)=>`<path d="M${x},${y+h*.4} L${x+w*.65},${y+h*.4} L${x+w},${y+h*.15} L${x+w},${y+h*.85} L${x+w*.65},${y+h*.6} L${x},${y+h*.6} Z" ${_pO()}/>`
 };
-const PF_LC={solid:['#7a5a3a',4],fuel:['#a06a2c',5],air:['#e8901c',4],gas:['#5f6670',9],chem:['#d0409a',3],water:['#2f6fd0',3]};
+/* 공정선 [색, 굵기, 이름] — 범례에 쓴 것만 나온다 */
+const PF_LC={solid:['#8a6a46',3,'고체'],fuel:['#8a5a2b',3.2,'연료(SRF)'],air:['#2f9e6a',2.4,'공기'],gas:['#8b95a1',7,'연소가스'],chem:['#a24a9a',2,'약품'],water:['#2563c9',2.4,'급수·물'],
+  steam:['#c8372d',2.6,'증기'],cond:['#3fa0dc',2.4,'복수'],oil:['#b7791f',2.4,'윤활유'],ash:['#6f7782',2.8,'재'],cw:['#178a9c',2.4,'냉각수'],ng:['#d48a00',2.2,'천연가스'],elec:['#5b4bc4',2,'전기']};
+function _pfFill(f){ // v293: 흐름 설비에 회선 노드가 없으면 대장 id(equipId)로 계통 트리에서 찾아 채움(데이터에 node를 안 적어도 가압 점이 나옴)
+  if(f._nf===S.tree)return;f._nf=S.tree;const m=new Map((S.tree||[]).filter(n=>n.equipId).map(n=>[n.equipId,n.id]));
+  f.steps.forEach(s=>s.items.forEach(x=>{if(!x.node&&(x.eq||[]).length===1&&!(x.parts||[]).length)x.node=m.get(x.eq[0])||'';(x.parts||[]).forEach(p=>{if(!p.node&&p.eq)p.node=m.get(p.eq)||'';});}));
+}
 function flowSvg(f){
-  const V=f.view,live=energizedSet([],{normal:true}),idx={};
+  _pfFill(f);const V=f.view,live=energizedSet([],{normal:true}),idx={},used=new Set();
   f.steps.forEach((s,si)=>s.items.forEach((x,ii)=>{idx[x.id]={x,si,ii};}));
   const box=Math.min(innerWidth,1400)-48,z=S._pfZ||Math.max(box/V.w,innerWidth<700?0.55:0.3);
-  const mk=Object.entries(PF_LC).map(([k,[c]])=>`<marker id="pfa-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('');
-  let g=(V.bands||[]).map(b=>`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="10" fill="none" stroke="#8d949c" stroke-dasharray="8 5"/><text x="${b.x+12}" y="${b.y+24}" font-size="17" font-weight="700" fill="#14306e">🏢 ${esc(b.t)}</text>`).join('');
-  g+=(V.lines||[]).map(l=>{const [c,sw]=PF_LC[l.c]||PF_LC.fuel,p=[];for(let i=0;i<l.p.length;i+=2)p.push(l.p[i]+','+l.p[i+1]);
-    return `<polyline points="${p.join(' ')}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linejoin="round"${l.d?' stroke-dasharray="7 5"':''}${l.a?` marker-end="url(#pfa-${l.c})"`:''}/>`;}).join('');
+  const mk=Object.entries(PF_LC).map(([k,[c]])=>`<marker id="pfa-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${k==='gas'?3:6}" markerHeight="${k==='gas'?3:6}" orient="auto"><path d="M0,1 L10,5 L0,9 z" fill="${k==='gas'?'#5d6672':c}"/></marker>`).join('');
+  let g=`<rect width="${V.w}" height="${V.h+30}" fill="url(#pfg)"/>`;
+  g+=(V.bands||[]).map(b=>`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="6" fill="rgba(255,255,255,.55)" stroke="#9aa7b4" stroke-width="1.2" stroke-dasharray="7 4"/>`).join('');
+  g+=(V.lines||[]).map(l=>{const [c,sw]=PF_LC[l.c]||PF_LC.fuel,p=[];used.add(PF_LC[l.c]?l.c:'fuel');for(let i=0;i<l.p.length;i+=2)p.push(l.p[i]+','+l.p[i+1]);const pts=p.join(' '),d=l.d?' stroke-dasharray="7 5"':'',a=l.a?` marker-end="url(#pfa-${l.c})"`:'';
+    return l.c==='gas'?`<polyline points="${pts}" fill="none" stroke="#5d6672" stroke-width="${sw+2.4}" stroke-linejoin="round"${d}/><polyline points="${pts}" fill="none" stroke="#d5dbe1" stroke-width="${sw}" stroke-linejoin="round"${d}${a}/>`
+      :`<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"${d}${a}/>`;}).join('');
   g+=(V.shapes||[]).map(s=>{
-    const o=s.it&&idx[s.it],x=o&&o.x,sym=(PF_SYM[s.k]||PF_SYM.vessel)(s.x,s.y,s.w,s.h,s),t=s.t||(x&&x.name)||'';
-    const lp=s.lb||'b',tx=lp==='r'?s.x+s.w+6:lp==='l'?s.x-6:s.x+s.w/2,ty=lp==='t'?s.y-7:lp==='b'?s.y+s.h+16:s.y+s.h/2+5,ta=lp==='r'?'start':lp==='l'?'end':'middle';
-    const lab=t?`<text x="${tx}" y="${ty}" text-anchor="${ta}" font-size="13" font-weight="700" fill="${lp==='c'?'#fff':'#1a1a1a'}" paint-order="stroke" stroke="${lp==='c'?'#333':'#dfe2e5'}" stroke-width="3">${esc(t)}</text>`:'';
-    const hn=x&&(x.node||(x.parts||[]).some(p=>p.node)); // 회선이 계통 트리에 없으면(L/C 직결 등) 흰 점 — 가압 여부를 모름
-    const dot=x&&_pfEl(x)?`<circle cx="${s.x+s.w-2}" cy="${s.y+2}" r="7" fill="${!hn?'#fff':_pfOn(x,live)?'#18c247':'#9aa0a6'}" stroke="${hn?'#fff':'#777'}" stroke-width="2"/>`:'';
-    const nph=x?_flCnt(f,x):0,pm=nph?`<circle cx="${s.x+2}" cy="${s.y+2}" r="9" fill="#f08c00" stroke="#fff" stroke-width="2"/><text x="${s.x+2}" y="${s.y+6}" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${nph}</text>`:'';
-    return o?`<g class="pf-sh" onclick="flowItem('${esc(f.id)}',${o.si},${o.ii})"><title>${esc(x.name)}</title>${sym}${dot}${pm}${lab}</g>`:`<g>${sym}${lab}</g>`;}).join('');
-  g+=(V.texts||[]).map(t=>`<text x="${t.x}" y="${t.y}" font-size="${t.s||12}" ${t.b?'font-weight="700" ':''}fill="${esc(t.c||'#333')}">${esc(t.t)}</text>`).join('');
-  return `<div class="pf-cv"><svg id="pf-svg" data-w="${V.w}" viewBox="0 0 ${V.w} ${V.h}" style="width:${Math.round(V.w*z)}px"><defs><linearGradient id="pfm" x1="0" x2="1"><stop offset="0" stop-color="#9ca1a8"/><stop offset=".45" stop-color="#eceef0"/><stop offset="1" stop-color="#8d939a"/></linearGradient>${mk}</defs>${g}</svg></div>
+    const o=s.it&&idx[s.it],x=o&&o.x,sym=(PF_SYM[s.k]||PF_SYM.vessel)(s.x,s.y,s.w,s.h,s),t=s.t||(x&&x.name)||'',t2=s.t2||'';
+    const lp=s.lb||'b',tx=lp==='r'?s.x+s.w+7:lp==='l'?s.x-7:s.x+s.w/2,ty=lp==='t'?s.y-(t2?20:8):lp==='b'?s.y+s.h+15:s.y+s.h/2+4,ta=lp==='r'?'start':lp==='l'?'end':'middle';
+    const lab=t?`<text x="${tx}" y="${ty}" text-anchor="${ta}" font-size="12" font-weight="700" fill="#1f2a37" paint-order="stroke" stroke="#f7f9fb" stroke-width="4" stroke-linejoin="round">${esc(t)}${t2?`<tspan x="${tx}" dy="14" font-size="10.5" font-weight="500" fill="#5b6675">${esc(t2)}</tspan>`:''}</text>`:'';
+    const hn=x&&(x.node||(x.parts||[]).some(p=>p.node)); // 회선이 계통 트리에 없으면 흰 점 — 가압 여부를 모름
+    const dot=x&&_pfEl(x)?`<circle cx="${s.x+s.w+1}" cy="${s.y-1}" r="5" fill="${!hn?'#fff':_pfOn(x,live)?'#18b84a':'#a3abb5'}" stroke="${hn?'#fff':'#7a8491'}" stroke-width="1.6"/>`:'';
+    const nph=x?_flCnt(f,x):0,pm=nph?`<circle cx="${s.x-1}" cy="${s.y-1}" r="8" fill="#e8590c" stroke="#fff" stroke-width="1.6"/><text x="${s.x-1}" y="${s.y+3}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">${nph}</text>`:'';
+    return o?`<g class="pf-sh" onclick="flowItem('${esc(f.id)}',${o.si},${o.ii})"><title>${esc(x.name)}</title><rect x="${s.x-6}" y="${s.y-6}" width="${s.w+12}" height="${s.h+12}" fill="transparent"/>${sym}${dot}${pm}${lab}</g>`:`<g>${sym}${lab}</g>`;}).join('');
+  g+=(V.bands||[]).map(b=>{const t=esc(b.t),tw=t.length*14+24;return `<rect x="${b.x+10}" y="${b.y-11}" width="${tw}" height="22" rx="3" fill="#2a3442"/><text x="${b.x+22}" y="${b.y+5}" font-size="13" font-weight="700" fill="#fff" letter-spacing=".5">${t}</text>`;}).join(''); // 동 이름표는 선 위에
+  g+=(V.texts||[]).map(t=>`<text x="${t.x}" y="${t.y}" font-size="${t.s||12}" ${t.b?'font-weight="700" ':''}fill="${esc(t.c||'#3b4754')}"${t.a?` text-anchor="${t.a}"`:''}>${esc(t.t)}</text>`).join('');
+  const lg=[...used].map((k,i)=>{const [c,,n]=PF_LC[k];return `<g transform="translate(${16+i*104},${V.h+16})"><line x1="0" y1="0" x2="26" y2="0" stroke="${k==='gas'?'#8b95a1':c}" stroke-width="${k==='gas'?6:3}"/><text x="32" y="4" font-size="11.5" fill="#3b4754">${n}</text></g>`;}).join('');
+  return `<div class="pf-cv"><svg id="pf-svg" data-w="${V.w}" viewBox="0 0 ${V.w} ${V.h+30}" style="width:${Math.round(V.w*z)}px" font-family="Pretendard,'Noto Sans KR',sans-serif"><defs><linearGradient id="pfm" x1="0" x2="1"><stop offset="0" stop-color="#e3e8ee"/><stop offset=".5" stop-color="#fbfcfd"/><stop offset="1" stop-color="#d9dfe6"/></linearGradient><pattern id="pfg" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#f7f9fb"/><path d="M24,0 L0,0 0,24" fill="none" stroke="#e6ebf0" stroke-width="1"/></pattern>${mk}</defs>${g}${lg}</svg></div>
     <div class="muted" style="margin-top:6px">● <span style="color:var(--ok)">초록</span> = 급전 회선 평상시 가압(운전 여부 아님) · ○ 흰 점 = 계통 트리에 회선 없음 · 설비를 누르면 모터 사양·전원 · 손가락으로 밀어 이동${f.src?`<br>근거: ${esc(f.src)}`:''}</div>`;
 }
 function _pfEqs(x){ // 이 박스의 모터들(부속 우선, 같은 id 한 번만)
@@ -3692,6 +3727,7 @@ function _pfSub(x){
   return (kw.length>1?kw.length+'대 · ':'')+(sum?sum+'kW':'')+(x.sub&&/전원/.test(x.sub)?(sum?' · ':'')+x.sub:'');
 }
 function flowHtml(f,zid){
+  _pfFill(f);
   const live=energizedSet([],{normal:true}),zn=id=>((S._zones||[]).find(z=>z.id===id)||{}).name||(f.zoneNames||{})[id]||id; // zoneNames: 설비동 정의에 없는 묶음(FGT동 등)
   let h=`<div class="muted" style="margin:0 0 6px">박스 위 <span style="color:var(--ok)">초록</span> = 급전 회선 평상시 가압 · 점선 = 전기설비 아님 · 박스를 누르면 모터 사양·전원</div>`,prevZ='',prev=null,no=0;
   f.steps.forEach((s,si)=>{
@@ -3706,7 +3742,7 @@ function flowHtml(f,zid){
   return h+(f.src?`<div class="muted" style="margin-top:12px">순서 근거: ${esc(f.src)}</div>`:'');
 }
 function flowItem(fid,si,ii){
-  const f=(S._flows||[]).find(x=>x.id===fid),s=f&&f.steps[si],x=s&&s.items[ii];if(!x)return;
+  const f=(S._flows||[]).find(x=>x.id===fid),s=f&&f.steps[si],x=s&&s.items[ii];if(!x)return;_pfFill(f);
   const live=energizedSet([],{normal:true}),n=x.node&&nodeById(x.node);
   const seg=nd=>String(nd&&nd.note||'').split(' · ').map(t=>t.trim()).filter(t=>t&&t.length<60&&!/^근거|보정|확인 대기|^v\d+/.test(t));
   const eqRow=(e,label,node)=>{const ys=Object.keys(e&&e.grades||{}).sort(),y=ys[ys.length-1];
