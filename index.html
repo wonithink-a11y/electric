@@ -541,7 +541,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v291'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v292'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -611,6 +611,7 @@ async function loadAll(){
   try{const row=await dbGet('meta','fbConfig');if(row&&row.json)S._fbCfg=JSON.parse(row.json);}catch(e){S._fbCfg=null;}
   try{S._gcCfg=await dbGet('meta','gcCfg')||null;}catch(e){S._gcCfg=null;}
   try{const t=await dbGet('meta','dcsTwin');_dtSet(t?t.items:[]);}catch(e){_dtSet([]);}
+  try{S._vp=((await dbGet('meta','vpSpec'))||{}).items||{};}catch(e){S._vp={};}
   try{S._shCfg=await dbGet('meta','shareCfg')||null;S._share=((await dbGet('meta','share'))||{}).v||null;}catch(e){} // v290 직원 폰 공유본
   try{const dp=await dbGet('meta','dept');S._dept=dp&&dp.v&&DEPTS[dp.v]?dp.v:'전력계통과';}catch(e){S._dept='전력계통과';}
   try{const u=await dbGet('meta','usage');S._use=u&&u.v||null;}catch(e){S._use=null;}
@@ -893,6 +894,7 @@ function _sniffJson(d){
   if(d.schema==='pwr-ecms-v1'&&Array.isArray(d.hubs))return 'ECMS허브'; // v139
   if(d.schema==='pwr-kb-v1'&&Array.isArray(d.lessons))return '기초지식'; // v230
   if(d.schema==='dcs-twin-v1'&&Array.isArray(d.items))return 'DCS설비'; // v291
+  if(d.schema==='vp-spec-v1'&&d.items)return 'VP사양'; // v292
   if(Array.isArray(d.equipment)&&d.equipment.length)return 'seed';
   if(Array.isArray(d.checklists)&&d.checklists.length&&!d.tree)return 'seed'; // v135: 주기업무만 든 파일(설비 없음)도 seed 경로 — id가 없는 체크리스트만 추가
   if(Array.isArray(d.tree)&&d.tree.length)return '계통트리';
@@ -965,6 +967,10 @@ async function _applyJson(kind,d){
   if(kind==='ECMS허브'){ // v139: 허브 IP 대역·사례는 이 기기 meta에만
     await dbPut('meta',{id:'ecmsHubs',hubs:d.hubs,cases:d.cases||[],stepImgs:d.stepImgs||{},added:todayStr()});S._ecms={hubs:d.hubs,cases:d.cases||[],stepImgs:d.stepImgs||{}};
     return `ECMS 허브 ${d.hubs.length}개`;
+  }
+  if(kind==='VP사양'){ // v292: 벤더 프린트 설계 사양·윤활 — meta에만
+    await dbPut('meta',{id:'vpSpec',items:d.items,source:d.source||'',added:todayStr()});S._vp=d.items;
+    return `VP 설계 사양 ${Object.keys(d.items).length}개`;
   }
   if(kind==='DCS설비'){ // v291: 운영부서 DCS-TWIN 설비 설명 — 실데이터라 코드엔 없고 이 기기 meta에만
     await dbPut('meta',{id:'dcsTwin',items:d.items,source:d.source||'',added:todayStr()});_dtSet(d.items);
@@ -2263,6 +2269,7 @@ function openEquip(id,full){ // v94: 계통에 연결된 설비는 통합 설비
       ${tn?`<button class="btn ghost sm" onclick="nodeMenu('${tn.id}')">🔬 분석</button>`:''}</div>
     ${devLoc('',id,null,{short:e.tagNo||e.name||''})}
     ${_dtOf(id)?sec0('⚙️ 공정 설비 — '+esc(_dtOf(id).n),_dtBody(_dtOf(id),id),false):''}
+    ${_vpOf(id)?sec0('📐 설계 사양'+(_vpOf(id).l.length?' · 윤활':''),_vpBody(id),false):''}
     ${devSec('',id,null,{short:(e.tagNo||e.name||'').replace(/['"\\]/g,''),tk:_normTag(e.tagNo||e.name||'')})}
     ${sec0(`📊 측정 <span class="cnt">${mN}</span>`,measSummaryHtml(id),mN>0)}
     ${sec0(`🔧 고장·조치 이력 <span class="cnt">${faults.length}</span>`,`<button class="btn ghost sm" onclick="diagnoseEquip('${e.id}')">🔍 진단</button>
@@ -5776,6 +5783,7 @@ function openCard(id){
     ${qrO?specSec(true):''}${csec('now','📌 걸린 일',nowH.length,nowH.join(''),true)}
     ${csec('rec','📝 기록'+reH,tl.length+ph.length+lk.length,recH,false)}
     ${csec('iso',fb?'🔒 격리·정전':'⚡ 전원 경로',fb?eqD.length:0,impH+(fb?lab('전원 경로'):'')+pathH+(logicH?lab('동작 로직')+logicH:''),false)}
+    ${e&&_vpOf(e.id)?csec('vp','📐 설계 사양'+(_vpOf(e.id).l.length?' · 윤활':''),0,_vpBody(e.id),false):''}
     ${e&&_dtOf(e.id)?csec('dcs','⚙️ 공정 설비 — '+esc(_dtOf(e.id).n),0,_dtBody(_dtOf(e.id),e.id),qrO):''}
     ${csec('ref','📚 자료',items.length,refH,false)}
     ${(([h,c])=>csec('same','🔗 같은 설비',c,h,false))(eqSameHtml(id,load,kids))}
@@ -11258,6 +11266,16 @@ function _dtBody(x,self){
     <div style="white-space:pre-wrap;font-size:14px;line-height:1.6">${esc(x.f)}</div>
     ${Object.keys(x.d||{}).length?`<div class="muted" style="margin:8px 0 2px">관련 자료 (운영부서 자료 폴더)</div>${Object.entries(x.d).map(([k,fs])=>fs.map(f=>`<div class="d" style="font-size:12px;word-break:break-all">${_DTK[k]||k} · ${esc(f)}</div>`).join('')).join('')}`:''}
     ${eqs.length?`<div class="muted" style="margin:8px 0 2px">같은 공정 설비의 전동기</div>${eqs.map(e=>`<div class="item click" onclick="openDevice('${e.id}')"><div class="t"><div class="n">${esc(e.name)}</div><div class="d">${esc(e.tagNo||'')}</div></div><span class="tkid-arr">›</span></div>`).join('')}`:''}`;
+}
+/* v292 VP(벤더 프린트) 설계 사양·윤활 — 데이터/vp/build_vp.py → vp_spec_v1.json → 가져오기 'VP사양' → meta 'vpSpec'.
+   items[대장 id] = {n VP 이름, s [[항목,값]], l 윤활 [{p 부위,b 메이커,g 등급,t 종류,i 초기량,r 교체량,ri 교체 주기(월),m 보충량,mi 보충 주기(월),rm}], src 출처 문서} */
+const _vpOf=id=>S._vp&&S._vp[id];
+function _vpBody(id){
+  const x=_vpOf(id),q=v=>esc(v||'-');
+  return `<div class="muted" style="margin-bottom:6px">${esc(x.n)} · ${x.src.map(esc).join(' · ')}</div>
+    ${x.s.map(([k,v])=>`<div class="row" style="gap:8px;font-size:13px;padding:2px 0"><span class="muted" style="min-width:72px">${esc(k)}</span><span style="word-break:break-all">${esc(v)}</span></div>`).join('')}
+    ${x.l.length?`<div class="muted" style="margin:10px 0 4px"><b>🛢 윤활</b></div>${x.l.map(u=>`<div class="item"><div class="t"><div class="n">${q(u.p)} — ${q(u.t)} ${esc(u.g||'')}</div>
+      <div class="d">${esc(u.b||'')} · 초기 ${q(u.i)} · 교체 ${q(u.r)}${u.ri?' / '+esc(u.ri)+'개월':''} · 보충 ${q(u.m)}${u.mi?' / '+esc(u.mi)+'개월':''}${u.rm?'<br>'+esc(u.rm):''}</div></div></div>`).join('')}`:''}`;
 }
 function dtCard(no){
   const x=S._dt.items.find(y=>y.no===no);if(!x)return false;
