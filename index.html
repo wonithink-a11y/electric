@@ -541,7 +541,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v288'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v289'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -5750,7 +5750,13 @@ function openCard(id){
     ${items.length?lab('📐 도면')+dwgH:''}${kbL.length?lab('📚 기초 공부')+kbL.slice(0,3).map(kbItem).join('')+(kbL.length>3?`<div style="display:none">${kbL.slice(3).map(kbItem).join('')}</div><button class="btn ghost sm" onclick="this.previousElementSibling.style.display='';this.remove()">기초 공부 ${kbL.length}개 모두</button>`:''):''}
     <button class="btn ghost sm" style="margin-top:8px" onclick="closeModal();openHub('${id}')">🧭 도면·로직 허브</button>`;
   const specSec=op=>{const b=protH+noteFull+specH+(conH?lab('연결 설비')+conH:'');if(!op)return csec('spec','🛡 사양·연결',kids.length+ties.length,b,false);
-    return b?`<div class="card" style="margin:8px 0;padding:10px 12px"><div style="font-weight:600;margin-bottom:6px">🛡 기본 정보</div>${b}</div>`:'';};
+    /* v289: QR 기본 정보 = 맨 위 표(설비명·Tag·전압/정격·판넬·위치·용도) → 보호기기 배지 → 정비 계획 → 연결 */
+    const ld=load||n,kw=e&&e.ratedKw?e.ratedKw+'kW':(seg.find(x=>/^[\d.]+\s*kW$/i.test(x))||''),pn=nodeById(ld.parentId)||upN;
+    const T=[['설비명',e&&e.name||title],['Tag',e&&e.tagNo],['전압/정격',[e&&e.voltage?e.voltage+'kV':(ld.voltage||n.voltage),kw].filter(Boolean).join(' / ')],
+      [pn&&pn.type==='breaker'?'급전 차단기':'판넬',pn&&[_kdShort((pn.name||'').replace(/\s*\(.*$/,''),30),ld.panelNo||n.panelNo].filter(Boolean).join(' · ')],['위치',e&&e.location],['용도',e&&e.usage]].filter(r=>r[1]);
+    const tb=`<table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:8px">${T.map(([k,v])=>`<tr><th style="text-align:left;white-space:nowrap;padding:6px 8px;border:1px solid var(--line);background:var(--panel2);color:var(--dim);font-weight:500;width:1%">${k}</th><td style="padding:6px 8px;border:1px solid var(--line);font-weight:600">${esc(v)}</td></tr>`).join('')}</table>`;
+    const pl=e?`${eqPlanHtml(e)}${yrs.length?`<div class="muted">정비등급</div><div class="grades">${yrs.map(y=>`<span>${y}: ${esc(e.grades[y])}</span>`).join('')}</div>`:''}`:'';
+    return `<div class="card" style="margin:8px 0;padding:10px 12px"><div style="font-weight:600;margin-bottom:8px">🛡 기본 정보</div>${tb}${protH}${pl}${noteFull}${conH?lab('연결 설비')+conH:''}</div>`;};
   const more=[['cardTodo',`'${esc(ref)}','${esc(short)}'`,'＋ 할 일'],...(e?[['editFault',`'','${e.id}'`,'＋ 고장'],['editNote',`'','${e.id}'`,'＋ 메모']]:[]),
     ['devAddPhoto',`'${k}','pic'`,'📎 사진'],['devAddDoc',`'${k}','rep'`,'📎 PDF'],['devPickDoc',`'${k}','rep'`,'📎 문서함에서']];
   openModal(`<h3>${esc(title)}</h3>
