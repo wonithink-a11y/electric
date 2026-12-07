@@ -541,7 +541,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v289'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v290'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -610,6 +610,7 @@ async function loadAll(){
   try{const l=await dbGet('meta','lclinks');S._lcLinks=(l&&l.map)||{};}catch(e){S._lcLinks={};}
   try{const row=await dbGet('meta','fbConfig');if(row&&row.json)S._fbCfg=JSON.parse(row.json);}catch(e){S._fbCfg=null;}
   try{S._gcCfg=await dbGet('meta','gcCfg')||null;}catch(e){S._gcCfg=null;}
+  try{S._shCfg=await dbGet('meta','shareCfg')||null;S._share=((await dbGet('meta','share'))||{}).v||null;}catch(e){} // v290 직원 폰 공유본
   try{const dp=await dbGet('meta','dept');S._dept=dp&&dp.v&&DEPTS[dp.v]?dp.v:'전력계통과';}catch(e){S._dept='전력계통과';}
   try{const u=await dbGet('meta','usage');S._use=u&&u.v||null;}catch(e){S._use=null;}
   try{const fm=await dbGet('meta','fieldMode');S._fieldMode=fm?fm.v:true;}catch(e){S._fieldMode=true;}
@@ -1305,9 +1306,10 @@ const gcOn=()=>!!(S._gcCfg&&S._gcCfg.on&&S._gcCfg.url&&S._gcCfg.key);
 const GC_GAS=[
 "// 전력계통과 업무앱 → 구글 캘린더 중계 (배포: 웹 앱 · 실행: 나 · 액세스: 모든 사용자)",
 "const KEY='@KEY@';",
+"const RKEY='@RKEY@'; // 직원 열쇠(v290): 공유본 받기만",
 "function doPost(e){",
 "  const q=JSON.parse(e.postData.contents);",
-"  if(q.key!==KEY)return out({ok:false,err:'key'});",
+"  if(q.key!==KEY){if(RKEY.length<16||q.key!==RKEY||q.op!=='data')return out({ok:false,err:'key'});q.name='공유본.json';}",
 "  if(q.op==='list'||q.op==='get'||q.op==='put')return out(fileOp(q)); // 범용 파일(v122): 허용 폴더 안에서 목록·받기·올리기",
 "  if(q.op==='data'||q.op==='dataPut'){ // 앱 데이터 묶음 ↔ 드라이브 '전력앱 데이터' 폴더 (PC가 올리고 폰이 받음)",
 "    const nm='전력앱 데이터',fs=DriveApp.getFoldersByName(nm),dir=fs.hasNext()?fs.next():DriveApp.createFolder(nm),fn=q.name||'전력앱_데이터.json';",
@@ -1369,8 +1371,8 @@ const GC_GAS=[
 "}",
 "// 권한 창이 안 뜨면 위 함수 목록에서 이것을 골라 ▶실행 → 캘린더·드라이브 권한 허용",
 "function 권한허용(){CalendarApp.getDefaultCalendar();DriveApp.getRootFolder();}"].join('\n');
-async function gcCall(q){
-  const r=await fetch(S._gcCfg.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...q,key:S._gcCfg.key})});
+async function gcCall(q,c){ // c = 직원 폰 공유본 연결(S._shCfg) — 없으면 내 연동
+  c=c||S._gcCfg;const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...q,key:c.key})});
   if(!r.ok)throw new Error('HTTP '+r.status);
   let j;try{j=await r.json();}catch(e){throw new Error('Apps Script 응답 오류 — 배포(웹 앱·모든 사용자) 확인');}
   if(!j.ok)throw new Error(j.err==='key'?'비밀키가 스크립트와 다름':j.err||'실패');
@@ -1419,10 +1421,10 @@ function gcCfgHtml(){
     <label style="display:flex;align-items:center;gap:6px;font-weight:400"><input id="gc-on" type="checkbox" style="width:auto" ${c.on?'checked':''}> 자동 연동 켜기</label>
     <button class="btn full" onclick="saveGcCfg()">저장 · 연결 시험</button>
     ${gcOn()?`<button class="btn ghost full" onclick="gcPushAll()">📤 할 일·현안·법정검사 캘린더로 보내기 (아직 안 간 것만)</button>`:''}
-    <div class="section-note">처음 한 번: script.google.com → 새 프로젝트 → 코드 전부 지우고 붙여넣기 → 배포 › 새 배포 › 웹 앱(실행: 나, 액세스: 모든 사용자) → 권한 허용 → 나온 주소를 ②에. 로그인 창은 다시 안 뜹니다. 주소·비밀키는 이 기기에만 저장(GitHub 코드에 없음).</div>`;
+    ${shareCfgHtml()}<div class="section-note">처음 한 번: script.google.com → 새 프로젝트 → 코드 전부 지우고 붙여넣기 → 배포 › 새 배포 › 웹 앱(실행: 나, 액세스: 모든 사용자) → 권한 허용 → 나온 주소를 ②에. 로그인 창은 다시 안 뜹니다. 주소·비밀키는 이 기기에만 저장(GitHub 코드에 없음).</div>`;
 }
 async function gcCopyScript(){
-  const code=GC_GAS.replace('@KEY@',$('#gc-key').value.trim());
+  const code=GC_GAS.replace('@KEY@',$('#gc-key').value.trim()).replace('@RKEY@',_gcRKey());
   try{await navigator.clipboard.writeText(code);toast('코드 복사됨 — script.google.com에 붙여넣으세요');}
   catch(e){openModal(`<h3>Apps Script 코드</h3><textarea rows="14" readonly onclick="this.select()">${esc(code)}</textarea><button class="btn full" onclick="moreDataSheet()">돌아가기</button>`);}
 }
@@ -1430,7 +1432,7 @@ async function saveGcCfg(){
   const url=$('#gc-url').value.trim(),key=$('#gc-key').value.trim(),on=$('#gc-on').checked;
   if(on&&!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){toast('웹 앱 주소 형식이 아닙니다(https://script.google.com/…/exec)');return;}
   if(on&&key.length<16){toast('비밀키가 너무 짧습니다(16자 이상)');return;}
-  S._gcCfg={url,key,on};await dbPut('meta',{id:'gcCfg',url,key,on});
+  S._gcCfg={url,key,on,rkey:_gcRKey()};await dbPut('meta',{id:'gcCfg',...S._gcCfg});
   if(on)try{const r=await gcCall({op:'ping'});toast('구글 캘린더 연결됨: '+r.cal);}catch(e){toast('연결 실패: '+e.message);}
   else toast('캘린더 연동 끔');
   moreDataSheet();
@@ -5680,7 +5682,7 @@ function openCard(id){
   const ties=[];if(n.tieTo&&nodeById(n.tieTo))ties.push(nodeById(n.tieTo));S.tree.forEach(t=>{if(t.tieTo===id)ties.push(t);});
   const conH=[...kids.map(k=>['하위',k]),...ties.map(k=>['타이',k])].map(([l,k])=>`<div class="item click" onclick="nodeMenu('${k.id}')"><div class="t"><div class="n" style="white-space:normal">${esc(k.name)}</div></div><span class="badge b-gray">${l}</span></div>`).join('');
   // 보호 정보: note에서 정격·kW·EOCR·ZCT·50G 등(근거·보정 문구 제외)
-  const seg=String(n.note||'').split(' · ').map(x=>x.trim()).filter(x=>x&&x.length<60&&!/^근거|보정|확인 대기|^v\d+/.test(x));
+  const seg=_noteSeg(n);
   const protH=seg.length?`<div>${seg.map(x=>`<span class="badge b-gray" style="margin:2px 4px 2px 0;white-space:normal">${esc(x)}</span>`).join('')}</div>`:'';
   const noteFull=String(n.note||'')&&/근거|보정|확인 대기/.test(n.note)?`<details style="margin-top:6px"><summary class="muted" style="cursor:pointer">도면 메모 전체</summary><div class="path-box">${esc(n.note)}</div></details>`:'';
   // 동작 로직: 로직 카드가 있는 회선만
@@ -5751,10 +5753,7 @@ function openCard(id){
     <button class="btn ghost sm" style="margin-top:8px" onclick="closeModal();openHub('${id}')">🧭 도면·로직 허브</button>`;
   const specSec=op=>{const b=protH+noteFull+specH+(conH?lab('연결 설비')+conH:'');if(!op)return csec('spec','🛡 사양·연결',kids.length+ties.length,b,false);
     /* v289: QR 기본 정보 = 맨 위 표(설비명·Tag·전압/정격·판넬·위치·용도) → 보호기기 배지 → 정비 계획 → 연결 */
-    const ld=load||n,kw=e&&e.ratedKw?e.ratedKw+'kW':(seg.find(x=>/^[\d.]+\s*kW$/i.test(x))||''),pn=nodeById(ld.parentId)||upN;
-    const T=[['설비명',e&&e.name||title],['Tag',e&&e.tagNo],['전압/정격',[e&&e.voltage?e.voltage+'kV':(ld.voltage||n.voltage),kw].filter(Boolean).join(' / ')],
-      [pn&&pn.type==='breaker'?'급전 차단기':'판넬',pn&&[_kdShort((pn.name||'').replace(/\s*\(.*$/,''),30),ld.panelNo||n.panelNo].filter(Boolean).join(' · ')],['위치',e&&e.location],['용도',e&&e.usage]].filter(r=>r[1]);
-    const tb=`<table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:8px">${T.map(([k,v])=>`<tr><th style="text-align:left;white-space:nowrap;padding:6px 8px;border:1px solid var(--line);background:var(--panel2);color:var(--dim);font-weight:500;width:1%">${k}</th><td style="padding:6px 8px;border:1px solid var(--line);font-weight:600">${esc(v)}</td></tr>`).join('')}</table>`;
+    const tb=_basicTbl(_basicRows(n,e));
     const pl=e?`${eqPlanHtml(e)}${yrs.length?`<div class="muted">정비등급</div><div class="grades">${yrs.map(y=>`<span>${y}: ${esc(e.grades[y])}</span>`).join('')}</div>`:''}`:'';
     return `<div class="card" style="margin:8px 0;padding:10px 12px"><div style="font-weight:600;margin-bottom:8px">🛡 기본 정보</div>${tb}${protH}${pl}${noteFull}${conH?lab('연결 설비')+conH:''}</div>`;};
   const more=[['cardTodo',`'${esc(ref)}','${esc(short)}'`,'＋ 할 일'],...(e?[['editFault',`'','${e.id}'`,'＋ 고장'],['editNote',`'','${e.id}'`,'＋ 메모']]:[]),
@@ -10702,7 +10701,7 @@ function resolveDev(v){
   return hit.length>1||es.length>1?{amb:true}:null;
 }
 function openDevice(v){
-  const r=resolveDev(v);if(!r||r.amb)return false;
+  const r=resolveDev(v);if(!r||r.amb)return shareCard(String(v||'').trim());
   if(r.n)openCard(r.n.id);else if(r.e)openEquip(r.e.id,1);else openHub(r.c.tag);
   return true;
 }
@@ -10770,6 +10769,8 @@ function devSearch(q,o){
     if(!m)continue;const n=eqN.get(e.id);
     if(n)put(n.id,nodeRow(n,m));
     else put('E'+e.id,{ref:e.id,ic:'🧾',t:e.name,k:'설비',d:[e.tagNo,e.plant,e.category,e.group].filter(Boolean).join(' · '),s:m.sc,why:m.why,pl:e.plant==='DH'?'DH':'PB'});}
+  if(S._share&&!S.equipment.length)for(const k in S._share.d){const x=S._share.d[k],m=_dvScore(P,[['이름',x.n,6],...x.r.map(r=>[r[0]==='Tag'?'태그':r[0],r[1],r[0]==='Tag'?6:2])],minHit);
+    if(m)put('S'+k,{ref:k,ic:'🏷',t:x.n,k:'설비',d:x.r.filter(r=>r[0]==='Tag'||/판넬|차단기/.test(r[0])).map(r=>r[1]).join(' · '),s:m.sc,why:m.why,pl:''});} // v290 공유본
   const arr=[...res.values()].sort((a,b)=>b.s-a.s||_dvCol.compare(String(a.t),String(b.t))).slice(0,o.max||300);
   arr.forEach(r=>{if(r._n){r.pl=plOf(r._n);delete r._n;}else if(!r.pl)r.pl='';});
   return arr;
@@ -11043,19 +11044,20 @@ function cardTodo(ref,tag){
 /* 주소로 열기: ?hub=VCB-501(태그·노드 ID·이름) / ?q=검색어 — QR 스티커·PDF검색기 연동. 같은 이름이 여럿이면 설비 찾기 목록으로 */
 let _urlTries=0;
 function openFromUrl(){
-  const p=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1)),hub=p.get('hub'),hq=p.get('q'),act=p.get('do');
+  const p=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1)),hub=p.get('hub'),hq=p.get('q'),act=p.get('do'),jn=p.get('join');
+  if(jn){history.replaceState(history.state,'',location.pathname);shareJoin(jn);return;}
   if(act){history.replaceState(history.state,'',location.pathname); // 앱 아이콘 길게 누르기 바로가기(manifest shortcuts, v100)
     if(act==='todo')editTodo('',todayStr());else if(act==='fdoc')go('work');else if(FDOC_TYPES[act])openFdoc(null,act);return;}
   if(!hub&&!hq)return;
   const ex=document.getElementById('exit-confirm');if(ex)ex.remove(); // 해시 이동이 뒤로가기로 새어 '종료할까요?'가 떴으면 지운다
-  if(!S.tree.length&&_urlTries++<100)return setTimeout(openFromUrl,200); // ponytail: 시드 주입(비동기) 끝날 때까지 0.2초 간격 최대 20초
+  if(!S.tree.length&&!S._share&&_urlTries++<100)return setTimeout(openFromUrl,200); // ponytail: 시드 주입(비동기) 끝날 때까지 0.2초 간격 최대 20초
   history.replaceState(history.state,'',location.pathname); // 새로고침해도 다시 열리지 않게
   if(hub){qrSeen(hub);if(openDevice(hub))return;} // 정확한 설비 키(QR 스티커)면 먼저 부착 표시 → 카드 요약에 바로 보임
   S['_q_find-sr']=hub||hq;go('find');
 }
 addEventListener('hashchange',openFromUrl);
 // 해시 이동은 popstate도 보낸다 — 뒤로가기 처리(창 닫기·'종료할까요?')보다 먼저 막는다
-addEventListener('popstate',e=>{if(/(^#|&)(hub|q)=/.test(location.hash))e.stopImmediatePropagation();},true);
+addEventListener('popstate',e=>{if(/(^#|&)(hub|q|join)=/.test(location.hash))e.stopImmediatePropagation();},true);
 /* 앱 안 QR 읽기 — 브라우저 기본 BarcodeDetector(안드로이드 크롬). v104에 뺀 검색창 옆 📷 버튼을 v287(QR 1단계)에 되살림 */
 async function qrScan(){
   if(!('BarcodeDetector' in window)){toast('이 브라우저는 QR 읽기를 지원하지 않습니다 — 폰 카메라 앱으로 찍으세요');return;}
@@ -11139,18 +11141,96 @@ async function qrPrint(){
   setTimeout(()=>window.print(),300);
 }
 /* 카드 맨 위 요약: 최근 점검(현장 문서·순회·측정·정비 실적 중 가장 최근) · 다음 정비 · 열린 현안 · QR 부착 */
-function cardSum(keys,e,nIss){
+function _devRecs(keys,e){ // 카드 요약·공유본 같이 씀: [[날짜, 내용]]
   const has=k=>k&&keys.has(k),L=[];
   S.notes.forEach(x=>{if(x.kind==='fdoc'&&has(x.devKey))L.push([x.date,x.tag||'문서']);});
   S.checklogs.forEach(l=>(l.res||[]).forEach(x=>{if(has(x.k)||has((nodeById(x.k)||{}).equipId))L.push([l.date,'순회 '+(x.r==='ng'?'⚠️이상':'정상')]);}));
   S.measurements.forEach(m=>{if(has(m.equipId)){const j=measJudge(m);L.push([m.date,'측정 '+m.type+(j?' '+j:'')]);}});
   (e&&e.maintLog||[]).forEach(m=>L.push([m.date||m.year,m.grade+'급 정비']));
-  const last=L.filter(x=>x[0]).sort((a,b)=>b[0].localeCompare(a[0]))[0],y=String(new Date().getFullYear());
-  const nx=[e&&e.plan&&(e.plan[y]||e.plan[+y+1])&&((e.plan[y]?y:+y+1)+' '+(e.plan[y]||e.plan[+y+1])+'급'),e&&e.nextA&&'A급 '+e.nextA,
-    ...(e?S.inspections.filter(i=>i.equipId===e.id&&i.nextDue).map(i=>i.name+' '+i.nextDue):[])].filter(Boolean)[0];
+  return L.filter(x=>x[0]).sort((a,b)=>String(b[0]).localeCompare(String(a[0])));
+}
+function _devNext(e){const y=String(new Date().getFullYear());
+  return [e&&e.plan&&(e.plan[y]||e.plan[+y+1])&&((e.plan[y]?y:+y+1)+' '+(e.plan[y]||e.plan[+y+1])+'급'),e&&e.nextA&&'A급 '+e.nextA,
+    ...(e?S.inspections.filter(i=>i.equipId===e.id&&i.nextDue).map(i=>i.name+' '+i.nextDue):[])].filter(Boolean)[0]||'';
+}
+function cardSum(keys,e,nIss){
+  const last=_devRecs(keys,e)[0],nx=_devNext(e);
   const qd=[...keys].map(k=>(S._qr||{})[k]).find(Boolean);
   const P=[last&&`🗓 최근 <b>${esc(last[0])}</b> ${esc(last[1])}`,nx&&`다음 <b>${esc(nx)}</b>`,nIss&&`현안 <b style="color:var(--danger)">${nIss}</b>`,qd&&'🏷 QR'].filter(Boolean);
   return P.length?`<div class="path-box" style="margin-top:6px">${P.join(' · ')}</div>`:'';
+}
+/* v290 읽기 공유(플랜 2) — 공유본 = 설비 키별 {n 이름, r 기본 정보 표, p 보호기기, h 최근 기록, x 다음 정비, i 열린 현안}. 계통 연결·로직·도면은 안 넣음.
+   허남원님 앱이 드라이브 '전력앱 데이터/공유본.json'에 올림(op dataPut, 처음 한 번 손으로 올린 뒤엔 하루 한 번 자동).
+   직원 폰은 '직원 연결 QR'(#join=주소·직원 열쇠, 해시라 서버로 안 감)로 연결 → 직원 열쇠(RKEY)는 스크립트에서 op data·공유본.json만 됨.
+   직원 폰엔 계통·대장이 없으니 QR(?hub=키)·설비 찾기 → 공유본 카드(shareCard). ponytail: 사진은 안 넣음 — 대표 사진은 3단계 제출 때 같이 */
+const _noteSeg=n=>String(n&&n.note||'').split(' · ').map(x=>x.trim()).filter(x=>x&&x.length<60&&!/^근거|보정|확인 대기|^v\d+/.test(x));
+function _basicRows(n,e){ // 기본 정보 표 행 — QR 카드(openCard)·공유본 같이 씀
+  const load=n&&(n.type==='load'?n:n.type==='breaker'?nodeKids(n.id).find(k=>k.type==='load'):null),ld=load||n,seg=_noteSeg(n);
+  const kw=e&&e.ratedKw?e.ratedKw+'kW':(seg.find(x=>/^[\d.]+\s*kW$/i.test(x))||''),pn=ld&&nodeById(ld.parentId);
+  return [['설비명',e&&e.name||ld&&ld.name],['Tag',e&&e.tagNo],['전압/정격',[e&&e.voltage?e.voltage+'kV':ld&&(ld.voltage||n.voltage),kw].filter(Boolean).join(' / ')],
+    [pn&&pn.type==='breaker'?'급전 차단기':'판넬',pn&&[_kdShort((pn.name||'').replace(/\s*\(.*$/,''),30),ld.panelNo||n.panelNo].filter(Boolean).join(' · ')],['위치',e&&e.location],['용도',e&&e.usage]].filter(r=>r[1]);
+}
+const _basicTbl=T=>`<table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:8px">${T.map(([k,v])=>`<tr><th style="text-align:left;white-space:nowrap;padding:6px 8px;border:1px solid var(--line);background:var(--panel2);color:var(--dim);font-weight:500;width:1%">${k}</th><td style="padding:6px 8px;border:1px solid var(--line);font-weight:600">${esc(v)}</td></tr>`).join('')}</table>`;
+function shareBuild(){
+  const D={};
+  const add=k=>{if(!k||D[k])return;const r=resolveDev(k);if(!r||r.amb)return;
+    const n=r.n,load=n&&(n.type==='load'?n:n.type==='breaker'?nodeKids(n.id).find(x=>x.type==='load'):null),
+      eid=r.e?r.e.id:[n,load].filter(Boolean).map(x=>x.equipId).find(Boolean),e=eid&&S.equipment.find(x=>x.id===eid),rows=_basicRows(n,e);if(!rows.length)return;
+    const nm=rows[0][0]==='설비명'?rows[0][1]:k,keys=new Set([k,n&&n.id,load&&load.id,eid].filter(Boolean)),tk=_normTag(nm),h=_devRecs(keys,e);
+    if(e)S.faults.filter(f=>f.equipId===e.id&&f.date).forEach(f=>h.push([f.date,'🔧 고장 '+(f.content||'')]));
+    D[k]={n:nm,r:rows,p:n?_noteSeg(n):[],h:h.sort((a,b)=>String(b[0]).localeCompare(String(a[0]))).slice(0,8),x:_devNext(e),
+      i:S.issues.filter(i=>!i.done&&(keys.has(i.ref)||(tk.length>=4&&_normTag((i.title||'')+' '+(i.note||'')).includes(tk)))).map(i=>[i.due||'',i.title||''])};};
+  (S._zones||[]).forEach(z=>_qrItems(z).forEach(x=>add(x.k)));
+  S.equipment.forEach(e=>add(e.id));
+  return {v:1,at:new Date().toISOString(),app:APP_VER,d:D};
+}
+function _gcRKey(){const c=S._gcCfg;if(c&&c.rkey)return c.rkey;
+  const k=S._gcRK=S._gcRK||[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  if(c){c.rkey=k;dbPut('meta',{id:'gcCfg',...c}).catch(()=>{});}return k;}
+async function sharePush(auto){
+  if(!gcOn()){if(!auto)toast('먼저 구글 연동을 켜세요');return;}
+  const d=todayStr(),m=await dbGet('meta','sharePut').catch(()=>null);if(auto&&(!m||m.v===d||!navigator.onLine))return;
+  const B=shareBuild();
+  try{await gcCall({op:'dataPut',name:'공유본.json',text:JSON.stringify(B)});await dbPut('meta',{id:'sharePut',v:d});if(!auto)toast(`공유본 올림 — 설비 ${Object.keys(B.d).length}`);}
+  catch(e){if(!auto)toast('공유본 올리기 실패: '+e.message);}
+}
+async function shareQr(){
+  try{await loadQr();}catch(e){toast(e.message);return;}
+  const u=QR_BASE+'#join='+encodeURIComponent(btoa(JSON.stringify({u:S._gcCfg.url,k:_gcRKey()})));
+  openModal(`<h3>👥 직원 연결</h3><div style="max-width:260px;margin:8px auto;background:#fff;padding:12px">${qrSvg(u)}</div>
+    <div class="muted" style="text-align:center">직원 폰 카메라로 찍기 → 공유본 받기(읽기만)</div><button class="btn ghost sm full" style="margin-top:8px" onclick="moreDataSheet()">돌아가기</button>`);
+}
+async function shareJoin(b){ // 직원 연결 QR → 이 기기에 주소·직원 열쇠 저장 후 바로 받기
+  if(gcOn()){toast('이 기기는 구글 연동(원본) 기기입니다');return;}
+  let c;try{c=JSON.parse(atob(b));}catch(e){c=null;}
+  if(!c||!/^https:\/\/script\.google\.com\/.+\/exec$/.test(c.u||'')||!c.k){toast('직원 연결 QR이 아닙니다');return;}
+  S._shCfg={url:c.u,key:c.k};await dbPut('meta',{id:'shareCfg',...S._shCfg});await sharePull();
+}
+async function sharePull(quiet){
+  if(!S._shCfg)return;
+  try{const r=await gcCall({op:'data',name:'공유본.json'},S._shCfg),d=JSON.parse(r.text);if(!d||!d.d)throw new Error('공유본 형식 아님');
+    S._share=d;await dbPut('meta',{id:'share',v:d,got:todayStr()});if(!quiet){toast(`공유본 받음 — 설비 ${Object.keys(d.d).length} · ${d.at.slice(0,10)} 기준`);render();}}
+  catch(e){if(!quiet)toast('공유본 받기 실패: '+e.message);}
+}
+async function shareLeave(){if(!confirm('공유본 연결을 끊고 받은 공유본을 지울까요?'))return;
+  S._shCfg=S._share=null;await dbDel('meta','shareCfg');await dbDel('meta','share');moreDataSheet();}
+function shareCfgHtml(){
+  if(gcOn())return `<button class="btn ghost full" onclick="sharePush()">👥 공유본 올리기</button><button class="btn ghost full" onclick="shareQr()">👥 직원 연결 QR</button>`;
+  if(!S._shCfg)return '';const d=S._share;
+  return `<div class="muted" style="margin-top:6px">👥 공유본 ${d?`설비 ${Object.keys(d.d).length} · ${esc(d.at.slice(0,10))} 기준`:'아직 못 받음'}</div>
+    <button class="btn full" onclick="sharePull()">📥 공유본 다시 받기</button><button class="btn ghost sm full" onclick="shareLeave()">공유본 연결 끊기</button>`;
+}
+function shareCard(k){
+  const x=S._share&&S._share.d[k];if(!x)return false;
+  const it=(t,d)=>`<div class="item"><div class="t"><div class="n" style="white-space:normal">${esc(t)}</div>${d?`<div class="d">${esc(d)}</div>`:''}</div></div>`,
+    box=(t,b)=>`<div class="card" style="margin:8px 0;padding:10px 12px"><div style="font-weight:600;margin-bottom:8px">${t}</div>${b}</div>`;
+  openModal(`<h3>${esc(x.n)}</h3><div class="muted">공유본 ${esc(S._share.at.slice(0,10))} 기준 · 읽기 전용</div>
+    ${x.h[0]||x.x||x.i.length?`<div class="path-box" style="margin-top:6px">${[x.h[0]&&`🗓 최근 <b>${esc(x.h[0][0])}</b> ${esc(x.h[0][1])}`,x.x&&`다음 <b>${esc(x.x)}</b>`,x.i.length&&`현안 <b style="color:var(--danger)">${x.i.length}</b>`].filter(Boolean).join(' · ')}</div>`:''}
+    ${box('🛡 기본 정보',_basicTbl(x.r)+(x.p.length?`<div>${x.p.map(s=>`<span class="badge b-gray" style="margin:2px 4px 2px 0;white-space:normal">${esc(s)}</span>`).join('')}</div>`:''))}
+    ${x.i.length?box('🔧 현안',x.i.map(([d,t])=>it(t,d&&'목표 '+d)).join('')):''}
+    ${x.h.length?box('📝 최근 기록',x.h.map(([d,t])=>it(t,d)).join('')):''}
+    <button class="btn sm full" style="margin-top:8px" onclick="closeModal()">닫기</button>`);
+  return true;
 }
 const _navOf=v=>v==='tree'&&S._treeSubTab==='zone'?'find':({tree:'more',equip:'more',docfind:'more',man:'more',eqlink:'more',insp:'home',chk:'home'})[v]||v;
 const VIEWS={eqlink:()=>vEqLink(),find:vFind,work:vWork,home:vHome,equip:vEquip,tree:vTree,insp:vInsp,chk:vChk,docfind:vDocFind,more:vMore,spare:vSpare,budget:vBudget,stats:vStats,study:vStudy,law:vLaw,proc:vProc,notes:vNotes,vault:vVault,ecms:vEcms,trip:vTrip,kb:vKb,man:()=>manPanel()+'<div class="botpad"></div>'};
@@ -11168,6 +11248,7 @@ async function useUp(){
     await dbPut('meta',{id:'usageUp',v:d});}catch(e){}
 }
 window.addEventListener('load',()=>setTimeout(useUp,20000));
+window.addEventListener('load',()=>setTimeout(()=>{sharePush(1);if(S._shCfg&&navigator.onLine)dbGet('meta','share').then(m=>{if(!m||m.got!==todayStr())sharePull(1);}).catch(()=>{});},25000));
 function useSheet(){
   const u=S._use||{since:todayStr(),n:{}},e=Object.entries(u.n).sort((a,b)=>b[1]-a[1]);
   const never=[...(S._menuAll||[])].filter(k=>!u.n['메뉴:'+k]);
