@@ -541,7 +541,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v287'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v288'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -5729,7 +5729,7 @@ function openCard(id){
   /* v257 카드 = 머리(이름·위치·급전 한 줄·끌 차단기) + 작성 버튼 + 섹션 5개(제목·건수만, 빈 섹션은 숨김, 펼침은 기억 — SAP Asset Manager 방식).
      옛 현장 모드/PC 두 갈래와 기록·이력 두 칸(중복)을 하나로. 분석·편집은 맨 아래 🔬 */
   const key=eid||(load&&load.id)||id,k=esc(key),AL=_devAlias(key,short);
-  window._cardNext=id;S._cardSec=S._cardSec||{};
+  window._cardNext=id;S._cardSec=S._cardSec||{};const qrO=window._qrKey&&(window._qrKey===key||window._qrKey===id);
   const csec=(sk,t,cnt,b,def)=>{if(!b)return '';const op=sk in S._cardSec?S._cardSec[sk]:def;
     return `<details class="card" data-k="${sk}" style="margin:8px 0;padding:10px 12px"${op?' open':''}><summary style="cursor:pointer;font-weight:600;padding:4px 0" onclick="cardSecMem(this.parentNode)">${t}${cnt?` <span class="cnt">${cnt}</span>`:''}</summary><div style="margin-top:8px">${b}</div></details>`;};
   // 급전 한 줄(↑)·하위 개수(↓) — 전체 경로는 격리 섹션에
@@ -5749,6 +5749,8 @@ function openCard(id){
   const refH=`${lab('📖 매뉴얼')}<div id="man-rec" data-k="${k}" data-nm="${esc(short)}" data-re="${esc(_manRe(short))}"></div><button class="btn ghost sm" onclick="manPick('${k}')">＋ 매뉴얼 연결</button>
     ${items.length?lab('📐 도면')+dwgH:''}${kbL.length?lab('📚 기초 공부')+kbL.slice(0,3).map(kbItem).join('')+(kbL.length>3?`<div style="display:none">${kbL.slice(3).map(kbItem).join('')}</div><button class="btn ghost sm" onclick="this.previousElementSibling.style.display='';this.remove()">기초 공부 ${kbL.length}개 모두</button>`:''):''}
     <button class="btn ghost sm" style="margin-top:8px" onclick="closeModal();openHub('${id}')">🧭 도면·로직 허브</button>`;
+  const specSec=op=>{const b=protH+noteFull+specH+(conH?lab('연결 설비')+conH:'');if(!op)return csec('spec','🛡 사양·연결',kids.length+ties.length,b,false);
+    return b?`<div class="card" style="margin:8px 0;padding:10px 12px"><div style="font-weight:600;margin-bottom:6px">🛡 기본 정보</div>${b}</div>`:'';};
   const more=[['cardTodo',`'${esc(ref)}','${esc(short)}'`,'＋ 할 일'],...(e?[['editFault',`'','${e.id}'`,'＋ 고장'],['editNote',`'','${e.id}'`,'＋ 메모']]:[]),
     ['devAddPhoto',`'${k}','pic'`,'📎 사진'],['devAddDoc',`'${k}','rep'`,'📎 PDF'],['devPickDoc',`'${k}','rep'`,'📎 문서함에서']];
   openModal(`<h3>${esc(title)}</h3>
@@ -5759,12 +5761,12 @@ function openCard(id){
       ${n.type==='load'||n.type==='breaker'?`<button class="btn" onclick="startLoto('${id}')">🔒 LOTO 시작</button>`:''}
       ${cardDocBtns(short,key)}<button class="btn sm" onclick="addMeas('${esc(mk)}')">＋ 측정</button><button class="btn ghost sm" onclick="const r=this.parentNode.nextElementSibling;r.style.display=r.style.display==='none'?'flex':'none'">＋ 기타 ▾</button></div>
     <div class="row" style="display:none;margin-top:6px;flex-wrap:wrap;gap:6px">${more.map(([f,a,l])=>`<button class="btn ghost sm" onclick="${f}(${a})">${l}</button>`).join('')}</div>
-    ${csec('now','📌 걸린 일',nowH.length,nowH.join(''),true)}
+    ${qrO?specSec(true):''}${csec('now','📌 걸린 일',nowH.length,nowH.join(''),true)}
     ${csec('rec','📝 기록'+reH,tl.length+ph.length+lk.length,recH,false)}
     ${csec('iso',fb?'🔒 격리·정전':'⚡ 전원 경로',fb?eqD.length:0,impH+(fb?lab('전원 경로'):'')+pathH+(logicH?lab('동작 로직')+logicH:''),false)}
     ${csec('ref','📚 자료',items.length,refH,false)}
     ${(([h,c])=>csec('same','🔗 같은 설비',c,h,false))(eqSameHtml(id,load,kids))}
-    ${csec('spec','🛡 사양·연결',kids.length+ties.length,protH+noteFull+specH+(conH?lab('연결 설비')+conH:''),false)}
+    ${qrO?'':specSec(false)}
     <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:6px">
       <button class="btn ghost sm" onclick="nodeMenu('${id}')">🔬 분석·편집</button>${e?`<button class="btn ghost sm" onclick="openEquip('${e.id}',1)">설비 대장</button>`:''}
       <div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);
@@ -11081,7 +11083,8 @@ async function qrMark(keys,on){
   const Q=S._qr=S._qr||{},d=todayStr();keys.forEach(k=>{if(on)Q[k]=Q[k]||d;else delete Q[k];});
   await dbPut('meta',{id:'qr',v:Q});
 }
-function qrSeen(k){if(_qrKeyOk(k)&&!(S._qr||{})[k]){qrMark([k],1);toast('🏷 QR 부착 확인');}}
+function qrSeen(k){if(!_qrKeyOk(k))return;window._qrKey=k; // v288: QR로 연 카드는 기본 정보(사양)를 맨 위에 펼쳐 보여 줌(openCard)
+  if(!(S._qr||{})[k]){qrMark([k],1);toast('🏷 QR 부착 확인');}}
 /* 라벨 목록: 설비동의 판넬(판넬 자체 + 아래 회선, SPARE 빼고). 키는 설비 카드 기록 키와 같게 */
 function _qrItems(z){
   const out=[],seen=new Set(),nm=n=>(n.name||'').replace(/\s*\(.*$/,'');
@@ -11104,7 +11107,7 @@ function qrLabels(zid){
     <div class="row" style="gap:6px;margin:8px 0;flex-wrap:wrap"><button class="btn ghost sm" onclick="qrSelAll(1)">모두</button><button class="btn ghost sm" onclick="qrSelAll(2)">미부착만</button><button class="btn ghost sm" onclick="qrSelAll(0)">해제</button></div>
     ${grp}
     <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">인쇄 보정</summary><div class="row" style="gap:6px;align-items:center;margin-top:6px">
-      가로 <input id="qr-dx" type="number" step="0.5" value="${cal[0]}" style="width:70px"> 세로 <input id="qr-dy" type="number" step="0.5" value="${cal[1]}" style="width:70px"> mm · 시작 칸 <input id="qr-st" type="number" min="1" max="21" value="1" style="width:60px"></div></details>
+      가로 <input id="qr-dx" type="number" step="0.5" value="${cal[0]}" style="width:70px"> 세로 <input id="qr-dy" type="number" step="0.5" value="${cal[1]}" style="width:70px"> mm · 시작 칸 <input id="qr-st" type="number" min="1" max="6" value="1" style="width:60px"></div></details>
     <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><button class="btn" onclick="qrPrint()">🖨 인쇄·PDF</button><button class="btn ghost sm" onclick="qrAttach(1)">✓ 부착함</button><button class="btn ghost sm" onclick="qrAttach(0)">부착 취소</button>
       <div class="grow"></div><button class="btn ghost sm" onclick="closeModal()">닫기</button></div>`);
 }
@@ -11112,18 +11115,18 @@ function qrSelK(k,on){const s=window._qrSel;on?s.add(k):s.delete(k);document.get
 function qrSelP(pid,on){window._qrL.filter(x=>x.p===pid).forEach(x=>on?window._qrSel.add(x.k):window._qrSel.delete(x.k));qrLabels(window._qrZ);}
 function qrSelAll(m){const Q=S._qr||{};window._qrSel=new Set(window._qrL.filter(x=>m===1||(m===2&&!Q[x.k])).map(x=>x.k));qrLabels(window._qrZ);}
 async function qrAttach(on){const ks=[...window._qrSel];if(!ks.length){toast('고른 설비가 없습니다');return;}await qrMark(ks,on);toast((on?'부착 표시 ':'부착 취소 ')+ks.length);qrLabels(window._qrZ);}
-/* A4 21칸(3×7, 63.5×38.1mm — 일반 21칸 라벨지 배치). 보정 mm·시작 칸(쓰다 남은 라벨지)은 창에서 */
+/* v288: A4 6칸(2×3, 99.1×93.1mm — 일반 6칸 라벨지 배치, QR 약 62mm: 멀리서도 찾고 찍기 쉽게). v287은 21칸이었음. 보정 mm·시작 칸(쓰다 남은 라벨지)은 창에서 */
 async function qrPrint(){
   const R=window._qrL.filter(x=>window._qrSel.has(x.k));if(!R.length){toast('고른 설비가 없습니다');return;}
   try{await loadQr();}catch(e){toast(e.message);return;}
-  const dx=+document.getElementById('qr-dx').value||0,dy=+document.getElementById('qr-dy').value||0,st=Math.min(21,Math.max(1,+document.getElementById('qr-st').value||1))-1;
+  const dx=+document.getElementById('qr-dx').value||0,dy=+document.getElementById('qr-dy').value||0,st=Math.min(6,Math.max(1,+document.getElementById('qr-st').value||1))-1;
   S._qr=S._qr||{};S._qr._cal=[dx,dy];dbPut('meta',{id:'qr',v:S._qr}).catch(()=>{});
-  const cells=[...Array(st).fill(null),...R],pages=[];for(let i=0;i<cells.length;i+=21)pages.push(cells.slice(i,i+21));
-  const lab=(x,i)=>x?`<div class="ql" style="left:${7.2+(i%3)*66+dx}mm;top:${15.1+Math.floor(i/3)*38.1+dy}mm">${qrSvg(QR_BASE+'?hub='+encodeURIComponent(x.k))}<div><b>${esc(x.nm)}</b><small>${esc(x.sub)}</small></div></div>`:'';
+  const cells=[...Array(st).fill(null),...R],pages=[];for(let i=0;i<cells.length;i+=6)pages.push(cells.slice(i,i+6));
+  const lab=(x,i)=>x?`<div class="ql" style="left:${4.6+(i%2)*101.6+dx}mm;top:${8.8+Math.floor(i/2)*93.1+dy}mm">${qrSvg(QR_BASE+'?hub='+encodeURIComponent(x.k))}<div><b>${esc(x.nm)}</b><small>${esc(x.sub)}</small></div></div>`:'';
   const el=document.createElement('div');el.id='fd-print';
   el.innerHTML=`<style>@page{size:A4;margin:0}#fd-print .qp{position:relative;width:210mm;height:297mm;overflow:hidden;page-break-after:always}
-    #fd-print .ql{position:absolute;width:63.5mm;height:38.1mm;box-sizing:border-box;padding:3mm;display:flex;gap:2.5mm;align-items:center;overflow:hidden;color:#000;font-family:sans-serif}
-    #fd-print .ql svg{width:30mm;height:30mm;flex:none}#fd-print .ql b{display:block;font-size:10pt;line-height:1.25;max-height:5em;overflow:hidden;word-break:break-all}#fd-print .ql small{display:block;font-size:7.5pt;margin-top:1mm}</style>`
+    #fd-print .ql{position:absolute;width:99.1mm;height:93.1mm;box-sizing:border-box;padding:5mm;display:flex;flex-direction:column;align-items:center;gap:3mm;overflow:hidden;color:#000;font-family:sans-serif;text-align:center}
+    #fd-print .ql svg{width:62mm;height:62mm;flex:none}#fd-print .ql b{display:block;font-size:14pt;line-height:1.25;max-height:2.5em;overflow:hidden;word-break:keep-all}#fd-print .ql small{display:block;font-size:10pt;margin-top:1mm}</style>`
     +pages.map(pg=>`<div class="qp">${pg.map(lab).join('')}</div>`).join('');
   document.body.appendChild(el);const t=document.title;document.title='QR라벨_'+todayStr();
   addEventListener('afterprint',()=>{el.remove();document.title=t;},{once:true});
