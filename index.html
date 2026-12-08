@@ -545,7 +545,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v300'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v301'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -1346,7 +1346,7 @@ const GC_GAS=[
 "    return out({ok:true,url:f.getUrl(),folder:nm});",
 "  }",
 "  const cal=CalendarApp.getDefaultCalendar();",
-"  if(q.op==='ping')return out({ok:true,cal:cal.getName(),v:300}); // v300: 제출함 지원 표시",
+"  if(q.op==='ping')return out({ok:true,cal:cal.getName(),v:301,rk:RKEY.length<16?'':RKEY}); // v300 제출함 · v301 직원 열쇠를 주 비밀키 기기에 알려 줌(ping은 주 비밀키만)",
 "  const id=q.id?(q.id.indexOf('@')<0?q.id+'@google.com':q.id):'';",
 "  let ev=id?cal.getEventById(id):null;",
 "  if(q.op==='delete'){if(ev)ev.deleteEvent();return out({ok:true});}",
@@ -1398,6 +1398,7 @@ async function gcCall(q,c){ // c = 직원 폰 공유본 연결(S._shCfg) — 없
   if(!r.ok)throw new Error('HTTP '+r.status);
   let j;try{j=await r.json();}catch(e){throw new Error('Apps Script 응답 오류 — 배포(웹 앱·모든 사용자) 확인');}
   if(!j.ok)throw new Error(j.err==='key'?'비밀키가 스크립트와 다름':j.err||'실패');
+  if(j.rk&&c===S._gcCfg&&c.rkey!==j.rk){c.rkey=j.rk;dbPut('meta',{id:'gcCfg',...c}).catch(()=>{});} // v301: 직원 열쇠는 스크립트(PC clasp 배포) 값을 따름
   return j;
 }
 // store 'todos'|'issues' 레코드를 캘린더에 맞춘다. del=true면 일정 삭제(레코드는 호출한 쪽이 지움)
@@ -11316,6 +11317,7 @@ async function sharePush(auto){
 }
 async function shareQr(){
   try{await loadQr();}catch(e){toast(e.message);return;}
+  if(gcOn())await gcCall({op:'ping'}).catch(()=>{}); // v301: QR에 스크립트의 직원 열쇠를 넣도록 먼저 맞춤
   const u=QR_BASE+'#join='+encodeURIComponent(btoa(JSON.stringify({u:S._gcCfg.url,k:_gcRKey()})));
   openModal(`<h3>👥 직원 연결</h3><div style="max-width:260px;margin:8px auto;background:#fff;padding:12px">${qrSvg(u)}</div>
     <div class="muted" style="text-align:center">직원 폰 카메라로 찍기 → 공유본 받기(읽기만)</div><button class="btn ghost sm full" style="margin-top:8px" onclick="moreDataSheet()">돌아가기</button>`);
