@@ -542,7 +542,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v295'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v296'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -3688,6 +3688,11 @@ const PF_SYM={
   hopper:(x,y,w,h)=>`<path d="M${x},${y} L${x+w},${y} L${x+w*.62},${y+h} L${x+w*.38},${y+h} Z" ${_pM}/>`,
   drum:(x,y,w,h)=>{const r=Math.min(w,h)/2-1;return `<circle cx="${x+w/2}" cy="${y+h/2}" r="${r}" ${_pO()}/><circle cx="${x+w/2}" cy="${y+h/2}" r="${r*.35}" ${_pL(1)}/>${[0,60,120].map(a=>{const t=a*Math.PI/180;return `<line x1="${x+w/2-r*.35*Math.cos(t)}" y1="${y+h/2-r*.35*Math.sin(t)}" x2="${x+w/2-r*Math.cos(t)}" y2="${y+h/2-r*Math.sin(t)}" stroke="${_PK}" stroke-width=".9"/>`;}).join('')}`;},
   bin:(x,y,w,h)=>`<path d="M${x},${y} L${x+w},${y} L${x+w},${y+h*.6} L${x+w*.62},${y+h} L${x+w*.38},${y+h} L${x},${y+h*.6} Z" ${_pM}/>`,
+  /* v296 써지빈 + 안쪽 아래 디스차지 스크류 A·B(DCS 723 — 한 박스 안) */
+  sbin:(x,y,w,h)=>{const hw=w*.5,hx=x+(w-hw)/2,sh=Math.min(14,h*.14),sy=y+h-sh-6;
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="#fff" stroke="${_PK}" stroke-width="1" stroke-dasharray="5 3"/>`
+      +`<path d="M${hx},${y+h*.08} L${hx+hw},${y+h*.08} L${hx+hw},${y+h*.42} L${x+w*.55},${sy-3} L${x+w*.45},${sy-3} L${hx},${y+h*.42} Z" ${_pM}/>`
+      +[x+w*.05,x+w*.55].map(sx=>{const sw=w*.4;return `<rect x="${sx}" y="${sy}" width="${sw}" height="${sh}" rx="2" ${_pO()}/><polyline points="${_pzig(sx+2,sy+2,sw-4,sh-4,5)}" ${_pL(1)}/>`;}).join('');},
   screw:(x,y,w,h)=>{const hh=Math.min(h,18),yy=y+(h-hh)/2;return `<rect x="${x}" y="${yy}" width="${w}" height="${hh}" rx="2" ${_pO()}/><polyline points="${_pzig(x+3,yy+3,w-6,hh-6,Math.max(4,Math.round(w/10)))}" ${_pL(1)}/>`;},
   feeder:(x,y,w,h)=>{const s=Math.min(w,h),cx=x+w/2,cy=y+h/2,r=s/2-2;return `<rect x="${cx-r}" y="${cy-r}" width="${2*r}" height="${2*r}" ${_pO()}/><circle cx="${cx}" cy="${cy}" r="${r*.8}" ${_pL(1)}/><path d="M${cx-r*.56},${cy-r*.56} L${cx+r*.56},${cy+r*.56} M${cx+r*.56},${cy-r*.56} L${cx-r*.56},${cy+r*.56}" ${_pL(1)}/>`;},
   bf:(x,y,w,h)=>{let c='',n=3,cw=w/n,b='';for(let i=0;i<n;i++)c+=`<path d="M${x+i*cw},${y+h*.62} L${x+(i+1)*cw},${y+h*.62} L${x+i*cw+cw*.6},${y+h} L${x+i*cw+cw*.4},${y+h} Z" ${_pM}/>`;
