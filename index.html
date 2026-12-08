@@ -545,7 +545,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v301'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v302'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -614,6 +614,7 @@ async function loadAll(){
   try{const l=await dbGet('meta','lclinks');S._lcLinks=(l&&l.map)||{};}catch(e){S._lcLinks={};}
   try{const row=await dbGet('meta','fbConfig');if(row&&row.json)S._fbCfg=JSON.parse(row.json);}catch(e){S._fbCfg=null;}
   try{S._gcCfg=await dbGet('meta','gcCfg')||null;}catch(e){S._gcCfg=null;}
+  setTimeout(()=>gcMoveCal().catch(()=>{}),8000); // v302 앱 일정 → '전력앱' 캘린더(한 번)
   try{const t=await dbGet('meta','dcsTwin');_dtSet(t?t.items:[]);}catch(e){_dtSet([]);}
   try{S._vp=((await dbGet('meta','vpSpec'))||{}).items||{};}catch(e){S._vp={};}
   try{S._shCfg=await dbGet('meta','shareCfg')||null;S._share=((await dbGet('meta','share'))||{}).v||null;}catch(e){} // v290 직원 폰 공유본
@@ -1069,7 +1070,7 @@ function importAll(){
       ${listHtml}
       ${done.length?`<div class="muted" style="margin-top:10px">완료</div><div class="path-box">${done.map(esc).join('<br>')}</div>`:''}
       ${fail.length?`<div class="muted" style="margin-top:8px;color:var(--danger)">실패</div><div class="path-box">${fail.map(esc).join('<br>')}</div>`:''}
-      ${skipped.some(j=>j.kind==='백업')?`<div class="section-note">전체 백업 파일은 기존 데이터를 통째로 바꾸므로 여기서 처리하지 않습니다. [백업·복원·동기화 > 백업 복원]을 쓰세요.</div>`:''}
+      ${skipped.some(j=>j.kind==='백업')?`<div class="section-note">전체 백업 파일은 기존 데이터를 통째로 바꾸므로 여기서 처리하지 않습니다. [더보기 › 💾 백업 › 백업 복원]을 쓰세요.</div>`:''}
       <div class="row" style="margin-top:10px"><div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);
   };
   inp.click();
@@ -1313,10 +1314,10 @@ async function saveFbConfig(){
   await dbPut('meta',{id:'fbConfig',json:raw});
   S._fbCfg=cfg;render();toast('저장됨 — 이제 Google로 로그인하세요');
 }
-/* ===== 📅 구글 캘린더 자동 연동(v102) — Apps Script 중계: 허남원님 구글 계정의 웹 앱(실행: 나)이 CalendarApp으로 기본 캘린더에 쓴다.
+/* ===== 📅 구글 캘린더 자동 연동(v102) — Apps Script 중계: 허남원님 구글 계정의 웹 앱(실행: 나)이 CalendarApp으로 '전력앱' 캘린더에 쓴다(v302, 그 전은 기본 캘린더).
    로그인 창·토큰 없음. 앱은 웹 앱 주소로 {key,op,id,title,desc,start,end}를 text/plain POST(CORS 사전요청 없음).
    할 일 1건 = 종일 일정 1건(여러 날 할 일은 날마다 따로), 현안은 목표일 있을 때만. 일정 id는 레코드의 gcalId(v101 REST id도 스크립트가 @google.com 붙여 찾음).
-   주소·비밀키는 meta 'gcCfg'(이 기기에만, GitHub 코드에 없음). 스크립트 원문 GC_GAS는 설정의 '코드 복사'로 비밀키를 채워 준다.
+   주소·비밀키는 meta 'gcCfg'(이 기기에만, GitHub 코드에 없음). 스크립트 원문 GC_GAS는 PC가 clasp으로 배포(v302, deploy-github/gas_deploy.py — 앱의 코드 복사 버튼은 없앰).
    ponytail: 실패하면 알림만 — 다시 보내기는 설정의 '캘린더로 보내기'(gcalId 없는 것만). 다른 기기에서 지운 건 그 기기가 연동돼 있어야 지워짐 */
 const gcOn=()=>!!(S._gcCfg&&S._gcCfg.on&&S._gcCfg.url&&S._gcCfg.key);
 const GC_GAS=[
@@ -1345,10 +1346,11 @@ const GC_GAS=[
 "    const f=dir.createFile(Utilities.newBlob(Utilities.base64Decode(q.b64),'application/pdf',q.name));",
 "    return out({ok:true,url:f.getUrl(),folder:nm});",
 "  }",
-"  const cal=CalendarApp.getDefaultCalendar();",
-"  if(q.op==='ping')return out({ok:true,cal:cal.getName(),v:301,rk:RKEY.length<16?'':RKEY}); // v300 제출함 · v301 직원 열쇠를 주 비밀키 기기에 알려 줌(ping은 주 비밀키만)",
+"  const cal=appCal(); // v302: 앱 일정은 '전력앱' 캘린더에만 — 개인 캘린더 일정은 읽지 않는다",
+"  if(q.op==='ping')return out({ok:true,cal:cal.getName(),v:302,rk:RKEY.length<16?'':RKEY}); // v300 제출함 · v301 직원 열쇠를 주 비밀키 기기에 알려 줌(ping은 주 비밀키만)",
 "  const id=q.id?(q.id.indexOf('@')<0?q.id+'@google.com':q.id):'';",
 "  let ev=id?cal.getEventById(id):null;",
+"  if(id&&!ev){const o=CalendarApp.getDefaultCalendar().getEventById(id);if(o)o.deleteEvent();} // v302 옮기기: v301까지 기본 캘린더에 만든 앱 일정(앱이 저장한 id)만 지우고 아래에서 전력앱 캘린더에 새로",
 "  if(q.op==='delete'){if(ev)ev.deleteEvent();return out({ok:true});}",
 "  const d=s=>{const p=s.split('-');return new Date(+p[0],p[1]-1,+p[2]);};",
 "  const dt=s=>{const p=q.start.split('-'),h=q.time.split(':');return new Date(+p[0],p[1]-1,+p[2],+h[0],+h[1]-s);}; // 시간 있으면 그 시간에 끝나는 30분 일정",
@@ -1358,6 +1360,7 @@ const GC_GAS=[
 "  return out({ok:true,id:ev.getId()});",
 "}",
 "function out(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);}",
+"function appCal(){const c=CalendarApp.getOwnedCalendarsByName('전력앱');return c.length?c[0]:CalendarApp.createCalendar('전력앱');}",
 "// ── 범용 파일: 앱이 열 수 있는 최상위 폴더(하위 포함). 필요하면 이 목록만 고쳐 다시 배포 ──",
 "const ALLOW=['계전부','전력앱 보고서','전력앱 데이터','전력앱 정비내역'];",
 "const MAXB=30*1024*1024; // 받기·올리기 한도(Apps Script 응답 크기 제한)",
@@ -1426,6 +1429,17 @@ async function _gcSync(store,obj,del,k){
   }catch(er){toast('구글 캘린더 반영 실패: '+er.message);}
 }
 function gcDel(store,id){const o=S[store].find(x=>x.id===id);if(o)gcSync(store,o,true);} // S에서 빼기 전에 부를 것
+/* v302: v301까지 개인 기본 캘린더에 만든 앱 일정을 '전력앱' 캘린더로 한 번 옮긴다 — 같은 id로 다시 보내면 스크립트가 기본 캘린더 것을 지우고 새로 만듦(새 id).
+   id가 안 바뀐 것(실패)이 있으면 표시를 안 남겨 다음 시작 때 다시(이미 옮긴 것은 그냥 고쳐짐) */
+async function gcMoveCal(){
+  if(!gcOn()||!navigator.onLine||await dbGet('meta','gcCalMoved').catch(()=>null))return;
+  try{if(!((await gcCall({op:'ping'})).v>=302))return;}catch(e){return;}
+  const L=['todos','issues','inspections'].flatMap(s=>(S[s]||[]).filter(x=>x.gcalId).map(x=>[s,x,x.gcalId]));
+  for(const [s,x] of L)await gcSync(s,x);
+  const bad=L.filter(([,x,o])=>x.gcalId===o).length;
+  if(!bad)await dbPut('meta',{id:'gcCalMoved',v:todayStr()});
+  if(L.length)toast(`캘린더 일정 ${L.length-bad}/${L.length}건 '전력앱' 캘린더로 옮김`);
+}
 async function gcPushAll(){ // 오늘 이후·미완료인데 아직 캘린더에 없는 것
   const ts=todayStr();
   const L=[...S.todos.filter(x=>!x.done&&!x.gcalId&&x.date>=ts).map(x=>['todos',x]),
@@ -1437,28 +1451,21 @@ async function gcPushAll(){ // 오늘 이후·미완료인데 아직 캘린더�
 }
 function gcCfgHtml(){
   const c=S._gcCfg||{};
-  return `<hr><div class="muted">📅 구글 캘린더 자동 연동 — 할 일·현안(목표일 있는 것)·법정검사 기한을 저장·수정·완료·삭제하면 구글 캘린더에도 반영</div>
-    <label>비밀키 <span class="muted" style="font-weight:400">(다른 기기에도 같은 값을 넣으세요)</span></label><input id="gc-key" value="${esc(c.key||(S._gcKey=S._gcKey||[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('')))}">
-    <button class="btn ghost full" onclick="gcCopyScript()">📋 ① Apps Script 코드 복사 (비밀키 포함)</button>
-    <label>② 웹 앱 주소</label><input id="gc-url" value="${esc(c.url||'')}" placeholder="https://script.google.com/macros/s/…/exec">
-    <label style="display:flex;align-items:center;gap:6px;font-weight:400"><input id="gc-on" type="checkbox" style="width:auto" ${c.on?'checked':''}> 자동 연동 켜기</label>
-    <button class="btn full" onclick="saveGcCfg()">저장 · 연결 시험</button>
-    ${gcOn()?`<button class="btn ghost full" onclick="gcPushAll()">📤 할 일·현안·법정검사 캘린더로 보내기 (아직 안 간 것만)</button>`:''}
-    ${shareCfgHtml()}<div class="section-note">처음 한 번: script.google.com → 새 프로젝트 → 코드 전부 지우고 붙여넣기 → 배포 › 새 배포 › 웹 앱(실행: 나, 액세스: 모든 사용자) → 권한 허용 → 나온 주소를 ②에. 로그인 창은 다시 안 뜹니다. 주소·비밀키는 이 기기에만 저장(GitHub 코드에 없음).</div>`;
+  return `<label>비밀키</label><input id="gc-key" value="${esc(c.key||(S._gcKey=S._gcKey||[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('')))}">
+    <label>웹 앱 주소</label><input id="gc-url" value="${esc(c.url||'')}" placeholder="https://script.google.com/macros/s/…/exec">
+    <label style="display:flex;align-items:center;gap:6px;font-weight:400"><input id="gc-on" type="checkbox" style="width:auto" ${c.on?'checked':''}> 켜기</label>
+    <button class="btn full" onclick="saveGcCfg()">저장</button>`;
 }
-async function gcCopyScript(){
-  const code=GC_GAS.replace('@KEY@',$('#gc-key').value.trim()).replace('@RKEY@',_gcRKey());
-  try{await navigator.clipboard.writeText(code);toast('코드 복사됨 — script.google.com에 붙여넣으세요');}
-  catch(e){openModal(`<h3>Apps Script 코드</h3><textarea rows="14" readonly onclick="this.select()">${esc(code)}</textarea><button class="btn full" onclick="moreDataSheet()">돌아가기</button>`);}
+async function gcTest(){
+  try{const r=await gcCall({op:'ping'});toast(`연결됨 · 캘린더 '${r.cal}' · 스크립트 v${r.v||'옛'}`);}catch(e){toast('연결 실패: '+e.message);}
 }
 async function saveGcCfg(){
   const url=$('#gc-url').value.trim(),key=$('#gc-key').value.trim(),on=$('#gc-on').checked;
   if(on&&!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){toast('웹 앱 주소 형식이 아닙니다(https://script.google.com/…/exec)');return;}
   if(on&&key.length<16){toast('비밀키가 너무 짧습니다(16자 이상)');return;}
   S._gcCfg={url,key,on,rkey:_gcRKey()};await dbPut('meta',{id:'gcCfg',...S._gcCfg});
-  if(on)try{const r=await gcCall({op:'ping'});toast('구글 캘린더 연결됨: '+r.cal);}catch(e){toast('연결 실패: '+e.message);}
-  else toast('캘린더 연동 끔');
-  moreDataSheet();
+  if(on)await gcTest();else toast('구글 연동 끔');
+  moreGcSheet();
 }
 /* ================= PART 4 : 모달 ================= */
 function openModal(html){
@@ -2240,7 +2247,7 @@ async function exportMaintXlsx(){
 async function guideItems(gid,grade,eqId){
   const m=S._guide||(S._guide=await dbGet('meta','guide'));
   const back=eqId?`<button class="btn ghost sm" onclick="openEquip('${eqId}')">← 설비로</button>`:'';
-  if(!m||!m.rules){openModal(`<h3>정비 지침</h3><div class="empty">정비 지침 데이터가 없습니다.<br>더보기 › 자가진단·초기데이터 › ☁️ 드라이브에서 전체 데이터 가져오기</div>${back}`);return;}
+  if(!m||!m.rules){openModal(`<h3>정비 지침</h3><div class="empty">정비 지침 데이터가 없습니다.<br>더보기 › ☁️ 데이터 받기</div>${back}`);return;}
   const r=m.rules.find(x=>x.id===gid);if(!r){toast('지침 항목 없음');return;}
   const src=!(r.items||[]).length&&r.ref?m.rules.find(x=>x.id===r.ref):r,items=(src&&src.items)||[];
   const has=L=>items.some(i=>(i.grades||'').includes(L)),gs=['A','B','C'].filter(has);
@@ -6160,7 +6167,7 @@ const _gradeCls=g=>{g=String(g||'');return /경상/.test(g)?'g-k':/^A|신품|재
 const _cabCls=r=>r==='양호'?'g-ok':r==='요주의'?'g-b':r?'g-bad':'';
 function vInspCable(){
   const L=S.inspections.filter(i=>i.kind==='cable').map(i=>({...i,dd:dday(i.nextDue)})).sort((a,b)=>(a.dd??9e9)-(b.dd??9e9));
-  if(!L.length)return `<div class="card"><div class="empty">케이블 진단 데이터가 없습니다.<br>더보기 › 자가진단·초기데이터 › ☁️ 드라이브에서 전체 데이터 가져오기</div></div>`;
+  if(!L.length)return `<div class="card"><div class="empty">케이블 진단 데이터가 없습니다.<br>더보기 › ☁️ 데이터 받기</div></div>`;
   const ys=[...new Set(L.flatMap(i=>(i.history||[]).map(h=>(h.date||'').slice(0,4))))].filter(Boolean).sort();
   const sh=s=>esc(String(s||'').replace(/\(.*?\)/g,'').trim());
   const rows=L.map(i=>{const by={};(i.history||[]).forEach(h=>{by[(h.date||'').slice(0,4)]=h;});
@@ -6176,7 +6183,7 @@ function vInspCable(){
 }
 function vInspPlan(){
   const E=S.equipment.filter(e=>e.grades&&Object.keys(e.grades).length);
-  if(!E.length)return `<div class="card"><div class="empty">정비 이력 데이터가 없습니다.<br>더보기 › 자가진단·초기데이터 › ☁️ 드라이브에서 전체 데이터 가져오기</div></div>`;
+  if(!E.length)return `<div class="card"><div class="empty">정비 이력 데이터가 없습니다.<br>더보기 › ☁️ 데이터 받기</div></div>`;
   /* v119: 첫 화면 = 한 화면 요약표 — PB·DH·태양광 버튼, 분류(엑셀 시트)×최근 5년+계획 칸에 A급 대수(진할수록 비율 높음).
      칸을 누르면 그 분류·그 해 A급 설비만, 분류 이름을 누르면 그 분류 전체 표(아래 상세). S._planPlant·S._planCat·S._planY·S._planF */
   const isA=g=>/^A|신품|재권선/.test(String(g||'')),py=Object.keys(E.find(e=>e.plan)?.plan||{})[0]||'';
@@ -6561,8 +6568,8 @@ function vMore(){
       ["S._treeSubTab='path';go('tree')",'🔌','계통 트리','계통 트리 · 전원 경로 · 설비동',cnt('tree')],["S._treeSubTab='diagram';S._treeAdv=true;_tdNeedFit=true;go('tree')",'▤','KEY 단선도','KEY 단선도',''],
       ["go('equip')",'🏭','설비 목록','설비 마스터 목록 · 계통도',cnt('equipment')],["go('docfind')",'📐','도면 찾기','도면 찾기 · 둘러보기',cnt('docs')],
       ["moreLogicSheet()",'⚡','로직 카드','로직 카드 목록 (투입조건·트립·회선)',cnt('logic')]]],
-    ['데이터·설정',[["driveSeed()",'☁️','데이터 받기','드라이브 전체 데이터 받기',''],["moreDataSheet()",'💾','백업·동기화','백업·복원·동기화',''],["go('vault')",'🔐','보안 금고','보안 금고',vb],
-      ["moreSetupSheet()",'🩺','자가진단','자가진단·초기데이터',''],["moreSetHub()",'⚙','설정','설정','']]]];
+    ['데이터·설정',[["driveSeed()",'☁️','데이터 받기','드라이브 전체 데이터 받기',''],["moreDataSheet()",'💾','백업','백업·복원·동기화',''],["moreGcSheet()",'🔗','구글 연동','구글 연동',gcOn()?'':'꺼짐'],
+      ["go('vault')",'🔐','보안 금고','보안 금고',vb],["moreSetHub()",'⚙','설정','설정','']]]]; // v302: 자가진단은 설정 안으로, 구글 연동은 백업에서 꺼냄
   const ETC=[["go('spare')",'🧰','예비품','예비품 재고',cnt('spares')],["go('notes')",'🗒️','업무 메모','업무 메모',cnt('notes')],["moreHub('🗂️ 문서',MORE_DOC)",'🗂️','문서','문서',cnt('docs')],
     ["go('eqlink')",'🔗','설비 연결','설비 연결',''],["S._quiz=null;S._qi=0;S._qok=0;S._qrv=0;go('study')",'🎴','계통 학습','계통 학습',''],["go('trip')",'🧾','출장비','출장비 산출내역서',''],
     ["go('budget')",'💰','예산','예산 집계',cnt('budget')],["go('stats')",'📈','실적 요약','실적 요약',''],["moreReportSheet()",'📝','보고서','보고서 생성',''],["go('law')",'📖','법령','법령 내비게이터',cnt('laws')]];
@@ -6574,7 +6581,7 @@ function vMore(){
   const etc=ETC.filter(x=>!fav.includes(x)&&!top.has(x[3]));
   return `
   <div class="muted" style="margin:2px 2px 10px">앱 ${APP_VER}
-    ${cnt('logic')?'':'<br><b style="color:var(--warn,#e0a800)">로직 카드 0장 — 아래 [🩺 자가진단·초기데이터]에서 로직 카드 JSON(logic_cards_v4~v10)을 넣어야 설비 카드의 로직 칸과 로직↔스키매틱 그림이 나옵니다.</b>'}</div>`
+    ${cnt('logic')?'':'<br><b style="color:var(--warn,#e0a800)">로직 카드 0장 — 아래 ☁️ 데이터 받기</b>'}</div>`
   +(fav.length?sec('⭐ 자주 쓰는',fav):'')+M.map(([h,L])=>sec(h,L)).join('')
   +(etc.length?`<details class="card mt-card"${S._moreEtc?' open':''} ontoggle="S._moreEtc=this.open"><summary style="cursor:pointer;font-weight:700">그 밖 <span class="cnt">${etc.length}</span></summary><div class="mt-grid" style="margin-top:10px">${etc.map(tile).join('')}</div></details>`:'')+`<div class="botpad"></div>`;
 }
@@ -6582,10 +6589,10 @@ function vMore(){
    PDF → 앱 PDF 뷰어, 사진 → 창, 그 밖(hwpx·xlsx·pptx…) → 폰에 받기(한컴·엑셀·PPT 앱으로). 폴더·파일은 번호로 넘겨 이름 따옴표 문제 없음 */
 const _fsz=n=>n>1048576?(n/1048576).toFixed(1)+'MB':Math.max(1,Math.round(n/1024))+'KB';
 async function driveFiles(path){
-  if(!gcOn()){toast('먼저 더보기 › 💾 백업·동기화 › 📅 구글 캘린더 자동 연동을 설정하세요');return;}
+  if(!gcOn()){toast('먼저 더보기 › 🔗 구글 연동을 켜세요');return;}
   openModal(`<h3>☁️ ${esc(path||'드라이브 파일')}</h3><div class="muted">불러오는 중…</div>`);
   let r;try{r=await gcCall({op:'list',folder:path||''});}
-  catch(e){openModal(`<h3>☁️ 드라이브 파일</h3><div class="empty">${esc(e.message)}<br><br>스크립트를 v122 코드로 다시 붙여넣고 <b>새 버전</b>으로 배포했는지 확인하세요(더보기 › 💾 백업·동기화 › 📋 코드 복사).</div><button class="btn ghost full" onclick="closeModal()">닫기</button>`);return;}
+  catch(e){openModal(`<h3>☁️ 드라이브 파일</h3><div class="empty">${esc(e.message)}<br><br>더보기 › 🔗 구글 연동 › 연결 시험</div><button class="btn ghost full" onclick="closeModal()">닫기</button>`);return;}
   S._df={path:path||'',dirs:r.folders||[],files:r.files||[]};
   const ic=n=>{const x=String(n).split('.').pop().toLowerCase();return x==='pdf'?'📕':/^(jpe?g|png|gif|webp)$/.test(x)?'🖼️':/^hwpx?$/.test(x)?'📘':/^(xlsx?|csv)$/.test(x)?'📗':/^pptx?$/.test(x)?'📙':'📄';};
   const P=S._df.path.split('/').filter(Boolean);
@@ -6616,12 +6623,19 @@ async function driveOpen(i,page){
 }
 /* v276: 더보기 묶음 타일 → 안에서 고르는 시트. 사용 기록 키는 옛 타일 이름 그대로(기록 이어짐) */
 const MORE_DOC=[["moreDocsSheet()",'🗂️','도면·문서 관리','도면·문서 관리'],["driveFiles('')",'☁️','드라이브 파일','드라이브 파일'],["go('man')",'📘','매뉴얼','매뉴얼'],["go('proc')",'🕘','매뉴얼 진행','매뉴얼 진행 추적']];
-const MORE_SET=[["setDept()",'🏭','소속 과','소속 과 선택'],["useSheet()",'📊','메뉴 사용 기록','메뉴 사용 기록'],["moreInfoSheet()",'🗺️','로드맵·초기화','로드맵·데이터 초기화']];
-function moreHub(h,L,top){
-  openModal(`<h3>${h}</h3>${top||''}${L.map(([oc,ic,t,k])=>`<button class="btn full" onclick="closeModal();useHit('메뉴:${k}');${oc}">${ic} ${t}</button>`).join('')}
+const MORE_SET=[["selfTest()",'🩺','자가진단','자가진단·초기데이터'],["setDept()",'🏭','소속 과','소속 과 선택'],["useSheet()",'📊','메뉴 사용 기록','메뉴 사용 기록']];
+function moreHub(h,L,top,bot){
+  openModal(`<h3>${h}</h3>${top||''}${L.map(([oc,ic,t,k])=>`<button class="btn full" onclick="closeModal();useHit('메뉴:${k}');${oc}">${ic} ${t}</button>`).join('')}${bot||''}
     <button class="btn ghost sm full" style="margin-top:8px" onclick="closeModal()">닫기</button>`);
 }
-function moreSetHub(){const c=k=>S[k]?.length||0;moreHub('⚙️ 설정',MORE_SET,`<div class="muted" style="margin-bottom:6px">앱 ${APP_VER} · 계통 ${c('tree')}노드 · 설비 ${c('equipment')} · 로직 카드 ${c('logic')}장 · 도면 ${c('docs')} · ${esc(S._dept||'전력계통과')}</div>`);}
+/* v302 더보기 창 정리: 자주 쓰는 버튼만 보이고 나머지는 접힘(<details>). 옛 자가진단·로드맵 창은 설정 하나로 */
+const _fold=(t,h)=>`<details style="margin-top:10px"><summary class="muted" style="cursor:pointer;padding:6px 0">${t}</summary>${h}</details>`;
+function moreSetHub(){const c=k=>S[k]?.length||0;
+  moreHub('⚙️ 설정',MORE_SET,`<div class="muted" style="margin-bottom:6px">앱 ${APP_VER} · 계통 ${c('tree')}노드 · 설비 ${c('equipment')} · 로직 카드 ${c('logic')}장 · 도면 ${c('docs')} · ${esc(S._dept||'전력계통과')}</div>`,
+    _fold('JSON 파일로 넣기',`<button class="btn ghost full" onclick="closeModal();importAll()">📥 여러 JSON 한 번에</button>
+      <button class="btn ghost sm full" onclick="closeModal();importSeed()">초기 데이터만</button><button class="btn ghost sm full" onclick="closeModal();importLogicCards()">로직 카드만</button>`)
+    +_fold('초기화',`<button class="btn danger full" onclick="closeModal();wipeAll()">모든 데이터 삭제</button>`));
+}
 function moreDocsSheet(){
   const reidx=S.docs.filter(d=>d.ext==='pdf'&&!(d.pages&&d.pages.length)).length;
   openModal(`<h3>🗂️ 도면·문서 관리 <span class="cnt">${S.docs.length}건</span></h3>
@@ -6662,50 +6676,23 @@ function moreFaultSheet(){
     <button class="btn ghost sm full" style="margin-top:8px" onclick="closeModal()">닫기</button>`);
 }
 function moreDataSheet(){
-  openModal(`<h3>💾 백업·복원·동기화</h3>
-    <button class="btn full" onclick="closeModal();exportJSON()">📤 전체 백업 내보내기 (JSON)</button>
-    <button class="btn ghost full" onclick="closeModal();importBackup()">📂 백업 복원 (JSON)</button>
-    <button class="btn ghost full" onclick="closeModal();exportExchange()">🔁 교환 파일 내보내기 (PC↔폰, 도면·사진 제외)</button>
-    <button class="btn ghost full" onclick="closeModal();importExchange()">📥 교환 파일 가져오기 (병합)</button>
-    <button class="btn ghost full" onclick="closeModal();arcRestore()">☁️ 드라이브에서 사진·현장 문서 되받기</button>
-    <hr>
-    <button class="btn full" onclick="closeModal();exportEncrypted()">🔐 암호화 백업 내보내기</button>
-    <button class="btn ghost full" onclick="closeModal();importEncrypted()">🔓 암호화 백업 복원</button>
-    <div class="section-note">3중 백업: 기기 + 수동 JSON + 암호화 백업. 평문 JSON은 외부 업로드 금지. 보안 금고는 별도 .vault 백업.</div>
-    <hr>
-    <div class="muted">☁️ 실시간 동기화(Firebase) — 할일·현안·검사·체크만 PC↔모바일. 설비·계통·도면·금고는 이 기기에만.</div>
-    ${fbConfigHtml()}
-    ${gcCfgHtml()}
+  openModal(`<h3>💾 백업</h3>
+    <button class="btn full" onclick="closeModal();exportJSON()">📤 백업 내보내기</button>
+    <button class="btn ghost full" onclick="closeModal();importBackup()">📂 백업 복원</button>
+    <button class="btn ghost full" onclick="closeModal();arcRestore()">☁️ 사진·현장 문서 되받기</button>
+    ${_fold('그 밖',`<button class="btn ghost full" onclick="closeModal();exportEncrypted()">🔐 암호화 백업 내보내기</button>
+      <button class="btn ghost full" onclick="closeModal();importEncrypted()">🔓 암호화 백업 복원</button>
+      <button class="btn ghost full" onclick="closeModal();exportExchange()">🔁 교환 파일 내보내기</button>
+      <button class="btn ghost full" onclick="closeModal();importExchange()">📥 교환 파일 가져오기</button>`)}
     <button class="btn ghost sm full" style="margin-top:8px" onclick="closeModal()">닫기</button>`);
 }
-function moreSetupSheet(){
-  const cnt=s=>S[s]?S[s].length:0;
-  openModal(`<h3>🩺 자가진단·초기데이터</h3>
-    <div class="muted">설비 ${cnt('equipment')} · 검사 ${cnt('inspections')} · 체크 ${cnt('checklists')} · 고장 ${cnt('faults')}</div>
-    <button class="btn full" onclick="useSheet()">📊 메뉴 사용 기록 (안 쓰는 메뉴 찾기)</button>
-    <button class="btn full" onclick="closeModal();selfTest()">🩺 자가진단 (기능·저장 점검)</button>
-    <button class="btn full" onclick="driveSeed()">☁️ 드라이브에서 전체 데이터 가져오기</button>
-    <div class="section-note">PC에서 올린 '전력앱 데이터' 묶음(설비·계통·로직 카드·도면 색인 등)을 한 번에 받습니다. 구글 연동(더보기 › 💾 백업·복원·동기화 › 📅 구글 캘린더 자동 연동 › Apps Script) 설정이 있어야 합니다.</div>
-    <button class="btn full" onclick="closeModal();importAll()">📥 한 번에 가져오기 (여러 JSON 선택)</button>
-    <div class="section-note">seed · 계통트리 보정 · 로직 카드 · 해석 노트를 <b>한꺼번에 선택</b>하면 내용을 보고 알아서 분류해 넣습니다.
-      파일명이 달라도 되고, 넣는 순서도 알아서 맞춥니다(seed → 계통트리 → 로직카드 → 해석노트).</div>
-    <div class="muted" style="margin-top:10px">개별로 넣기</div>
-    <button class="btn ghost sm full" onclick="closeModal();importSeed()">📥 초기 데이터만 (seed_data_v2.json)</button>
-    <button class="btn ghost sm full" onclick="closeModal();importLogicCards()">⚡ 로직 카드만 (logic_cards_*.json)</button>
-    <button class="btn ghost sm full" style="margin-top:8px" onclick="closeModal()">닫기</button>`);
-}
-function moreInfoSheet(){
-  openModal(`<h3>🗺️ 로드맵 현황</h3>
-    <div class="kv">
-      <span class="k">Phase 1</span><span>✅ 설비·검사·체크·대시보드</span>
-      <span class="k">Phase 2</span><span>✅ 계통 트리·차단범위·LOTO·도면·암호화 백업</span>
-      <span class="k">Phase 3</span><span>✅ 법령·안전서류함·보고서</span>
-      <span class="k">Phase 4</span><span>✅ 고장모드·진단 보조·신호 흐름</span>
-      <span class="k">Phase 5</span><span>▶ 도면문서함·PDF검색·예비품·예산·측정·작업허가·학습·보안금고</span>
-    </div>
-    <hr>
-    <div class="section-note">⚠️ 아래는 되돌릴 수 없습니다.</div>
-    <button class="btn danger full" onclick="closeModal();wipeAll()">모든 데이터 삭제</button>
+function moreGcSheet(){ // v302: 백업 창에서 꺼냄. 스크립트는 PC가 clasp으로 배포 → 코드 복사 버튼 없앰
+  openModal(`<h3>🔗 구글 연동 <span class="cnt">${gcOn()?'켜짐':'꺼짐'}</span></h3>
+    ${gcOn()?`<button class="btn full" onclick="gcTest()">연결 시험</button>
+      <button class="btn ghost full" onclick="gcPushAll()">📤 캘린더로 보내기 (안 간 것만)</button>`:''}
+    ${_fold('연결 설정',gcCfgHtml())}
+    ${gcOn()||S._shCfg?_fold('직원 공유',shareCfgHtml()):''}
+    ${_fold('실시간 동기화 (Firebase)'+(fbUser?' ✅':''),fbConfigHtml())}
     <button class="btn ghost sm full" style="margin-top:8px" onclick="closeModal()">닫기</button>`);
 }
 /* ===== 법령 내비게이터 화면 (검색·분류) ===== */
@@ -7667,7 +7654,7 @@ function moreLogicSheet(){
       <div class="t"><div class="n">${esc(c.tag)} — ${esc(c.name||'')}</div>
         <div class="d">${esc(c.logicDwg||'')} · 트립 ${(c.trip||[]).length} / 회선 ${(c.circuits||[]).length}</div></div>
       <span class="badge ${c.conf==='high'?'b-green':'b-gray'}">${esc(c.conf||'')}</span></div>`).join('')
-      ||'<div class="empty">로직 카드 없음 — 자가진단·초기데이터 &gt; 로직 카드 가져오기</div>'}
+      ||'<div class="empty">로직 카드 없음 — 더보기 › ☁️ 데이터 받기</div>'}
     <div class="section-note">실 판넬번호·계통 구성이 들어 있습니다. 이 기기(IndexedDB)에만 저장되며 GitHub·평문 JSON 외부 업로드 금지.</div>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost sm" onclick="closeModal();importLogicCards()">📥 가져오기</button>
@@ -8213,7 +8200,7 @@ async function arcIdxSave(){
   ARC.idx=I;ARC.dirty=0;A.idxAt=Date.now();await dbPut('meta',A);
 }
 async function arcRestore(){
-  if(!gcOn()){toast('먼저 더보기 › 백업·동기화에서 구글 연동(Apps Script)을 켜세요');return;}
+  if(!gcOn()){toast('먼저 더보기 › 🔗 구글 연동을 켜세요');return;}
   toast('드라이브 대응표 확인 중…');let R;
   try{R=await arcIdxGet();}catch(e){toast('드라이브 확인 실패: '+e.message);return;}
   const I=R.I;if(!I){openModal(`<h3>☁️ 드라이브에서 되받기</h3><div class="empty">드라이브에 대응표가 아직 없습니다.<br>사진을 찍은 폰에서 v224 이상으로 자동 보관이 한 번 돌아야 생깁니다.</div><button class="btn ghost sm full" onclick="closeModal()">닫기</button>`);return;}
@@ -8407,7 +8394,7 @@ function fdAuto(){
 function fdAutoNow(){clearTimeout(S._fdT);S._fdT=null;if(!document.querySelector('#modal-root .fdf'))return;
   fdSave(true).then(()=>{const st=document.getElementById('fd-st');if(st)st.textContent='✓ 자동 저장됨';});}
 async function fdDrive(){ // v114: PDF를 Apps Script로 보내 드라이브 '전력앱 보고서' 폴더에 저장(캘린더 연동 설정 그대로 씀)
-  if(!gcOn()){toast('먼저 더보기 › 백업·복원·동기화에서 구글 캘린더(Apps Script) 연동을 켜세요');return;}
+  if(!gcOn()){toast('먼저 더보기 › 🔗 구글 연동을 켜세요');return;}
   const d=await fdSave(true);toast('PDF 만들어 드라이브로 보내는 중…');
   let blob=null;try{blob=await fdPdf(d);}catch(e){console.warn('fdPdf',e);}
   if(!blob){toast('PDF를 만들지 못했습니다');return;}
@@ -8415,7 +8402,7 @@ async function fdDrive(){ // v114: PDF를 Apps Script로 보내 드라이브 '�
   try{const r=await gcCall({op:'pdf',name:fdName(d)+'.pdf',b64,folder:'전력앱 보고서'});
     if(!r.url)throw new Error('스크립트가 옛 버전 — 새 코드로 다시 배포하세요');
     d.drive=todayStr();d.driveAt=Date.now();await dbPut('notes',d);toast('☁️ 드라이브 › '+(r.folder||'전력앱 보고서')+'에 저장됨');}
-  catch(e){toast(/옛 버전/.test(e.message)?'드라이브 저장 실패: '+e.message:'드라이브 저장 실패 — 설정에서 코드 복사 → Apps Script에 다시 붙여넣고 [배포 관리 › 새 버전]으로 배포했는지 확인 ('+e.message+')');}
+  catch(e){toast(/옛 버전/.test(e.message)?'드라이브 저장 실패: '+e.message:'드라이브 저장 실패 ('+e.message+') — 더보기 › 🔗 구글 연동 › 연결 시험');}
 }
 async function fdSavePdf(){ // v113: 인쇄 창 없이 바로 PDF 파일로 — 폰은 '다운로드' 폴더에 저장됨
   const d=await fdSave(true);toast('PDF 만드는 중…');
@@ -10629,7 +10616,7 @@ function vEcms(){
   const tbl=hubs.length?groups.map(g=>`<h3 style="margin:10px 0 4px">${esc(g||'허브')}</h3>`+hubs.filter(h=>(h.area||'')===g).map(h=>`
     <div class="item"><div class="t"><div class="n">${esc(h.name)}</div><div class="d">${esc(h.ip||'')}${h.note?' · '+esc(h.note):''}</div></div>
       <button class="btn ghost sm" onclick="navigator.clipboard.writeText('${esc(h.ip||'')}').then(()=>toast('주소 복사됨'),()=>toast('복사 실패'))">복사</button></div>`).join('')).join('')
-    :'<div class="muted">허브 표가 없습니다. 더보기 › 🩺 자가진단·초기데이터에서 <b>ecms_허브_v1.json</b>을 가져오세요.</div>';
+    :'<div class="muted">허브 표가 없습니다. 더보기 › ☁️ 데이터 받기</div>';
   const cases=(E.cases||[]).map(c=>`<div class="item"><div class="t"><div class="n">${esc(c.date||'')} · ${esc(c.title||'')}</div><div class="d" style="white-space:normal;overflow:visible;text-overflow:clip">${esc(c.body||'')}</div></div></div>`).join('');
   return `
   <div class="card"><h2>🛠️ 이럴 때 쓰세요</h2>
@@ -11320,7 +11307,7 @@ async function shareQr(){
   if(gcOn())await gcCall({op:'ping'}).catch(()=>{}); // v301: QR에 스크립트의 직원 열쇠를 넣도록 먼저 맞춤
   const u=QR_BASE+'#join='+encodeURIComponent(btoa(JSON.stringify({u:S._gcCfg.url,k:_gcRKey()})));
   openModal(`<h3>👥 직원 연결</h3><div style="max-width:260px;margin:8px auto;background:#fff;padding:12px">${qrSvg(u)}</div>
-    <div class="muted" style="text-align:center">직원 폰 카메라로 찍기 → 공유본 받기(읽기만)</div><button class="btn ghost sm full" style="margin-top:8px" onclick="moreDataSheet()">돌아가기</button>`);
+    <div class="muted" style="text-align:center">직원 폰 카메라로 찍기 → 공유본 받기(읽기만)</div><button class="btn ghost sm full" style="margin-top:8px" onclick="moreGcSheet()">돌아가기</button>`);
 }
 async function shareJoin(b){ // 직원 연결 QR → 이 기기에 주소·직원 열쇠 저장 후 바로 받기
   if(gcOn()){toast('이 기기는 구글 연동(원본) 기기입니다');return;}
@@ -11335,7 +11322,7 @@ async function sharePull(quiet){
   catch(e){if(!quiet)toast('공유본 받기 실패: '+e.message);}
 }
 async function shareLeave(){if(!confirm('공유본 연결을 끊고 받은 공유본을 지울까요?'))return;
-  S._shCfg=S._share=null;await dbDel('meta','shareCfg');await dbDel('meta','share');moreDataSheet();}
+  S._shCfg=S._share=null;await dbDel('meta','shareCfg');await dbDel('meta','share');moreGcSheet();}
 function shareCfgHtml(){
   if(gcOn())return `<button class="btn ghost full" onclick="sharePush()">👥 공유본 올리기</button><button class="btn ghost full" onclick="shareQr()">👥 직원 연결 QR</button><button class="btn ghost full" onclick="subInbox()">📥 직원 제출함</button>`;
   if(!S._shCfg)return '';const d=S._share;
@@ -11561,7 +11548,7 @@ async function localAutoSeed(){
    Apps Script op 'dataPut'으로 내 드라이브 '전력앱 데이터/전력앱_데이터.json'에 올리고, 폰은 op 'data'로 받아 localAutoSeed와 같은 순서로 넣는다.
    설비·검사는 병합(_applyJson 'seed'), 체크리스트·현안·할 일은 없는 것만, 로직 카드는 파생 데이터라 비우고 다시. 데이터는 GitHub에 안 감. */
 async function driveSeed(){
-  if(!gcOn()){toast('먼저 더보기 › 💾 백업·복원·동기화 › 📅 구글 캘린더 자동 연동을 설정하세요');return;}
+  if(!gcOn()){toast('먼저 더보기 › 🔗 구글 연동을 켜세요');return;}
   toast('드라이브에서 받는 중…');
   let r,B;
   try{r=await gcCall({op:'data'});B=JSON.parse(r.text);}catch(e){toast('드라이브 가져오기 실패: '+e.message);return;}
