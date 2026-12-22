@@ -554,7 +554,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v318'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v319'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -2791,10 +2791,14 @@ function autoCloseFrom(node){
   const c=logicByTag(node);if(!c)return [];
   const out=[];
   for(const t of (c.trip||[]))for(const s of (t.sendTo||[])){
-    if(!/CLOSE|투입/i.test(s))continue;
+    if(!/CLOSE|투입|절체 트리거/i.test(s)||/차단|금지/.test(s))continue; // v319: '투입 허가 차단'은 자동투입이 아님
     const m=String(s).match(/([A-Z]{2,4}-\d+)/);
-    if(m)out.push({tag:m[1],why:(t.label||'보호동작')+' 시 자동투입 — 반드시 잠금'});
+    if(m)out.push({tag:m[1],xf:/XFER|절체/.test(s),why:(t.label||'보호동작')+' 시 자동투입 — 반드시 잠금'});
   }
+  /* v319 xf = 절체 선택이 AUTO일 때만 들어오는 것(정전 계산은 안 들어온 경우로 본다) · lock = 자동투입은 아니지만 카드가 함께 잠그라고 한 것 */
+  const me=_normTag(c.tag),hasOpen=x=>x&&(x.terms?x.terms.some(hasOpen):_normTag(x.label)===me+'OPEN');
+  S.logic.forEach(x=>{if(x!==c&&hasOpen(x.transferClose))out.push({tag:x.tag,xf:true,why:'절체 선택이 AUTO면 자동투입 — 반드시 잠금'});});
+  (c.field||[]).filter(f=>/함께 잠금/.test(f)).forEach(f=>(f.match(/[A-Z]{2,4}-\d+/g)||[]).forEach(g=>{if(_normTag(g)!==me)out.push({tag:g,lock:true,why:'함께 잠금 (로직 카드)'});}));
   const seen=new Set();
   return out.filter(x=>seen.has(x.tag)?false:(seen.add(x.tag),true));
 }
@@ -2895,7 +2899,7 @@ function outageOf(nodeId){
   const open=new Set([nodeId]);
   casc.forEach(c=>{const t=nodeByTag(c.tag);if(t)open.add(t.id)});
   const forced=[];
-  auto.forEach(a=>{const t=nodeByTag(a.tag);if(t){open.delete(t.id);forced.push(t.id)}});
+  auto.filter(a=>!a.xf&&!a.lock).forEach(a=>{const t=nodeByTag(a.tag);if(t){open.delete(t.id);forced.push(t.id)}});
   /* v60: 평상시 운전상태(normal:true)를 기준으로 보고, 자동투입 대상만 강제로 닫는다.
      v59는 자동투입이 있으면 tiesOpen=false로 넘겨 계통 전체를 닫힘으로 봐서 정전범위를
      과소평가했다(자동투입과 무관한 타이까지 닫힌 것으로 계산). */
@@ -5838,16 +5842,18 @@ function openCard(id){
   // 정전 영향: 이 회선(또는 부하면 그 급전 차단기)을 열면
   const fb=n.type==='breaker'?n:pathUp(id).find(x=>x.type==='breaker'),o=fb?outageOf(fb.id):null;
   /* v257 격리: 타사 LOTO 앱처럼 순번 목록 하나(끌 차단기 → 자동투입·내부 전원 막기 → 검전) + 정전 범위 + 전원 경로 + 로직 */
+  const aut=o?o.auto.filter(x=>!x.lock):[],lck=o?o.auto.filter(x=>x.lock):[];
   const fbNm=fb?esc(_kdShort((fb.name||'').replace(/\s*\(.*$/,''),30)):'',eqD=o?o.dead.filter(d=>d.type!=='breaker'&&d.type!=='source'):[];
   let impH='';
   if(fb){
     const src=o.dead.filter(d=>d.type==='source');
     const st=[`개방·잠금 <b>${fbNm}</b> <span class="muted">${fb.normalState==='NO'?'N.O':'N.C'}${fb.id===id?'':' · 급전 차단기'}</span>`,
-      ...(o.auto.length?[`<span style="color:var(--danger)">⚠️ 자동투입 막기</span> ${o.auto.map(x=>esc(x.tag)).join(', ')}`]:[]),
+      ...(aut.length?[`<span style="color:var(--danger)">⚠️ 자동투입 막기</span> ${aut.map(x=>esc(x.tag)+(x.xf?' <span class="muted">절체 AUTO일 때</span>':'')).join(', ')}`]:[]),
+      ...(lck.length?[`함께 잠금 ${lck.map(x=>esc(x.tag)).join(', ')}`]:[]),
       ...(src.length?[`내부 전원 기동 방지 ${src.map(x=>esc(_kdShort(x.name,20))).join(', ')}`]:[]),
       ...(o.casc.length?[`동시 트립 확인 ${o.casc.map(x=>esc(x.tag)).join(', ')}`]:[]),'검전 확인 후 작업'];
     impH=`<ol style="margin:0 0 8px;padding-left:22px;line-height:1.9">${st.map(s=>`<li>${s}</li>`).join('')}</ol>${stateWarnHtml()}
-      <div class="muted" style="margin:8px 0 4px">끄면 정전 ${eqD.length}곳</div>
+      <div class="muted" style="margin:8px 0 4px">끄면 정전 ${eqD.length}곳${aut.some(x=>x.xf)?' · 절체 안 될 때':''}</div>
       <div class="path-box">${eqD.slice(0,14).map(d=>esc(_kdShort(d.name,44))).join('<br>')||'정전 없음 — 다른 경로(타이·이중급전)로 계속 가압'}${eqD.length>14?`<br>… 외 ${eqD.length-14}`:''}</div>`;
   }
   // v94: 설비 마스터 연결분 — 사양·정비등급·이력, 이 설비에 걸린 할 일·현안·법정검사
@@ -5907,7 +5913,7 @@ function openCard(id){
   openModal(`<h3>${esc(title)}</h3>
     <div class="muted">${NODE_TYPES[n.type][1]}${n.voltage?' · '+esc(n.voltage):''}${e&&e.tagNo?' · '+esc(e.tagNo):''} · ${live.has(id)?'🟢 가압':'⚪ 무전압'}</div>
     ${cardSum(new Set([...AL,id,eid,load&&load.id].filter(Boolean)),e,S.issues.filter(i=>!i.done&&hit(i)).length)}${devLoc(id,eid,load,{short})}${upH}
-    ${fb?`<div class="path-box click" style="margin-top:6px" onclick="cardSecGo('iso')">🔒 끌 차단기 <b>${fbNm}</b> <span class="muted">${fb.normalState==='NO'?'N.O':'N.C'}</span> · ⚡ 정전 <b>${eqD.length}</b>곳${o.auto.length?` · <span style="color:var(--danger)">⚠️ 자동투입 ${o.auto.length}</span>`:''} ›</div>`:''}
+    ${fb?`<div class="path-box click" style="margin-top:6px" onclick="cardSecGo('iso')">🔒 끌 차단기 <b>${fbNm}</b> <span class="muted">${fb.normalState==='NO'?'N.O':'N.C'}</span> · ⚡ 정전 <b>${eqD.length}</b>곳${aut.length?` · <span style="color:var(--danger)">⚠️ 자동투입 ${aut.length}</span>`:''} ›</div>`:''}
     <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
       ${n.type==='load'||n.type==='breaker'?`<button class="btn" onclick="startLoto('${id}')">🔒 LOTO 시작</button>`:''}
       ${cardDocBtns(short,key)}<button class="btn sm" onclick="addMeas('${esc(mk)}')">＋ 측정</button><button class="btn ghost sm" onclick="const r=this.parentNode.nextElementSibling;r.style.display=r.style.display==='none'?'flex':'none'">＋ 기타 ▾</button></div>
@@ -5978,7 +5984,7 @@ function nodeMenu(id){
       <div class="path-box">${o.dead.map(d=>esc(d.name)).join('<br>')||'정전 없음 — 다른 경로(타이·이중급전)로 계속 가압됩니다'}</div>`)}
       ${o.casc.length?`<div class="muted" style="margin-top:6px">동시 트립 (로직 카드)</div>
         <div class="path-box">${o.casc.map(c=>esc(c.tag)+' — '+esc(c.why)).join('<br>')}</div>`:''}
-      ${o.auto.length?`<div class="muted" style="margin-top:6px;color:var(--danger)">⚠️ 자동투입 (로직 카드)</div>
+      ${o.auto.length?`<div class="muted" style="margin-top:6px;color:var(--danger)">⚠️ 자동투입 · 함께 잠금 (로직 카드)</div>
         <div class="path-box">${o.auto.map(c=>esc(c.tag)+' — '+esc(c.why)).join('<br>')}</div>`:''}
       ${!lc?`<div class="section-note">로직 카드 없음 — 동시 트립·자동투입은 판정하지 못했습니다. [더보기 > 로직 카드 가져오기]</div>`:''}
       ${stateWarnHtml()}`;})():''}
