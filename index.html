@@ -528,6 +528,8 @@ main{padding-top:2px}
 [data-kc=e]{--kc:var(--accent)}[data-kc=a]{--kc:var(--danger)}[data-kc=d]{--kc:var(--k-d)}
 .ast-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:8px;margin-bottom:8px}.ast-g button{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-content:center;text-align:left;min-height:64px;padding:10px 12px;border-radius:12px;background:var(--panel);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line),inset 4px 0 0 var(--kc)}
 .ast-g b{font-size:14.5px;line-height:1.25;overflow-wrap:anywhere}.ast-g span{grid-row:2;font-size:12px;color:var(--dim);line-height:1.25;overflow-wrap:anywhere}.ast-g i{grid-row:1;grid-column:2;font-style:normal;font-weight:700;color:var(--kc)}
+.wk-st{list-style:none;margin:10px 0 0;padding:0}.wk-st li{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:0 0 16px;position:relative}.wk-st li:not(:last-child)::before{content:'';position:absolute;left:12px;top:26px;bottom:0;width:2px;background:var(--line)}
+.wk-st i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;background:var(--panel2);color:var(--dim);box-shadow:inset 0 0 0 1px var(--line)}.wk-st .cur i{background:var(--accent);color:var(--on-accent)}.wk-st .ok i{color:var(--k-f)}.wk-st .d{font-size:12.5px;color:var(--dim);margin-top:2px;overflow-wrap:anywhere}
 .kt{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:0 0 8px}
 .kt button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 7px;min-height:52px;border-radius:12px;background:var(--panel);color:var(--txt);font-size:12px;font-weight:600;line-height:1.25;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line)}
 .kt .ix{width:20px;height:20px;color:var(--kc)}.kt .on{background:var(--kc);color:var(--on-accent);box-shadow:none}.kt .on .ix{color:inherit}
@@ -572,13 +574,13 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <nav id="nav">
   <button data-v="home"><span class="ic"><svg class="ix"><use href="#ix-home"/></svg></span>오늘</button>
   <button data-v="find"><span class="ic"><svg class="ix"><use href="#ix-search"/></svg></span>설비 찾기</button>
-  <button data-v="work"><span class="ic"><svg class="ix"><use href="#ix-lock"/></svg></span>작업</button>
+  <button data-v="work"><span class="ic"><svg class="ix"><use href="#ix-maintenance"/></svg></span>작업</button>
   <button data-v="more"><span class="ic"><svg class="ix"><use href="#ix-cogwheel"/></svg></span>더보기</button>
 </nav>
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v325'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v326'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -1543,7 +1545,7 @@ function vHome(){
   ${homeSumHtml()}
   ${quickBarHtml()}
   <div class="pc-2"><div>${S._calFull?calHtml():S._calMonth?weekCalHtml():twoWeekHtml()}</div><div><div class="chips subtab">
-    ${chip('all','전체')}${chip('todo','할일')}${chip('issue','현안')}${chip('week','점검·검사')}
+    ${chip('all','전체')}${chip('todo','할일')}${chip('issue','작업')}${chip('week','점검·검사')}
   </div>
   ${body}
   ${tab==='hist'||S._selDay?'':`<button class="btn ghost sm full" style="margin-top:8px" onclick="S.homeTab='hist';render()">✓ 완료한 일 보기 ›</button>`}</div></div>
@@ -1564,7 +1566,7 @@ function homeSumHtml(){
   const p=(n,l,tab,t,ic)=>tile(`S.homeTab='${tab}';S._selDay=null;render()`,t,ic,n,l);
   const sub=over?`<em class="hs-over">초과${over}</em>`:'';
   const mw=measWarnList().length; // v212: 측정 이상 — 있을 때만 다섯째 칸
-  return `<div class="hs">${p(todo,'오늘 할일','todo','t-todo','📌')}${p(issue,'진행 현안','issue','t-iss','🔧')}${p(wk,'이번주 점검','week','t-wk','✅')}${tile("go('insp')",'t-insp','📋',mon,mw?'법정검사':'이달 법정검사',sub)}${mw?tile('measWarnSheet()','t-warn','⚠',mw,'측정 이상'):''}</div>`;
+  return `<div class="hs">${p(todo,'오늘 할일','todo','t-todo','📌')}${p(issue,'진행 작업','issue','t-iss','🔧')}${p(wk,'이번주 점검','week','t-wk','✅')}${tile("go('insp')",'t-insp','📋',mon,mw?'법정검사':'이달 법정검사',sub)}${mw?tile('measWarnSheet()','t-warn','⚠',mw,'측정 이상'):''}</div>`;
 }
 const _dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 /* v132 홈 바로가기 — 현장 문서(점검보고서·조치매뉴얼·사진대장)를 첫 화면에서 한 번에 연다. 종류 목록은 FDOC_TYPES 그대로 */
@@ -1610,7 +1612,7 @@ function twoWeekHtml(){
       <button class="btn ghost sm" onclick="S._calMonth=true;render()">한 달 ▾</button></div>
     <div class="cal-grid cal-dow">${['일','월','화','수','목','금','토'].map((w,i)=>`<div class="cal-w${i===0?' sun':i===6?' sat':''}">${w}</div>`).join('')}</div>
     <div class="cal-grid">${cells}</div>
-    <div class="cal-legend"><span><span class="dot d-todo"></span>할일</span><span><span class="dot d-insp"></span>법정검사</span><span><span class="dot d-iss"></span>현안 목표일</span></div>
+    <div class="cal-legend"><span><span class="dot d-todo"></span>할일</span><span><span class="dot d-insp"></span>법정검사</span><span><span class="dot d-iss"></span>작업 기한</span></div>
   </div>`;
 }
 function weekCalHtml(){ // v112: 2주 → 한 달 보기(점 표시), ◀▶ = 달 넘기기(calNav). '크게'는 칸마다 제목이 보이는 큰 달력(calHtml)
@@ -1631,7 +1633,7 @@ function weekCalHtml(){ // v112: 2주 → 한 달 보기(점 표시), ◀▶ = �
       <button class="btn ghost sm" onclick="S._calMonth=false;S._calYM=null;render()">2주 ▴</button></div>
     <div class="cal-grid cal-dow">${['일','월','화','수','목','금','토'].map((w,i)=>`<div class="cal-w${i===0?' sun':i===6?' sat':''}">${w}</div>`).join('')}</div>
     <div class="cal-grid">${cells}</div>
-    <div class="cal-legend"><span><span class="dot d-todo"></span>할일</span><span><span class="dot d-insp"></span>법정검사</span><span><span class="dot d-iss"></span>현안 목표일</span><button class="btn ghost sm" style="margin-left:auto" onclick="S._calFull=true;render()">크게 ▾</button></div>
+    <div class="cal-legend"><span><span class="dot d-todo"></span>할일</span><span><span class="dot d-insp"></span>법정검사</span><span><span class="dot d-iss"></span>작업 기한</span><button class="btn ghost sm" style="margin-left:auto" onclick="S._calFull=true;render()">크게 ▾</button></div>
   </div>`;
 }
 function selDay(ds){
@@ -1646,7 +1648,7 @@ function homeDayHtml(ds){
   const iss=S.issues.filter(i=>!i.done&&i.due===ds);
   return `<div class="card"><h2>🗓️ ${esc(ds)}${ds===todayStr()?' · 오늘':''}</h2>
     ${insp.map(_inspRow).join('')}
-    ${iss.map(i=>`<div class="item"><div class="chk" onclick="doneIssue('${i.id}')"></div><div class="t click" onclick="editIssue('${i.id}')"><div class="n">${tdTitle(i)}</div><div class="d">현안 목표일${i.note?' · '+esc(i.note):''}</div></div><span class="badge b-red">현안</span></div>`).join('')}
+    ${iss.map(i=>`<div class="item"><div class="chk" onclick="doneIssue('${i.id}')"></div><div class="t click" onclick="wkOpen('${i.id}')"><div class="n">${tdTitle(i)}</div><div class="d">작업 기한${i.note?' · '+esc(i.note):''}</div></div><span class="badge b-red">현안</span></div>`).join('')}
     ${td.map(t=>`<div class="item"><div class="chk ${t.done?'done':''}" onclick="toggleTodo('${t.id}',0)">${t.done?'✓':''}</div>
       <div class="t click" onclick="editTodo('${t.id}','${ds}')"><div class="n" style="${t.done?'text-decoration:line-through;color:var(--dim)':''}">${tdTitle(t)}</div>${t.note?`<div class="d">${esc(t.note)}</div>`:''}</div></div>`).join('')}
     ${insp.length||td.length||iss.length?'':'<div class="empty">이 날 일정 없음</div>'}
@@ -1662,31 +1664,30 @@ function homeAllHtml(){
   const soon=insp.filter(i=>i.dd!==null&&i.dd<=30&&!inWk(i));
   const sec=(h,n,b)=>n?`<div class="card"><h2>${h} <span class="cnt">${n}건</span></h2>${b}</div>`:'';
   const out=sec('📌 오늘·이번주 할일',wk.length,wk.slice(0,20).map(x=>_todoRow(x,ts)).join(''))
-    +sec('🔧 진행 중 현안',iss.length,iss.sort(_issCmp).map(_issRow).join(''))
+    +sec('🔧 진행 중 작업',iss.length,iss.sort(_issCmp).map(_issRow).join(''))
     +sec('📋 이번주 점검·검사',wkInsp.length+wkChk.length,wkInsp.map(_inspRow).join('')+wkChk.map(_chkRow).join(''))
     +sec(soon.some(i=>i.dd<0)?'🗓️ 법정검사 — 기한 초과·30일 이내':'🗓️ 다가오는 법정검사 (D-30)',soon.length,soon.slice(0,5).map(i=>`<div class="item click" onclick="go('insp')">
       <div class="t"><div class="n">${esc(i.name)}</div><div class="d">${esc(i.nextDue)} · ${esc(i.cycle||'')}</div></div>${ddayBadge(i.dd)}</div>`).join(''));
   return (out||'<div class="card"><div class="empty">오늘·이번주 일정 없음 👍</div></div>')
-    +`<div class="row" style="gap:8px"><button class="btn ghost sm grow" onclick="openDay('${ts}')">＋ 할 일</button><button class="btn ghost sm grow" onclick="editIssue()">＋ 현안</button></div>`;
+    +`<div class="row" style="gap:8px"><button class="btn ghost sm grow" onclick="openDay('${ts}')">＋ 할 일</button><button class="btn ghost sm grow" onclick="editIssue()">＋ 작업</button></div>`;
 }
 const _issCmp=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999');
 const _issRow=i=>`<div class="item k k-iss"><div class="chk" onclick="doneIssue('${i.id}')"></div>
-  <div class="t" onclick="editIssue('${i.id}')"><div class="n">${tdTitle(i)}</div><div class="d">${i.due?'목표 '+esc(mdShort(i.due))+' · ':''}${esc(i.date)} ${esc(i.note||'')} ${lawLinkHtml(i)}</div></div>${i.due?ddayBadge(dday(i.due)):'<span class="badge b-purple">진행중</span>'}</div>`;
+  <div class="t" onclick="wkOpen('${i.id}')"><div class="n">${tdTitle(i)}</div><div class="d">${i.due?'목표 '+esc(mdShort(i.due))+' · ':''}${esc(i.date)} ${esc(i.note||'')} ${lawLinkHtml(i)}</div></div>${i.due?ddayBadge(dday(i.due)):'<span class="badge b-purple">진행중</span>'}</div>`;
 function homeIssuesCard(){
   const openIssues=S.issues.filter(i=>!i.done);
   const doneIssues=S.issues.filter(i=>i.done).sort((a,b)=>(b.doneDate||b.date||'').localeCompare(a.doneDate||a.date||''));
   return `<details class="card issuebox" open>
-    <summary><span>🔧 진행 중 현안</span><span class="cnt">${openIssues.length}건</span></summary>
-    <div class="muted" style="margin:8px 0">기간이 정해지지 않은 유지보수(예: 터빈룸 팬 정비)는 여기에 — 완료 처리 전까지 남습니다.</div>
-    ${openIssues.sort(_issCmp).map(_issRow).join('')||'<div class="empty">진행 중 현안 없음 👍</div>'}
-    <button class="btn ghost sm full" onclick="editIssue()">+ 현안 추가</button>
-    ${doneIssues.length?`<details class="donebox"><summary>✅ 완료된 현안 ${doneIssues.length}건 (펼치기)</summary>
+    <summary><span>🔧 진행 중 작업</span><span class="cnt">${openIssues.length}건</span></summary>
+        ${openIssues.sort(_issCmp).map(_issRow).join('')||'<div class="empty">진행 중 작업 없음</div>'}
+    <button class="btn ghost sm full" onclick="editIssue()">＋ 작업 등록</button>
+    ${doneIssues.length?`<details class="donebox"><summary>✅ 완료된 작업 ${doneIssues.length}건 (펼치기)</summary>
       ${doneIssues.map(i=>`<div class="item">
         <div class="chk done" onclick="reopenIssue('${i.id}')" title="진행중으로 되돌리기">✓</div>
-        <div class="t" onclick="editIssue('${i.id}')"><div class="n" style="text-decoration:line-through;color:var(--dim)">${esc(i.title)}${i.promotedFaultId?' <span class="badge b-green">이력화</span>':''}</div><div class="d">완료 ${esc(i.doneDate||i.date||'')}${i.note?' · '+esc(i.note):''}</div></div>
+        <div class="t" onclick="wkOpen('${i.id}')"><div class="n" style="text-decoration:line-through;color:var(--dim)">${esc(i.title)}${i.promotedFaultId?' <span class="badge b-green">이력화</span>':''}</div><div class="d">완료 ${esc(i.doneDate||i.date||'')}${i.note?' · '+esc(i.note):''}</div></div>
         ${i.promotedFaultId?'':`<button class="btn ghost sm" onclick="promoteIssue('${i.id}')" title="정비이력으로 승격">🔧</button>`}
         <button class="btn danger sm" onclick="delIssueHome('${i.id}')">✕</button></div>`).join('')}
-      <div class="section-note">완료 현안은 📚 이력 탭에도 월별로 정리됩니다. ✓ 되돌리기 · 🔧 정비이력으로 승격.</div>
+      <div class="section-note">완료한 작업은 📚 이력 탭에도 월별로 정리됩니다. ✓ 되돌리기 · 🔧 정비이력으로 승격.</div>
     </details>`:''}
   </details>`;
 }
@@ -1830,7 +1831,7 @@ async function toggleChk(id){
 async function doneIssue(id){
   const i=S.issues.find(x=>x.id===id);if(!i)return;
   i.done=true;i.doneDate=todayStr();
-  await saveRec('issues',i);toast('현안 완료 처리');render();
+  await saveRec('issues',i);toast('완료 처리');render();
 }
 async function reopenIssue(id){
   const i=S.issues.find(x=>x.id===id);if(!i)return;
@@ -1838,7 +1839,7 @@ async function reopenIssue(id){
   await saveRec('issues',i);toast('진행중으로 되돌림');render();
 }
 async function delIssueHome(id){
-  if(!(await confirmModal('이 완료 현안을 삭제할까요? (이력에서도 사라집니다)')))return;
+  if(!(await confirmModal('이 완료한 작업을 삭제할까요? (이력에서도 사라집니다)')))return;
   gcDel('issues',id);
   await removeRec('issues',id);render();
 }
@@ -1847,7 +1848,7 @@ function promoteIssue(id){
   const opts=S.equipment.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||''))
     .map(e=>`<option value="${e.id}">${esc(e.name)}${e.tagNo?' ('+esc(e.tagNo)+')':''}</option>`).join('');
   openModal(`<h3>정비이력으로 승격</h3>
-    <div class="muted">완료 현안을 설비별 정비이력(고장·조치)으로 저장합니다. hwpx 보고서 필드로 남습니다.</div>
+    <div class="muted">완료한 작업을 설비별 정비이력(고장·조치)으로 저장합니다. hwpx 보고서 필드로 남습니다.</div>
     <label>설비 선택 *</label><select id="pi-eq"><option value="">— 설비 선택 —</option>${opts}</select>
     <label>날짜</label><input id="pi-date" type="date" value="${esc(i.doneDate||i.date||todayStr())}">
     <label>내용(증상/작업) *</label><input id="pi-content" value="${esc(i.title||'')}">
@@ -1898,14 +1899,16 @@ function lawRead(p,obj){
   const n=$('#'+p+'-lawn').value;
   if(n)obj.lawRef={n,a:$('#'+p+'-lawa').value.trim()};else delete obj.lawRef;
 }
-function editIssue(id){
-  const i=id?S.issues.find(x=>x.id===id):null;
+function editIssue(id,ref){
+  const i=id?S.issues.find(x=>x.id===id):null;S._isRef=(i&&i.ref)||ref||'';S['_q_is-sr']='';
   dpOpen(i?.due||null,false,true);
-  openModal(`<h3>${i?'현안 수정':'현안 추가'}</h3>
+  openModal(`<h3>${i?'작업 고치기':'작업 등록'}</h3>
     <label>제목</label><input id="is-t" value="${esc(i?.title||'')}">
-    <label>목표일 <span class="muted" style="font-weight:400">(선택 — 안 고르면 기간 없는 현안)</span></label>
+    <label>유형</label><select id="is-k">${[['work','작업'],['fault','고장'],['chk','점검']].map(([k,l])=>`<option value="${k}"${(i&&i.kind||'work')===k?' selected':''}>${l}</option>`).join('')}</select>
+    ${window.pcNewFor?'':`<label>설비</label><div id="is-dev">${_isDev()}</div>`}
+    <label>기한 <span class="muted" style="font-weight:400">(선택)</span></label>
     <div class="dp" id="dp">${dpHtml()}</div>
-    <label>시간 <span class="muted" style="font-weight:400">(선택 · 목표일이 있을 때 · 비우면 하루 종일)</span></label>
+    <label>시간 <span class="muted" style="font-weight:400">(선택 · 기한이 있을 때 · 비우면 하루 종일)</span></label>
     ${tpHtml('is-time',i?.time)}
     <label>메모</label><textarea id="is-n" rows="2">${esc(i?.note||'')}</textarea>
     ${lawInputHtml('is',i)}${i?`<div style="margin-top:6px">${lawLinkHtml(i)}</div>`:''}
@@ -1920,14 +1923,14 @@ function editIssue(id){
 async function saveIssue(id){
   const t=$('#is-t').value.trim();if(!t){toast('제목을 입력하세요');return}
   const obj=id?S.issues.find(x=>x.id===id):{id:uid(),date:todayStr(),done:false};
-  obj.title=t;obj.note=$('#is-n').value.trim();lawRead('is',obj);
+  obj.title=t;obj.note=$('#is-n').value.trim();lawRead('is',obj);obj.kind=$('#is-k').value;if(!window.pcNewFor){if(S._isRef)obj.ref=S._isRef;else delete obj.ref;}
   if(S._dp&&S._dp.a)obj.due=S._dp.a;else delete obj.due;
   const tm=tpVal('is-time');if(tm&&obj.due)obj.time=tm;else delete obj.time;
   await saveRec('issues',obj);
-  closeModal();render();
+  closeModal();render();if(!window.pcNewFor)wkOpen(obj.id);
 }
 async function delIssue(id){
-  if(!(await confirmModal('이 현안을 삭제할까요?')))return;
+  if(!(await confirmModal('이 작업을 삭제할까요?')))return;
   gcDel('issues',id);
   await removeRec('issues',id);
   closeModal();render();
@@ -1966,7 +1969,7 @@ function calHtml(){
       <button class="btn ghost sm" onclick="S._calFull=false;S._calWk=0;render()">접기 ▴</button></div>
     <div class="cal-grid cal-dow">${dow.map((w,i)=>`<div class="cal-w${i===0?' sun':i===6?' sat':''}">${w}</div>`).join('')}</div>
     <div class="cal-grid">${cells}</div>
-    <div class="cal-legend"><span><span class="dot d-todo"></span>할일</span><span><span class="dot d-insp"></span>법정검사</span><span><span class="dot d-iss"></span>현안 목표일</span></div>
+    <div class="cal-legend"><span><span class="dot d-todo"></span>할일</span><span><span class="dot d-insp"></span>법정검사</span><span><span class="dot d-iss"></span>작업 기한</span></div>
   </div>`;
 }
 function calNav(delta){
@@ -2336,12 +2339,12 @@ function openEquip(id,full){ // v94: 계통에 연결된 설비는 통합 설비
     <div class="muted">${esc(e.tagNo||'Tag 미지정')} · <span class="badge ${e.plant==='PB'?'b-blue':'b-purple'}">${esc(e.plant)}</span> ${esc(e.category)}</div>
     ${cardSum(new Set([id,tn&&tn.id].filter(Boolean)),e,S.issues.filter(i=>!i.done&&(i.ref===id||(tn&&i.ref===tn.id))).length)}
     <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
-      ${cardDocBtns((e.tagNo||e.name||'').replace(/['"\\]/g,''),id)}
+      <button class="btn" onclick="cardTodo('${id}')">＋ 작업 등록</button>${cardDocBtns((e.tagNo||e.name||'').replace(/['"\\]/g,''),id)}
       <button class="btn ghost sm" onclick="addMeas('${id}')">＋ 측정</button>
       <button class="btn ghost sm" onclick="editFault('','${e.id}')">＋ 고장</button>
       <button class="btn ghost sm" onclick="editNote('','${e.id}')">＋ 메모</button>
       ${(x=>x?`<button class="btn ghost sm" onclick="${x.node&&nodeById(x.node)?`openCard('${x.node}')`:`relSheet(${S._rel.indexOf(x)})`}">🪪 ${esc(x.tag)}</button>`:'')(_relByEq(id))}${pn?`<button class="btn ghost sm" onclick="openCard('${pn.id}')">🪪 ${esc(_kdShort((pn.name||'').replace(/\s*\(.*$/,''),24))}</button>`:''}${tn?`<button class="btn ghost sm" onclick="nodeMenu('${tn.id}')">🔬 분석</button>`:''}</div>
-    ${devLoc('',id,null,{short:e.tagNo||e.name||''})}
+    ${devLoc('',id,null,{short:e.tagNo||e.name||''})}${_wkOf([id])}
     ${_dtOf(id)?sec0('⚙️ 공정 설비 — '+esc(_dtOf(id).n),_dtBody(_dtOf(id),id),false):''}
     ${(x=>x&&!_relByEq(id)?sec0('🛡 보호요소 — '+esc([x.tag,...new Set(_relIed(x).map(e=>e.spec))].join(' · '))+` <span class="cnt">${x.el.length}</span>`,_relBody(x),false):'')(_relOf(tn&&tn.id)||(e.tagNo&&(S._rel||[]).find(x=>!x.node&&x.pl===e.plant&&x.tag===e.tagNo)))}
     ${(L=>L.length?sec0(`🗄 딸린 설비 <span class="cnt">${L.length}</span>`,_eqsH(L),false):'')(_eqsOf(tn))}
@@ -4054,7 +4057,7 @@ function _cardZone(n){
 const DEV_KINDS=[['rep','점검보고서'],['act','조치 매뉴얼'],['pic','사진']];
 const _devLk=()=>((S._devLinks||{}).map)||{};
 async function _devLkSave(m){S._devLinks={id:'devlinks',map:m};await dbPut('meta',S._devLinks);}
-const _cardReopen=c=>c&&c[0]==='@'?openEquip(c.slice(1),1):openCard(c);
+const _cardReopen=c=>c&&c.startsWith('wk:')?wkOpen(c.slice(3)):c&&c[0]==='@'?openEquip(c.slice(1),1):openCard(c);
 function devPhotos(key,nids,eid){
   const L=S.photos.filter(p=>(p.refType==='dev'||p.refType==='equip')&&p.refId===key);
   (S._flows||[]).forEach(f=>f.steps.forEach(s=>s.items.forEach(x=>{
@@ -5979,9 +5982,9 @@ function openCard(id){
   const eid=[n,load].filter(Boolean).map(x=>x.equipId).find(Boolean),e=eid?S.equipment.find(x=>x.id===eid):null;
   const c0=logicByTag(n),ref=c0?c0.tag:id,tk=_normTag(c0?c0.tag:(n.name||'').replace(/\s*\(.*$/,''));
   _recPush('hubs',{key:ref,label:title},'key');
-  const hit=t=>t.ref===ref||t.ref===id||(tk.length>=4&&_normTag((t.title||'')+' '+(t.note||'')).includes(tk));
+  const hit=t=>t.ref===ref||t.ref===id||(t.ref&&(t.ref===eid||(load&&t.ref===load.id)))||(tk.length>=4&&_normTag((t.title||'')+' '+(t.note||'')).includes(tk));
   const nowH=[...(e?S.inspections.filter(x=>x.equipId===e.id&&x.nextDue):[]).map(i=>`<div class="item click" onclick="closeModal();go('insp')"><div class="t"><div class="n" style="white-space:normal">📋 ${esc(i.name)}</div><div class="d">${esc(i.nextDue)}</div></div>${ddayBadge(dday(i.nextDue))}</div>`),
-    ...S.issues.filter(i=>!i.done&&hit(i)).map(i=>`<div class="item click" onclick="editIssue('${i.id}')"><div class="t"><div class="n" style="white-space:normal">🔧 ${esc(i.title)}</div>${i.due?`<div class="d">목표 ${esc(i.due)}</div>`:''}</div></div>`),
+    ...S.issues.filter(i=>!i.done&&hit(i)).map(i=>`<div class="item click" onclick="wkOpen('${i.id}')"><div class="t"><div class="n" style="white-space:normal">🔧 ${esc(i.title)}</div>${i.due?`<div class="d">목표 ${esc(i.due)}</div>`:''}</div></div>`),
     ...S.todos.filter(t=>!t.done&&hit(t)).map(t=>`<div class="item click" onclick="editTodo('${t.id}','${t.date}')"><div class="t"><div class="n" style="white-space:normal">📌 ${esc(t.title)}</div><div class="d">${esc(t.date)}</div></div></div>`)];
   const kv=(k,v)=>v?`<span class="k">${k}</span><span>${esc(v)}</span>`:'',yrs=e?Object.keys(e.grades||{}).sort():[];
   const specH=e?`<div class="kv" style="margin-top:6px">${kv('Tag',e.tagNo)}${kv('설비명',e.name)}${kv('전압/정격',[e.voltage&&e.voltage+'kV',e.ratedKw&&e.ratedKw+'kW'].filter(Boolean).join(' / '))}${kv('위치',e.location)}${kv('용도',e.usage)}${kv('예비품',e.spare)}${kv('PIMS',e.pims)}${kv('비고',e.remark)}</div>
@@ -5991,7 +5994,7 @@ function openCard(id){
     ...S.inspections.filter(x=>x.equipId===e.id).flatMap(x=>(x.history||[]).map(h=>({d:h.date,t:'📋 '+x.name+(h.result?' · '+h.result:''),s:h.note||''})))]:[];
   const mk=eid||(load&&load.id)||id,mks=new Set([eid,load&&load.id,id].filter(Boolean)); // v215: 측정 키 = 설비 마스터 id, 없으면 노드 id
   hist.push(...S.measurements.filter(m=>mks.has(m.equipId)).map(m=>{const j=measJudge(m);return {d:m.date,t:'📏 '+m.type+' '+m.value+(m.unit||measType(m.type).u)+(j?' · '+j:''),s:m.note||'',oc:`measHistory('${esc(m.equipId)}','${esc(m.type)}')`};})); // v214: 측정값도 이력에(v215: 누르면 추세)
-  hist.push(...S.issues.filter(i=>i.done&&!i.promotedFaultId&&hit(i)).map(i=>({d:i.doneDate||i.date,t:'✔ '+(i.title||''),s:'현안 완료'}))); // v214: 끝낸 현안(고장 이력으로 옮긴 것은 고장 쪽에 있으니 뺌)
+  hist.push(...S.issues.filter(i=>i.done&&!i.promotedFaultId&&hit(i)).map(i=>({d:i.doneDate||i.date,t:'✔ '+(i.title||''),s:'작업 완료'}))); // v214: 끝낸 현안(고장 이력으로 옮긴 것은 고장 쪽에 있으니 뺌)
   hist.sort((a,b)=>(b.d||'').localeCompare(a.d||''));
   const yAgo=_dstr(new Date(Date.now()-365*864e5)),f1=e?S.faults.filter(f=>f.equipId===e.id&&(f.date||'')>=yAgo).length:0,
     reH=f1>=2?` <span class="badge b-red">재발 ${f1}</span>`:''; // v214: 최근 1년 고장 2건 이상
@@ -6031,7 +6034,7 @@ function openCard(id){
     ${cardSum(new Set([...AL,id,eid,load&&load.id].filter(Boolean)),e,S.issues.filter(i=>!i.done&&hit(i)).length)}${devLoc(id,eid,load,{short})}${upH}
     ${fb?`<div class="path-box click" style="margin-top:6px" onclick="cardSecGo('iso')">🔒 끌 차단기 <b>${fbNm}</b> <span class="muted">${fb.normalState==='NO'?'N.O':'N.C'}</span> · ⚡ 정전 <b>${eqD.length}</b>곳${aut.length?` · <span style="color:var(--danger)">⚠️ 자동투입 ${aut.length}</span>`:''} ›</div>`:''}
     <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
-      <button class="btn" onclick="cardTodo('${esc(ref)}','${esc(short)}')">＋ 작업 등록</button>${n.type==='load'||n.type==='breaker'?`<button class="btn sm" onclick="startLoto('${id}')">🔒 LOTO</button>`:''}
+      <button class="btn" onclick="cardTodo('${id}')">＋ 작업 등록</button>${n.type==='load'||n.type==='breaker'?`<button class="btn sm" onclick="startLoto('${id}')">🔒 LOTO</button>`:''}
       ${cardDocBtns(short,key)}<button class="btn sm" onclick="addMeas('${esc(mk)}')">＋ 측정</button><button class="btn ghost sm" onclick="const r=this.parentNode.nextElementSibling;r.style.display=r.style.display==='none'?'flex':'none'">＋ 기타 ▾</button></div>
     <div class="row" style="display:none;margin-top:6px;flex-wrap:wrap;gap:6px">${more.map(([f,a,l])=>`<button class="btn ghost sm" onclick="${f}(${a})">${l}</button>`).join('')}</div>
     ${qrO?specSec(true):''}${csec('now','📌 작업',nowH.length,nowH.join(''),true)}
@@ -6249,6 +6252,7 @@ async function saveLoto(){
   await dbPut('lotologs',{id:l.id,date:l.date,target:l.target,steps:l.steps,extras:l.extras||[],warn:l.warn||''});
   S.lotologs.push(l);S._loto=null;
   closeModal();render();toast('LOTO 시행 기록 저장');
+  const w=l.wk&&S.issues.find(x=>x.id===l.wk);if(w)await wkSet(w.id,{loto:{id:l.id,date:l.date,n:l.steps.filter(x=>x.done).length+'/'+l.steps.length+' 단계'}}); // v326
 }
 
 /* ================= PART 6.7 : 도면 (모듈③ 1단계 — 업로드·연결·핀치줌) ================= */
@@ -6571,7 +6575,7 @@ async function roundMark(id,k,v,back){ // back='map' = 층 도면에서 눌렀�
   if(back==='map'){closeModal();render();}else roundOpen(id);
 }
 function roundNg(id,k,back){
-  openModal(`<h3>⚠️ ${esc(_kdShort(_rndName(k),30))}</h3><label>이상 내용 (현안으로 등록)</label><input id="rn-t" placeholder="예: 3상 발열 차 7℃, 표시등 소등">
+  openModal(`<h3>⚠️ ${esc(_kdShort(_rndName(k),30))}</h3><label>이상 내용 (작업으로 등록)</label><input id="rn-t" placeholder="예: 3상 발열 차 7℃, 표시등 소등">
     <div class="row" style="margin-top:10px;gap:6px"><button class="btn ghost sm" onclick="${back==='map'?'closeModal()':`roundOpen('${id}')`}">취소</button><div class="grow"></div><button class="btn danger sm" onclick="roundNgSave('${id}','${esc(k)}','${back||''}')">이상 등록</button></div>`);
   setTimeout(()=>{const e=document.getElementById('rn-t');if(e)e.focus();},50);
 }
@@ -6587,8 +6591,8 @@ function roundMeas(id,k,back){
 }
 async function roundNgSave(id,k,back){
   const t=($('#rn-t').value||'').trim();if(!t){toast('이상 내용을 적으세요');return;}
-  await saveRec('issues',{id:uid(),date:todayStr(),title:'[순회] '+_kdShort(_rndName(k),24)+' — '+t,note:'',done:false,ref:k});
-  toast('현안 등록');roundMark(id,k,'ng',back);
+  await saveRec('issues',{id:uid(),date:todayStr(),title:'[순회] '+_kdShort(_rndName(k),24)+' — '+t,note:'',done:false,ref:k,kind:'fault'});
+  toast('작업으로 등록');roundMark(id,k,'ng',back);
 }
 /* v221 순회 ↔ 층 도면: 도면 칸(spot)의 설비(dev)를 계통 노드 id·설비 마스터 id로 넓혀 순회 설비 키와 맞춘다 */
 const RND_COL={todo:'#ff9a1f',ok:'#3fbf5a',ng:'#e5484d'},_SK=new WeakMap();
@@ -8223,7 +8227,7 @@ function photoStrip(refType,refId){
 function fabMenu(){
   const b=(oc,t)=>`<button class="btn ghost full" style="text-align:left;margin-bottom:6px" onclick="${oc}">${t}</button>`;
   openModal(`<h3>＋ 새로 작성</h3>
-    ${b(`editTodo(null,S._selDay||todayStr())`,'📌 할 일')}${b('editIssue()','🔧 현안')}
+    ${b(`editTodo(null,S._selDay||todayStr())`,'📌 할 일')}${b('editIssue()','🔧 작업')}
     ${Object.entries(FDOC_TYPES).map(([k,T])=>b(`openFdoc(null,'${k}')`,`${T.ic} ${T.name}`)).join('')}
     <button class="btn ghost sm full" onclick="closeModal()">닫기</button>`);
 }
@@ -10017,9 +10021,9 @@ function homeHistHtml(){
   all.forEach(x=>{c[x._k]=(c[x._k]||0)+1;});
   const chipBtn=(v,l,n)=>`<button class="chip ${flt===v?'on':''}" onclick="S._histFilter='${v}';render()">${l}${n?` <span class="cnt">${n}</span>`:''}</button>`;
   const chips=`<div class="chips subtab">
-    ${chipBtn('','전체',c.all)}${chipBtn('issue','🔧 현안',c.issue)}${chipBtn('insp','📋 검사',c.insp)}${chipBtn('chk','✅ 주기',c.chk)}
+    ${chipBtn('','전체',c.all)}${chipBtn('issue','🔧 작업',c.issue)}${chipBtn('insp','📋 검사',c.insp)}${chipBtn('chk','✅ 주기',c.chk)}
   </div>`;
-  if(!all.length)return `<div class="card"><div class="empty">완료 이력 없음 — 주기 업무를 완료하거나 법정검사 수검완료 처리, 현안 완료를 하면 월별로 여기에 날짜와 함께 쌓입니다</div></div>`;
+  if(!all.length)return `<div class="card"><div class="empty">완료 이력 없음 — 주기 업무를 완료하거나 법정검사 수검완료 처리, 작업 완료를 하면 월별로 여기에 날짜와 함께 쌓입니다</div></div>`;
   const filtered=flt?all.filter(x=>x._k===flt):all;
   const byM={};
   filtered.forEach(x=>{const m=(x.date||'').slice(0,7);if(m)(byM[m]=byM[m]||[]).push(x);});
@@ -10032,12 +10036,12 @@ function homeHistHtml(){
       ${logs.map(l=>l._k==='insp'
         ?`<div class="histrow click" onclick="openInsp('${l.inspId}')"><span class="hd">${esc(mdShort(l.date))}</span><span class="hn">${esc(l.name)}${l.note?' 📝':''}</span><span class="hc">📋 검사</span></div>`
         :l._k==='issue'
-        ?`<div class="histrow click" onclick="editIssue('${l.issueId}')"><span class="hd">${esc(mdShort(l.date))}</span><span class="hn">${esc(l.name)}${l.note?' 📝':''}</span><span class="hc">🔧 현안</span></div>`
+        ?`<div class="histrow click" onclick="wkOpen('${l.issueId}')"><span class="hd">${esc(mdShort(l.date))}</span><span class="hn">${esc(l.name)}${l.note?' 📝':''}</span><span class="hc">🔧 작업</span></div>`
         :`<div class="histrow click" onclick="openCheckResult('${l.id}')"><span class="hd">${esc(mdShort(l.date))}</span><span class="hn">${esc(l.name)}${l.note?' 📝':''}</span><span class="hc">${esc(cycleFromPeriod(l))}</span></div>`
       ).join('')}
     </details>`;
   }).join('');
-  return chips+`<div class="muted" style="margin:2px 2px 8px">완료한 주기 업무 + 법정검사 수검완료 + 완료 현안을 월별로 정리 (날짜 · 이름 · 구분). 분류 탭으로 골라 보기.</div>`+body;
+  return chips+`<div class="muted" style="margin:2px 2px 8px">완료한 주기 업무 + 법정검사 수검완료 + 완료한 작업을 월별로 정리 (날짜 · 이름 · 구분). 분류 탭으로 골라 보기.</div>`+body;
 }
 
 /* ================= PART 6.6 : 측정값 기록 & 추세 (v14) ================= */
@@ -11136,13 +11140,14 @@ function devRowsHtml(q,act,id){
   let r=devSearch(q),loose=false;
   if(!r.length){const m=String(q).trim().match(/^(\S{2,}?)\s*(펌프|팬|송풍기|밸브|컨베이어|크레인|탱크|필터|에어컨|피더|히터|냉각탑|댐퍼|사일로|호이스트)$/);if(m)r=devSearch(m[1]+' '+m[2]);} // v325 붙여 쓴 한글(드레인펌프)
   if(!r.length&&toks.length>1){r=devSearch(q,{loose:1});loose=r.length>0;}
+  if(a==='pick')r=r.filter(h=>/^(설비|회로·계전기)$/.test(_dvG(h.k))&&!/^RL:/.test(h.ref));
   const kc={},pc={};r.forEach(h=>{h.g=_dvG(h.k);kc[h.g]=(kc[h.g]||0)+1;if(h.pl)pc[h.pl]=(pc[h.pl]||0)+1;});
   const fk=S._dvKind&&kc[S._dvKind]?S._dvKind:'',fp=S._dvPl&&pc[S._dvPl]?S._dvPl:'';
   const vis=r.filter(h=>(!fk||h.g===fk)&&(!fp||h.pl===fp)),mx=S._dvMax||30;
   const chip=(key,val,n,on)=>`<button class="chip${on?' on':''}"${key==='k'?_kc(DV_KC[val]):''} onclick="devFilt('${id}','${a}','${key}','${val}')">${val} ${n}</button>`;
   const chips=r.length>=8&&(Object.keys(kc).length>1||Object.keys(pc).length>1)?`<div class="dvchips">${Object.keys(kc).map(k=>chip('k',k,kc[k],fk===k)).join('')}${Object.keys(pc).length>1?Object.keys(pc).map(k=>chip('p',k,pc[k],fp===k)).join(''):''}</div>`:'';
-  const info=`<div class="muted" style="margin:4px 2px 8px">${vis.length?`${r.length>vis.length?vis.length+'/':''}${r.length}건 · 탭 = ${a==='loto'?'LOTO 격리 계획':'설비 카드'} · PC: ↑↓ 선택, Enter 열기 · `:'일치 없음 — 단어를 줄이거나 초성(ㅅㅍㄱ)으로 찾아보세요 · '}${loose?'모든 단어가 맞는 결과가 없어 일부 단어만 맞는 결과입니다 · ':''}<a href="#" style="color:var(--accent)" onclick="event.preventDefault();devDeep('${sq}')">도면 세부내용까지 검색 ›</a></div>`;
-  const row=(h,i)=>`<div class="tkid${i===0?' sel':''}"${_kc(DV_KC[h.g])} onclick="${a==='loto'&&h.lt?`startLoto('${h.nid}')`:`openDevice('${esc(h.ref)}')`}"><span class="tkid-ic">${icx(h.ic)}</span>
+  const info=`<div class="muted" style="margin:4px 2px 8px">${vis.length?`${r.length>vis.length?vis.length+'/':''}${r.length}건 · 탭 = ${a==='loto'?'LOTO 격리 계획':a==='pick'?'이 설비로':'설비 카드'} · PC: ↑↓ 선택, Enter 열기 · `:'일치 없음 — 단어를 줄이거나 초성(ㅅㅍㄱ)으로 찾아보세요 · '}${loose?'모든 단어가 맞는 결과가 없어 일부 단어만 맞는 결과입니다 · ':''}<a href="#" style="color:var(--accent)" onclick="event.preventDefault();devDeep('${sq}')">도면 세부내용까지 검색 ›</a></div>`;
+  const row=(h,i)=>`<div class="tkid${i===0?' sel':''}"${_kc(DV_KC[h.g])} onclick="${a==='loto'&&h.lt?`startLoto('${h.nid}')`:a==='pick'?`wkPick('${esc(h.ref)}')`:`openDevice('${esc(h.ref)}')`}"><span class="tkid-ic">${icx(h.ic)}</span>
     <span class="tkid-nm"><span>${_dvHl(h.t,hre)}</span>${h.d||h.why?`<span class="tpath-meta">${_dvHl(h.d,hre)}${h.why?` <i class="dvwhy">${esc(h.why)} 일치</i>`:''}</span>`:''}</span>${_devCnt(h.ref)?`<span class="badge b-yellow">📷${_devCnt(h.ref)}</span>`:''}<span class="tkid-arr">›</span></div>`;
   const al=a!=='loto'&&S._trg&&S._trg.kinds&&toks.length>1&&(!vis.length||loose||/FAULT|TRIP|ALARM|ABNORMAL|PICK ?UP|HIGH|LOW|[_ ](HH?|LL?)\b|고장|트립|경보|알람|낮음|높음/i.test(q))?`<button class="btn ghost full" style="margin-bottom:8px" onclick="almGo('${sq}')">🚨 경보로 찾기</button>`:'';
   return chips+al+info+[...new Set(vis.slice(0,mx).map(h=>h.g))].sort((x,y)=>(y==='설비')-(x==='설비')).map((g,j)=>`<div class="dv-h"${_kc(DV_KC[g])}>${g} ${vis.filter(h=>h.g===g).length}</div><div class="tkid-list">${vis.slice(0,mx).filter(h=>h.g===g).map((h,i)=>row(h,i+j)).join('')}</div>`).join('')
@@ -11447,24 +11452,91 @@ function smZoom(k){
   S._smZ=k?Math.max(0.1,Math.min(2.5,(S._smZ||sv.clientWidth/W)*k)):box/W;sv.style.width=Math.round(W*S._smZ)+'px';
 }
 function findZone(id,flow){S._zoneFind=1;S._flowSel=flow||null;S._zoneId=null;S._treeSubTab='zone';go('tree');zoneOpen(id);}
-function vWork(){
-  const l=S._loto,ld=l?l.steps.filter(x=>x.done).length:0;
-  return `${l?`<div class="card"><h2>🔒 진행 중 LOTO</h2><div class="item click" onclick="renderLoto()"><div class="t"><div class="n">${esc(l.target)}</div><div class="d">${esc(l.date)} · ${ld}/${l.steps.length} 단계</div></div><span class="badge b-blue">이어서</span></div></div>`:''}
-  ${flRecCard()}
-  ${fdocCard()}
-  <div class="card"><h2>🔒 LOTO 시작 — 작업할 설비</h2>${devSearchBox('work-sr','loto','차단기·부하 이름·태그 (예: VCB-501)')}
-    <div class="muted">탭하면 격리 계획(열 차단기·역가압·자동투입 경고)과 단계 체크가 열립니다.</div></div>
-  <div class="card"><h2>🪪 작업 서류</h2>
-    <div class="muted">현장 서류 초안 생성 → 복사. 계통 트리 입력분에서 차단범위 자동 삽입.</div>
-    <button class="btn full" onclick="openPermit()">🪪 작업허가서 (JSA 위험성평가)</button>
-    <button class="btn full" onclick="docLoto()">⚡ 정전작업 절차서(작업계획서)</button>
-    <button class="btn full" onclick="docSafetyDay()">🗓️ 안전점검의 날 점검표</button>
-    ${permitHistoryHtml()}</div>
-  ${treeLotoCard()}<div class="botpad"></div>`;
+/* v326 작업 화면 — 여러 곳의 기록을 한 줄 모양 {k 유형, st todo|doing|done, t 제목, d 날짜, ref 설비, oc 누르면, ck 체크}으로 모아 보기만 한다(저장 위치는 그대로) */
+const WK_T={work:['작업','b'],fault:['고장','a'],todo:['할 일','e'],chk:['점검','f'],rnd:['순회','f'],loto:['LOTO','b'],insp:['법정검사','c'],doc:['기록','d']};
+const _wkRes=ref=>{const x=ref&&!/^DT\d+$/.test(ref)&&resolveDev(ref);return x&&!x.amb?x:null;};
+function wkDev(ref){if(!ref)return '';const x=_wkRes(ref),q=(x&&x.n&&nmN(x.n))||nmRec(ref)||(x&&x.e&&nmRec(x.e.id));return q?nmT(q):x&&(x.n||x.e)?(x.n||x.e).name:/^DT\d+$/.test(ref)?((S._dt.items.find(y=>'DT'+y.no===ref)||{}).n||''):ref;}
+function _wkL(){
+  const L=[],now=new Date(),m=now.getMonth()+1,y=now.getFullYear(),add=(k,st,o)=>L.push({k,st,...o}),end=n=>_dstr(new Date(y,n,0)),
+    due={daily:todayStr(),weekly:_weekRange()[1],monthly:end(m),quarterly:end(Math.ceil(m/3)*3),halfyear:end(m<7?6:12),yearly:end(12)};
+  S.issues.forEach(i=>add(i.kind||'work',i.done?'done':i.st==='doing'?'doing':'todo',{t:i.title,d:i.done?i.doneDate||i.date:i.due||'',ref:i.ref,s:i.done?i.result:i.note,oc:`wkOpen('${i.id}')`,ck:i.done?'':`wkDone('${i.id}')`}));
+  S.todos.forEach(x=>add('todo',x.done?'done':'todo',{t:x.title,d:x.date,ref:x.ref,s:x.note,oc:`editTodo('${x.id}','${x.date}')`,ck:`toggleTodo('${x.id}')`}));
+  S.checklists.filter(c=>!c.months&&!isChkDone(c)).forEach(c=>{const R=c.devs&&c.devs.length;add(R?'rnd':'chk',R&&Object.keys(_rndRes(c)).length?'doing':'todo',{t:c.name,d:due[c.cycle]||end(12),s:(CYCLE_KO[c.cycle]||'')+(R?' · '+roundProg(c):''),oc:R?`roundOpen('${c.id}')`:"go('chk')",ck:R?'':`toggleChk('${c.id}')`});});
+  planItems(m,y).filter(c=>!S.checklogs.some(l=>l.chkId===c.id&&l.period===_planPk(m))).forEach(c=>add('chk','todo',{t:c.name,d:end(m),s:m+'월 업무',oc:"go('chk')",ck:`togglePlan('${c.id}',${m})`}));
+  S.checklogs.forEach(l=>add((S.checklists.find(c=>c.id===l.chkId)||{}).devs?'rnd':'chk','done',{t:l.name,d:l.date,s:l.note,oc:`openCheckResult('${l.id}')`}));
+  if(S._loto)add('loto','doing',{t:S._loto.target,d:S._loto.date,s:S._loto.steps.filter(x=>x.done).length+'/'+S._loto.steps.length+' 단계',oc:'renderLoto()'});
+  S.lotologs.forEach(l=>add('loto','done',{t:l.target,d:l.date,s:l.steps.filter(x=>x.done).length+'/'+l.steps.length+' 단계'}));
+  S.inspections.forEach(i=>{const n=dday(i.nextDue);if(n!==null&&n<=60)add('insp','todo',{t:i.name,d:i.nextDue,ref:i.equipId,oc:`openInsp('${i.id}')`});(i.history||[]).forEach(h=>add('insp','done',{t:i.name,d:h.date,ref:i.equipId,s:h.result,oc:`openInsp('${i.id}')`}));});
+  S.faults.filter(f=>!f.fromIssue).forEach(f=>add('fault','done',{t:f.content,d:f.date,ref:f.equipId,s:f.action,oc:`editFault('${f.id}','${f.equipId}')`}));
+  S.notes.filter(n=>n.kind==='fdoc'&&n.v).forEach(n=>add('doc','done',{t:n.content||(FDOC_TYPES[n.type]||{}).name,d:n.date,ref:n.devKey,s:n.tag,oc:`openFdoc('${n.id}')`}));
+  return L;
 }
-function cardTodo(ref,tag){
-  if(window.pcNewFor)return pcNewFor('todo',ref);
-  editTodo('',todayStr());const el=document.getElementById('td-t');if(el){el.value=tag+' ';el.focus();}
+function wkRow(x){
+  const [l,kc]=WK_T[x.k]||WK_T.work,dv=wkDev(x.ref),done=x.st==='done';
+  return `<div class="item" data-kc="${kc}">${x.ck?`<div class="chk" role="button" aria-label="완료" onclick="${x.ck}"></div>`:''}<div class="t${x.oc?' click':''}"${x.oc?` onclick="${x.oc}"`:''}><div class="n" style="white-space:normal">${esc(x.t||'')}</div>${dv?`<div style="font-size:12.5px">${esc(dv)}</div>`:''}<div class="d"><b style="color:var(--kc)">${l}</b>${[x.d&&(done?x.d:mdShort(x.d)),x.s].filter(Boolean).map(v=>' · '+esc(String(v).slice(0,60))).join('')}</div></div>${!done&&x.d?ddayBadge(dday(x.d)):''}</div>`;
+}
+function vWork(){
+  const T=S._wkT||'todo',L=_wkL(),n=st=>L.filter(x=>x.st===st).length,all=L.filter(x=>x.st===T),kc={};all.forEach(x=>kc[x.k]=(kc[x.k]||0)+1);
+  const K=kc[S._wkK]?S._wkK:'',V=all.filter(x=>!K||x.k===K),we=_weekRange()[1],ts=todayStr(),asc=(a,b)=>(a.d||'9999').localeCompare(b.d||'9999');
+  const sec=(h,R,c)=>R.length?`<div class="card"><h2${c?` data-kc="${c}"`:''}>${h} <span class="cnt">${R.length}</span></h2>${R.map(wkRow).join('')}</div>`:'';
+  const tabs=_kt([['todo','할 일 '+n('todo'),'e','clipboard'],['doing','진행 '+n('doing'),'b','maintenance'],['done','완료','f','check'],['doc','문서·LOTO','d','report-text']],T,'_wkT');
+  const chips=T!=='doc'&&Object.keys(kc).length>1?`<div class="chips one dvchips">${Object.keys(WK_T).filter(k=>kc[k]).map(k=>`<button class="chip${K===k?' on':''}" data-kc="${WK_T[k][1]}" onclick="S._wkK=S._wkK==='${k}'?'':'${k}';render()">${WK_T[k][0]} ${kc[k]}</button>`).join('')}</div>`:'';
+  let b='';
+  if(T==='todo'){V.sort(asc);b=sec('기한 지남',V.filter(x=>x.d&&x.d<ts),'a')+sec('이번 주',V.filter(x=>x.d>=ts&&x.d<=we))+sec('이후',V.filter(x=>x.d>we))+sec('기한 없음',V.filter(x=>!x.d));}
+  else if(T==='doing')b=sec('진행 중',V.sort(asc));
+  else if(T==='done'){const mx=S._wkMx||40,G={};V.sort((a,c)=>(c.d||'').localeCompare(a.d||'')).slice(0,mx).forEach(x=>{const k=(x.d||'').slice(0,7)||'날짜 없음';(G[k]=G[k]||[]).push(x);});
+    b=Object.keys(G).map(k=>sec(k,G[k])).join('')+(V.length>mx?`<button class="btn ghost sm full" onclick="S._wkMx=${mx+60};render()">더 보기 (${mx}/${V.length})</button>`:'');}
+  else b=`<div class="card"><h2>🔒 LOTO 시작</h2>${devSearchBox('work-sr','loto','작업할 설비 이름·태그')}</div>${fdocCard()}
+    <div class="card"><h2>🪪 작업 서류</h2>
+    <button class="btn ghost full" onclick="openPermit()">🪪 작업허가서 (JSA 위험성평가)</button>
+    <button class="btn ghost full" style="margin-top:6px" onclick="docLoto()">⚡ 정전작업 절차서(작업계획서)</button>
+    <button class="btn ghost full" style="margin-top:6px" onclick="docSafetyDay()">🗓️ 안전점검의 날 점검표</button>${permitHistoryHtml()}</div>
+    ${flRecCard()}${treeLotoCard()}`;
+  return `<button class="btn full" style="margin-bottom:8px" onclick="editIssue()">＋ 작업 등록</button>${tabs}${chips}${b||'<div class="card"><div class="empty">없음</div></div>'}<div class="botpad"></div>`;
+}
+/* 작업 하나: 등록 → 격리 → 작업 → 기록 → 완료. 문서·사진은 이 설비에 등록일 뒤로 남긴 것을 보여 준다 */
+function wkOpen(id){
+  const i=S.issues.find(x=>x.id===id);if(!i)return;
+  const x=_wkRes(i.ref),nd=x&&(x.n||(x.e&&_eqNode(x.e))),key=(x&&_devKeyOfRes(x))||i.ref||'',iso=nd&&(nd.type==='load'||nd.type==='breaker'),from=i.begun||i.date||'',K=esc(key);
+  const ids=new Set([key,i.ref,nd&&nd.id].filter(Boolean)),fd=S.notes.filter(n=>n.kind==='fdoc'&&n.v&&ids.has(n.devKey)&&(n.date||'')>=from),ph=S.photos.filter(p=>p.refType==='dev'&&ids.has(p.refId)&&(p.added||'')>=from);
+  const nm=wkDev(i.ref),lt=i.loto,b=(oc,l,g)=>`<button class="btn ${g?'ghost ':''}sm" onclick="${oc}">${l}</button>`,sq=nm.replace(/['"\\]/g,'');
+  const st=[['등록',1,esc(i.date||'')+(i.due?' · 기한 '+esc(i.due):''),b(`editIssue('${id}')`,'✏️ 고치기',1)],
+    ['격리',lt==='na'||!!lt&&/^(\d+)\/\1 /.test(lt.n),lt==='na'?'해당 없음':lt?'LOTO '+esc(lt.date)+' · '+esc(lt.n):'',i.done?'':(iso?b(`wkLoto('${id}','${nd.id}')`,'🔒 LOTO',!!lt):'')+(lt?'':b(`wkSet('${id}',{loto:'na'})`,'해당 없음',1))+b(`wkPermit('${id}')`,'작업허가서',1)+b(iso?`docLotoGen('${nd.id}')`:'docLoto()','정전작업 절차서',1)],
+    ['작업',!!i.begun||i.done,i.begun?'시작 '+esc(i.begun):'',i.done?'':i.st==='doing'?b(`wkSet('${id}',{st:'',begun:''})`,'할 일로 되돌림',1):b(`wkSet('${id}',{st:'doing',begun:'${todayStr()}'})`,'작업 시작')],
+    ['기록·사진',fd.length+ph.length>0,fd.map(n=>`<a class="lk" onclick="openFdoc('${n.id}','','','${K}')">${esc((n.tag||'')+' '+(n.date||''))} ›</a>`).join(' ')+(ph.length?`<div class="photostrip" style="margin-top:6px">${ph.map(p=>`<div class="thumb"><img src="${p.dataUrl}" onclick="viewPhoto('${p.id}')"></div>`).join('')}</div>`:''),
+      key?['insp','man','photo'].filter(k=>FDOC_TYPES[k]).map(k=>b(`openFdoc(null,'${k}','${esc(sq)}','${K}')`,'＋ '+FDOC_TYPES[k].short,1)).join('')+b(`devAddPhoto('${K}','pic')`,'📎 사진',1):'<span class="muted">설비를 고르면 기록·사진을 붙일 수 있음</span>'],
+    ['완료',!!i.done,i.done?esc(i.doneDate||'')+(i.result?' · '+esc(i.result):''):'',i.done?b(`wkUndo('${id}')`,'되돌리기',1)+(i.promotedFaultId||i.kind==='fault'&&!x?'':b(`promoteIssue('${id}')`,'고장 이력으로',1)):b(`wkDone('${id}')`,'✓ 완료')]];
+  const cur=st.findIndex(q=>!q[1]);
+  window._cardNext='wk:'+id;
+  openModal(`<h3>${esc(i.title)}</h3><div class="muted"><b data-kc="${(WK_T[i.kind]||WK_T.work)[1]}" style="color:var(--kc)">${(WK_T[i.kind]||WK_T.work)[0]}</b> · ${i.done?'완료':i.st==='doing'?'진행 중':'할 일'}${i.time?' · '+esc(i.time)+'까지':''}</div>
+    ${nm?`<div class="tkid" style="margin:8px 0" onclick="openDevice('${esc(i.ref)}')"><span class="tkid-nm">${esc(nm)}</span><span class="tkid-arr">›</span></div>`:''}${i.note?`<div class="path-box" style="white-space:pre-wrap;margin:8px 0">${esc(i.note)}</div>`:''}${lawLinkHtml(i)}
+    <ol class="wk-st">${st.map(([t,ok,d,a],j)=>`<li class="${ok?'ok':j===cur?'cur':''}"><i>${ok?'✓':j+1}</i><div><b>${t}</b>${d?`<div class="d">${d}</div>`:''}<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px">${a}</div></div></li>`).join('')}</ol>
+    <div class="row" style="margin-top:12px"><div class="grow"></div><button class="btn ghost sm" onclick="closeModal()">닫기</button></div>`);
+  _nvOn('wkOpen',id,(i.title||'').slice(0,24));
+}
+async function wkSet(id,o){const i=S.issues.find(x=>x.id===id);if(!i)return;Object.assign(i,o);await saveRec('issues',i);render();wkOpen(id);}
+const wkUndo=id=>{const i=S.issues.find(x=>x.id===id);if(i)delete i.doneDate;return wkSet(id,{done:false});};
+function wkPermit(id){const i=S.issues.find(x=>x.id===id),x=i&&_wkRes(i.ref),e=i&&_wkEq(i);openPermit();$('#pm-e').value=e?e.name:x&&x.n?x.n.name:'';$('#pm-c').value=i?i.title:'';}
+function wkLoto(id,nid){startLoto(nid);if(S._loto)S._loto.wk=id;}
+function wkDone(id){
+  const i=S.issues.find(x=>x.id===id);if(!i)return;const e=_wkEq(i),f=i.kind==='fault';
+  openModal(`<h3>완료</h3><div class="muted">${esc(i.title)}</div><label>완료일</label><input id="wd-d" type="date" value="${todayStr()}">
+    ${f?'<label>원인</label><input id="wd-c">':''}<label>${f?'조치':'한 일'}</label><textarea id="wd-r" rows="3">${esc(i.result||'')}</textarea>
+    ${f&&e&&!i.promotedFaultId?`<label style="display:flex;gap:8px;align-items:center"><input id="wd-f" type="checkbox" checked style="width:auto">고장 이력에도 남기기</label>`:''}
+    <div class="row" style="margin-top:12px"><div class="grow"></div><button class="btn ghost sm" onclick="wkOpen('${id}')">취소</button><button class="btn sm" onclick="wkFin('${id}')">✓ 완료</button></div>`);
+}
+const _wkEq=i=>{const x=_wkRes(i.ref);if(!x)return null;const k=_devKeyOfRes(x);return x.e||S.equipment.find(e=>e.id===k)||null;};
+async function wkFin(id){
+  const i=S.issues.find(x=>x.id===id);if(!i)return;const e=_wkEq(i),v=q=>(($('#wd-'+q)||{}).value||'').trim(),d=v('d')||todayStr();
+  if($('#wd-f')&&$('#wd-f').checked&&e){const f={id:uid(),equipId:e.id,equipName:e.name||'',date:d,content:i.title,cause:v('c'),action:v('r'),blockRange:'',cost:'',note:'',fromIssue:id};await dbPut('faults',f);S.faults.push(f);i.promotedFaultId=f.id;}
+  Object.assign(i,{done:true,doneDate:d,result:v('r')});if(v('c'))i.cause=v('c');await saveRec('issues',i);closeModal();render();toast('완료');
+}
+function wkPick(ref){S._isRef=ref;const e=$('#is-dev');if(e)e.innerHTML=_isDev();}
+const _isDev=()=>S._isRef?`<div class="tkid"><span class="tkid-nm">${esc(wkDev(S._isRef))}</span><button class="btn ghost sm" type="button" aria-label="설비 빼기" onclick="wkPick('')">✕</button></div>`:devSearchBox('is-sr','pick','설비 이름·태그');
+const _wkOf=ids=>S.issues.filter(i=>!i.done&&i.ref&&ids.includes(i.ref)).map(i=>`<div class="item click" data-kc="${(WK_T[i.kind]||WK_T.work)[1]}" onclick="wkOpen('${i.id}')"><div class="t"><div class="n" style="white-space:normal">${esc(i.title)}</div><div class="d">${i.st==='doing'?'진행 중':'할 일'}${i.due?' · 기한 '+esc(i.due):''}</div></div></div>`).join('');
+function cardTodo(ref){ // 설비 카드 '＋ 작업 등록'
+  if(window.pcNewFor)return pcNewFor('issue',ref);
+  editIssue('',ref);const el=document.getElementById('is-t');if(el)el.focus();
 }
 /* 주소로 열기: ?hub=VCB-501(태그·노드 ID·이름) / ?q=검색어 — QR 스티커·PDF검색기 연동. 같은 이름이 여럿이면 설비 찾기 목록으로 */
 let _urlTries=0;
@@ -11472,7 +11544,7 @@ function openFromUrl(){
   const p=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1)),hub=p.get('hub'),hq=p.get('q'),act=p.get('do'),jn=p.get('join');
   if(jn){history.replaceState(history.state,'',location.pathname);shareJoin(jn);return;}
   if(act){history.replaceState(history.state,'',location.pathname); // 앱 아이콘 길게 누르기 바로가기(manifest shortcuts, v100)
-    if(act==='todo')editTodo('',todayStr());else if(act==='fdoc')go('work');else if(FDOC_TYPES[act])openFdoc(null,act);return;}
+    if(act==='todo')editTodo('',todayStr());else if(act==='fdoc'){S._wkT='doc';go('work');}else if(FDOC_TYPES[act])openFdoc(null,act);return;}
   if(!hub&&!hq)return;
   const ex=document.getElementById('exit-confirm');if(ex)ex.remove(); // 해시 이동이 뒤로가기로 새어 '종료할까요?'가 떴으면 지운다
   if(!S.tree.length&&!S._share&&_urlTries++<100)return setTimeout(openFromUrl,200); // ponytail: 시드 주입(비동기) 끝날 때까지 0.2초 간격 최대 20초
@@ -11581,7 +11653,7 @@ function _devNext(e){const y=String(new Date().getFullYear());
 function cardSum(keys,e,nIss){
   const last=_devRecs(keys,e)[0],nx=_devNext(e);
   const qd=[...keys].map(k=>(S._qr||{})[k]).find(Boolean);
-  const P=[last&&`🗓 최근 <b>${esc(last[0])}</b> ${esc(last[1])}`,nx&&`다음 <b>${esc(nx)}</b>`,nIss&&`현안 <b style="color:var(--danger)">${nIss}</b>`,qd&&'🏷 QR'].filter(Boolean);
+  const P=[last&&`🗓 최근 <b>${esc(last[0])}</b> ${esc(last[1])}`,nx&&`다음 <b>${esc(nx)}</b>`,nIss&&`작업 <b style="color:var(--danger)">${nIss}</b>`,qd&&'🏷 QR'].filter(Boolean);
   return P.length?`<div class="path-box" style="margin-top:6px">${P.join(' · ')}</div>`:'';
 }
 /* v290 읽기 공유(플랜 2) — 공유본 = 설비 키별 {n 이름, r 기본 정보 표, p 보호기기, h 최근 기록, x 다음 정비, i 열린 현안}. 계통 연결·로직·도면은 안 넣음.
@@ -11652,10 +11724,10 @@ function shareCard(k){
   const it=(t,d)=>`<div class="item"><div class="t"><div class="n" style="white-space:normal">${esc(t)}</div>${d?`<div class="d">${esc(d)}</div>`:''}</div></div>`,
     box=(t,b)=>`<div class="card" style="margin:8px 0;padding:10px 12px"><div style="font-weight:600;margin-bottom:8px">${t}</div>${b}</div>`;
   openModal(`<h3>${esc(x.n)}</h3><div class="muted">공유본 ${esc(S._share.at.slice(0,10))} 기준 · 읽기 전용</div>
-    ${x.h[0]||x.x||x.i.length?`<div class="path-box" style="margin-top:6px">${[x.h[0]&&`🗓 최근 <b>${esc(x.h[0][0])}</b> ${esc(x.h[0][1])}`,x.x&&`다음 <b>${esc(x.x)}</b>`,x.i.length&&`현안 <b style="color:var(--danger)">${x.i.length}</b>`].filter(Boolean).join(' · ')}</div>`:''}
+    ${x.h[0]||x.x||x.i.length?`<div class="path-box" style="margin-top:6px">${[x.h[0]&&`🗓 최근 <b>${esc(x.h[0][0])}</b> ${esc(x.h[0][1])}`,x.x&&`다음 <b>${esc(x.x)}</b>`,x.i.length&&`작업 <b style="color:var(--danger)">${x.i.length}</b>`].filter(Boolean).join(' · ')}</div>`:''}
     ${box('🛡 기본 정보',_basicTbl(x.r)+(x.p.length?`<div>${x.p.map(s=>`<span class="badge b-gray" style="margin:2px 4px 2px 0;white-space:normal">${esc(s)}</span>`).join('')}</div>`:''))}
     ${x.t?box('⚙️ 공정 설비 — '+esc(x.t[0]),`<div style="white-space:pre-wrap;font-size:14px;line-height:1.6">${esc(x.t[1])}</div>`):''}
-    ${x.i.length?box('🔧 현안',x.i.map(([d,t])=>it(t,d&&'목표 '+d)).join('')):''}
+    ${x.i.length?box('🔧 작업',x.i.map(([d,t])=>it(t,d&&'목표 '+d)).join('')):''}
     ${x.h.length?box('📝 최근 기록',x.h.map(([d,t])=>it(t,d)).join('')):''}
     <div class="row" style="gap:6px;margin-top:8px"><button class="btn grow" onclick="subForm('${esc(k)}')">✍️ 점검 기록 보내기</button><button class="btn ghost sm" onclick="closeModal()">닫기</button></div>`);
   return true;
@@ -12053,12 +12125,12 @@ function vTrg(){
 function dtCard(no){
   const x=S._dt.items.find(y=>y.no===no);if(!x)return false;
   openModal(`${nmHead('DT'+x.no,x.n)}<div class="muted">DCS 공정 설비 · 운영부서 DCS-TWIN</div>
-    <div class="card" style="margin:8px 0;padding:10px 12px">${_dtBody(x,'')}</div><button class="btn sm full" onclick="closeModal()">닫기</button>`);
+    <div class="card" style="margin:8px 0;padding:10px 12px">${_dtBody(x,'')}</div>${_wkOf(['DT'+no])}<div class="row" style="gap:6px"><button class="btn sm grow" onclick="cardTodo('DT${no}')">＋ 작업 등록</button><button class="btn ghost sm" onclick="closeModal()">닫기</button></div>`);
   return true;
 }
 const _navOf=v=>v==='tree'&&S._treeSubTab==='zone'?'find':({tree:'more',rel:'more',trg:'more',equip:'more',docfind:'more',man:'more',eqlink:'more',insp:'home',chk:'home'})[v]||v;
 const VIEWS={rel:()=>vRel(),trg:()=>vTrg(),eqlink:()=>vEqLink(),find:vFind,work:vWork,home:vHome,equip:vEquip,tree:vTree,insp:vInsp,chk:vChk,docfind:vDocFind,more:vMore,spare:vSpare,budget:vBudget,stats:vStats,study:vStudy,law:vLaw,proc:vProc,notes:vNotes,vault:vVault,ecms:vEcms,trip:vTrip,kb:vKb,man:()=>manPanel()+'<div class="botpad"></div>'};
-const TITLES={rel:'보호요소',trg:'경보·트립',eqlink:'설비 연결',find:'설비 찾기',work:'작업 — 현장 문서·LOTO',home:'전력계통과 업무',docfind:'도면 찾기',equip:'설비 마스터',tree:'전원계통·차단범위',insp:'법정검사',chk:'주기 체크리스트',more:'더보기',spare:'예비품 재고',budget:'예산 집계',stats:'실적 요약',study:'계통 학습',law:'법령 내비게이터',proc:'매뉴얼 진행 추적',notes:'업무 메모',vault:'🔐 보안 금고',ecms:'ECMS 통신 점검',trip:'출장비 산출내역서',kb:'기초 공부',man:'매뉴얼'};
+const TITLES={rel:'보호요소',trg:'경보·트립',eqlink:'설비 연결',find:'설비 찾기',work:'작업',home:'전력계통과 업무',docfind:'도면 찾기',equip:'설비 마스터',tree:'전원계통·차단범위',insp:'법정검사',chk:'주기 체크리스트',more:'더보기',spare:'예비품 재고',budget:'예산 집계',stats:'실적 요약',study:'계통 학습',law:'법령 내비게이터',proc:'매뉴얼 진행 추적',notes:'업무 메모',vault:'🔐 보안 금고',ecms:'ECMS 통신 점검',trip:'출장비 산출내역서',kb:'기초 공부',man:'매뉴얼'};
 /* v104 메뉴 사용 기록 — 이 기기 meta 'usage'에만(서버로 안 보냄). 2주쯤 쓴 뒤 안 쓰는 메뉴를 고르는 근거. 더보기 › 자가진단 › 📊 */
 function useHit(k){
   const u=S._use||(S._use={since:todayStr(),n:{}});u.n[k]=(u.n[k]||0)+1;
