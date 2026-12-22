@@ -591,7 +591,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v333'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v334'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -5960,6 +5960,7 @@ function _cirCk(b,c,r,codes){
   const P=T.filter(x=>g.test(x.g));if(/변압기 보호/.test(nm))return one(P.filter(hit));
   return (me&&(one(P.filter(x=>ro(x.ko)===me&&hit(x)))||one(P.filter(x=>ro(x.ko)===me&&near(x)))))||(codes[0]==='26W'?one(P.filter(hit)):null)||(codes[0]==='27'||!/^(in|tie|ess)$/.test(me)?one(P.filter(x=>hit(x)&&(!ro(x.ko)||(/피더/.test(nm)&&/피더/.test(x.ko))))):null);
 }
+const _cirKd=ks=>{const K=(S._trg||{}).kinds||[],k=ks.length?K.find(k=>k.codes.some(c=>ks.some(q=>_ansiEq(c,q)))):null;return k?`<div class="cir-ck">${k.c.slice(0,4).map((t,i)=>`<div>${i+1}. ${esc(t)}</div>`).join('')}<span class="muted">${esc(k.n)} 유형 점검(제안)</span></div>`:'';}; // v334 딱 맞는 신호가 없는 요소
 const _cirCkH=x=>{const i=S._trg.items.indexOf(x);return `<div class="cir-ck">${_trgCks(x).slice(0,4).map((o,j)=>`<div>${j+1}. ${esc(o.t)}</div>`).join('')}<a class="lk" onclick="trgSheet(${i})">점검 기록 — ${esc(x.ko)} ›</a></div>`;};
 function _cirSld(b,live){ // 앞뒤 단선도: 윗단 차단기 → 모선 → 이 차단기 → 아랫단
   const nm=(x,m)=>esc(_kdShort((x.name||'').replace(/\s*\(.*$/,''),m||26)),box=x=>`<div class="zc-box ${live.has(x.id)?'on':''}" onclick="nodeTap('${x.id}')">${nm(x)}<small>${esc(x.voltage||'')}</small></div>`;
@@ -5976,7 +5977,7 @@ function _cirSld(b,live){ // 앞뒤 단선도: 윗단 차단기 → 모선 → �
 }
 const nodeTap=id=>{const n=nodeById(id);if(!n)return;n.type==='load'||n.type==='breaker'?openCard(id):nodeMenu(id);};
 function circH(b,n,c,more,o,G,live){
-  const r=_relOf(b.id)||_relOf(n.id),sec=(t,b)=>b?`<div class="cir-h">${t}</div>${b}`:'',els=r?r.el:[],used=new Set();
+  const fk=c&&_cirOf(c.tag)?c.tag:b.id,r=_relOf(b.id)||_relOf(n.id),sec=(t,b)=>b?`<div class="cir-h">${t}</div>${b}`:'',els=r?r.el:[],used=new Set();
   const elR=e=>`<div class="cir-e"><b>${esc(e[0])}</b> ${esc((RLY_NM[e[0]]||[''])[0])}${e[2]?' · '+esc(e[2]):''}${e[3]?`<div class="lf-s">${esc(e[3])}</div>`:''}</div>`;
   const line=(bd,k,t,rt,body)=>`<details class="cir-d"><summary><span class="cir-b"${_kc(k)}>${esc(bd)}</span><span class="cir-t">${t}</span><span class="cir-m">${esc(rt||'')}</span></summary><div class="cir-x">${body||'<span class="muted">도면에 더 적힌 것 없음</span>'}</div></details>`;
   const same=k=>`<a class="lk" onclick="openDevice('RL:${esc(k)}')">${esc(k)} 쓰는 다른 회로 ›</a>`;
@@ -5984,8 +5985,8 @@ function circH(b,n,c,more,o,G,live){
     const cs=_ansi((t.relay||'')+' · '+(t.label||'')),lo=(String(t.label||'').match(/\b86[A-Z]?\b/)||[])[0],E=els.filter(e=>e[1]==='T'&&cs.some(k=>_ansiEq(k,e[0])));E.forEach(e=>used.add(e));
     const ck=t.cause==='manual'?null:_cirCk(b,c,r,cs),k=cs[0];
     return line(k||(t.cause==='manual'?'수동':lo||(t.cause==='protect'?'보호':'연동')),k?_relKc(k)[0]:t.cause==='protect'?'o':t.cause==='interlock'?'c':'',esc(t.label),[t.lockout&&(t.lockout==='86'||/^86/.test(t.lockout)?'락아웃 '+t.lockout:t.lockout),t.delay].filter(Boolean).join(' · '),
-      [t.relay&&!E.length?`<div>${esc(t.relay)}</div>`:'',E.map(elR).join(''),(t.symptom||[]).length?`<div>이럴 때: ${t.symptom.map(esc).join(', ')}</div>`:'',(t.sendTo||[]).length?`<div class="lf-send">→ ${t.sendTo.map(esc).join(' / ')}</div>`:'',t.note?`<div class="lf-s">${esc(t.note)}</div>`:'',ck?_cirCkH(ck):'',E.length?same(E[0][0]):''].join(''));}).join('');
-  tr+=els.filter(e=>e[1]==='T'&&!used.has(e)).map(e=>{const ck=_cirCk(b,c,r,[e[0]]);return line(e[0],_relKc(e[0])[0],esc((RLY_NM[e[0]]||[e[0]])[0]),[r.lo&&'락아웃 '+r.lo,e[2]].filter(Boolean).join(' · '),`<div>${esc((RLY_NM[e[0]]||['',''])[1])}</div>${e[3]?`<div class="lf-s">${esc(e[3])}</div>`:''}${ck?_cirCkH(ck):''}${same(e[0])}`);}).join('');
+      [t.relay&&!E.length?`<div>${esc(t.relay)}</div>`:'',E.map(elR).join(''),(t.symptom||[]).length?`<div>이럴 때: ${t.symptom.map(esc).join(', ')}</div>`:'',(t.sendTo||[]).length?`<div class="lf-send">→ ${t.sendTo.map(esc).join(' / ')}</div>`:'',t.note?`<div class="lf-s">${esc(t.note)}</div>`:'',ck?_cirCkH(ck):t.cause==='manual'?'':_cirKd(cs),E.length?same(E[0][0]):''].join(''));}).join('');
+  tr+=els.filter(e=>e[1]==='T'&&!used.has(e)).map(e=>{const ck=_cirCk(b,c,r,[e[0]]);return line(e[0],_relKc(e[0])[0],esc((RLY_NM[e[0]]||[e[0]])[0]),[r.lo&&'락아웃 '+r.lo,e[2]].filter(Boolean).join(' · '),`<div>${esc((RLY_NM[e[0]]||['',''])[1])}</div>${e[3]?`<div class="lf-s">${esc(e[3])}</div>`:''}${ck?_cirCkH(ck):_cirKd([e[0]])}${same(e[0])}`);}).join('');
   const oth=els.filter(e=>e[1]!=='T'),al=(c&&c.alarm)||[];
   if(oth.length||al.length)tr+=`<details class="cir-d"><summary><span class="cir-b">경보</span><span class="cir-t">떨어지지는 않는 것</span><span class="cir-m">${oth.length+al.length}</span></summary><div class="cir-x">${al.map(a=>`<div>🔔 ${esc(a.label)}${a.act?`<div class="lf-s">${esc(a.act)}</div>`:''}</div>`).join('')}${oth.map(e=>`<div class="cir-e">${_relB(e[1])} <b>${esc(e[0])}</b> ${esc((RLY_NM[e[0]]||[''])[0])}${e[2]?' · '+esc(e[2]):''}${e[3]?`<div class="lf-s">${esc(e[3])}</div>`:''}</div>`).join('')}</div></details>`;
   const blk=[...new Set(((c&&c.trip)||[]).flatMap(t=>(t.sendTo||[]).filter(s=>/차단 \(/.test(s))))],ln=(i,h,oc)=>`<div class="cir-l${oc?' click':''}"${oc?` onclick="${oc}"`:''}><span>${i}</span><div>${h}</div></div>`;
@@ -5995,12 +5996,12 @@ function circH(b,n,c,more,o,G,live){
   const re=(lo.length?ln('🔐',`락아웃 ${lo.map(esc).join(' · ')} 복귀 <span class="muted">원인 확인 뒤</span>`):'')+(c&&c.close&&c.close.terms?fold(c.kind==='dcs'?'기동·개폐 조건':'투입 조건 (모두)',c.close):'')+(c&&c.transferClose&&c.transferClose.terms?fold(esc(c.transferClose.label||'전환 투입'),c.transferClose):'');
   const dg=G.map(g=>{const main=!/선택|나오는|같은 전압/.test(g.t),ch=g.items.map(it=>{it.grp=g.items;const i=window._hubItems.push(it)-1;return `<button class="chip${it.d||it.trg!=null?'':' off'}" onclick="hubGo(${i})">${main?esc(g.t.replace(/^\S+\s/,''))+' ':''}${esc((it.no||'').replace(/^602-\d-E-/,''))}${it.page>1?' · '+it.page+'쪽':''}</button>`;}).join('');
     return main?ch:`<details class="cir-d" style="width:100%"><summary><span class="cir-t">${esc(g.t)}</span><span class="cir-m">${g.items.length}</span></summary><div class="cir-r" style="margin:6px 0">${ch}</div></details>`;}).join('');
-  const lcB=[c,...more].filter(Boolean).map(x=>`<button class="btn ghost sm" onclick="openLogicCard('${esc(x.tag)}')">⚡ ${esc(x.tag)} 로직 전체</button>`).join('');
+  const lcB=[c,...more].filter(Boolean).map(x=>`<button class="btn ghost sm" onclick="openLogicCard('${esc(x.tag)}',1)">⚡ ${esc(x.tag)} 로직 전체</button>`).join('');
   const al2=S._trg?S._trg.items.map((x,i)=>({x,i})).filter(({x})=>_trgCir(x).some(y=>y.n.id===b.id)||[c,...more].some(q=>q&&(x.lg||[]).includes(q.tag))):[];
   return _cirSld(b,live)+(r?`${_relIed(r).map(_iedRow).join('')}${r.note?`<div class="section-note">${esc(r.note)}</div>`:''}`:'')
-    +sec('1 무엇이 떨어뜨리나',tr)+(al2.length?`<details class="cir-d"><summary><span class="cir-b" data-kc="r">경보</span><span class="cir-t">이 회로에 걸린 트립·경보 신호</span><span class="cir-m">${al2.length}</span></summary><div class="cir-x">${al2.map(({x,i})=>`<div class="click" style="padding:4px 0" onclick="trgSheet(${i})">${esc(x.ko)} ›</div>`).join('')}</div></details>`:'')
+    +sec('1 무엇이 떨어뜨리나',tr)+(al2.length?`<details class="cir-d" data-al><summary><span class="cir-b" data-kc="r">경보</span><span class="cir-t">이 회로에 걸린 트립·경보 신호</span><span class="cir-m">${al2.length}</span></summary><div class="cir-x">${al2.map(({x,i})=>`<div class="click" data-ti="${i}" style="padding:4px 0" onclick="trgSheet(${i})">${esc(x.ko)} ›</div>`).join('')}</div></details>`:'')
     +sec('2 떨어지면',dn)+sec('3 다시 넣으려면',re)+(c&&(c.field||[]).length?`<details class="cir-d"><summary><span class="cir-t">실무 포인트</span><span class="cir-m">${c.field.length}</span></summary><div class="cir-x">${c.field.map(f=>`<div>· ${esc(f)}</div>`).join('')}</div></details>`:'')
-    +sec('4 근거 도면',dg?`<div class="cir-r">${dg}</div>`:'')+(r?`<div class="muted" style="margin-top:4px">보호요소 근거 ${esc(r.dwg)}</div>`:'')+(lcB?`<div class="cir-r" style="margin-top:8px">${lcB}</div>`:'');
+    +sec('4 근거 도면',`<div class="cir-r">${dg}<button class="chip" onclick="closeModal();dcsSearch2('${esc(c?c.tag:b.name)}')">🔎 도면 글자 검색</button><button class="chip" onclick="hubFav('${esc(fk)}')">${(S._fav||[]).some(x=>x.key===fk)?'★ 즐겨찾기 해제':'☆ 즐겨찾기'}</button></div>`)+(r?`<div class="muted" style="margin-top:4px">보호요소 근거 ${esc(r.dwg)}</div>`:'')+(lcB?`<div class="cir-r" style="margin-top:8px">${lcB}</div>`:'');
 }
 function openCard(id){
   const n=nodeById(id);if(!n){toast('노드 없음');return;}
@@ -6153,7 +6154,7 @@ function nodeMenu(id){
     ${n.type==='bus'?devSec(id,'',null,{short:_kdShort((n.name||'').replace(/\s*\(.*$/,''),30).replace(/['"\\]/g,''),tk:_normTag((n.name||'').replace(/\s*\(.*$/,''))}):''}
     ${(L=>L.length?_nf('eqs',`🗄 딸린 설비 <span class="cnt">${L.length}</span>`,_eqsH(L)):'')(_eqsOf(n))}
     <div class="hubb nm">${n.type==='bus'||n.type==='source'?'':`<button class="btn" onclick="openCard('${id}')">🪪 설비 카드</button>`}<button class="btn" onclick="closeModal();openHub('${id}')">🧭 도면·로직 허브</button>
-      ${logicByTag(n)?`<button class="btn" onclick="openLogicCard('${id}')">⚡ 로직 카드</button>`:''}${_lcMoreOf(n).map(c=>`<button class="btn ghost" onclick="openLogicCard('${c.tag}')">⚡ ${esc(c.tag)}</button>`).join('')}
+      ${logicByTag(n)?`<button class="btn" onclick="openLogicCard('${id}')">⚡ 로직 카드</button>`:''}${_lcMoreOf(n).map(c=>`<button class="btn ghost" onclick="openLogicCard('${c.tag}',1)">⚡ ${esc(c.tag)}</button>`).join('')}
       ${n.type==='load'||isBrk?`<button class="btn" onclick="startLoto('${id}')">🔒 LOTO 시작</button>`:''}
       ${n.parentId&&nodeById(n.parentId)?`<button class="btn ghost" onclick="nodeMenu('${n.parentId}')">↑ 상위 ${esc(_kdShort(nodeById(n.parentId).name,14))}</button>`:''}</div>
     ${nodeContents(n)}
@@ -7800,7 +7801,7 @@ function logicSchemSvg(c){
     <div style="font-size:11px;color:var(--dim);margin-bottom:6px">
       실선(초록) = 회선번호로 두 도면이 이어진 조건 · 점선(회색) = 배선 없는 조건(IED 내부 로직·기계 인터록) ·
       좌우로 밀어서 보세요</div>
-    ${(hidden>0||S._schemFull)?`<button class="btn ghost sm" onclick="S._schemFull=!S._schemFull;openLogicCard(S._logicArg)">
+    ${(hidden>0||S._schemFull)?`<button class="btn ghost sm" onclick="S._schemFull=!S._schemFull;openLogicCard(S._logicArg,1)">
       ${S._schemFull?'▲ 주요 회선만':'▼ 전체 회선 보기 ('+hidden+'행 더)'}</button>`:''}`;
 }
 /* v81: 쉬운 로직도 — 로직 카드의 구조화 데이터(close 조건 트리·trip 목록·alarm)를 비전문가도 읽는 흐름도로 다시 그린다.
@@ -7834,7 +7835,17 @@ function logicFlowHtml(c){
   if((c.alarm||[]).length)h+=`<div class="lf-box"><div class="lf-h">③ 경보만 울리는 경우 (꺼지지는 않음)</div>${c.alarm.map(a=>`<div class="lf-t"><span style="flex:none">🔔</span><div>${esc(a.label)}${a.act?`<div class="lf-s">${esc(a.act)}</div>`:''}</div></div>`).join('')}</div>`;
   return h;
 }
-function openLogicCard(nodeIdOrTag){
+/* v334 로직 카드·기기 노드가 회로 하나로 정해지면 그 노드, 묶음·DCS 카드면 null */
+function _cirOf(key){
+  const n=nodeById(key);if(n)return n.type==='breaker'||n.type==='load'?n:null;
+  const M=_tcG(),k='C:'+_normTag(key);if(M.has(k))return M.get(k);
+  const c=(S.logic||[]).find(x=>_normTag(x.tag)===_normTag(key)),L=new Map();
+  if(c&&c.kind!=='dcs')S.tree.forEach(n=>{if((n.type==='breaker'||n.type==='load')&&logicByTag(n)===c){const b=_cbOf(n)||n;L.set(b.id,b);}});
+  const r=L.size===1?[...L.values()][0]:null;M.set(k,r);return r;
+}
+const cirOpen=n=>{openCard(n.id);cardSecGo('circ');};
+function openLogicCard(nodeIdOrTag,full){
+  if(!full){const x=_cirOf(nodeIdOrTag);if(x&&logicByTag(x)){cirOpen(x);return;}}
   S._logicArg=nodeIdOrTag; // [전체 회선] 토글이 같은 카드를 다시 열 때 쓴다
   const n=nodeById(nodeIdOrTag);
   const c=n?logicByTag(n):(S.logic||[]).find(x=>_normTag(x.tag)===_normTag(nodeIdOrTag));
@@ -9894,7 +9905,7 @@ function _recPush(kind,o,keyf){
 }
 function hubFav(key){
   const f=S._fav||(S._fav=[]),i=f.findIndex(x=>x.key===key);
-  if(i>=0)f.splice(i,1);else{const h=(_rec().hubs||[]).find(x=>x.key===key);f.push({key,label:h?h.label:key});}
+  if(i>=0)f.splice(i,1);else{const h=(_rec().hubs||[]).find(x=>x.key===key);f.push({key,label:h?h.label:_kdShort((nodeById(key)||{}).name||key,30)});}
   _metaSave('fav',f);openHub(key);
 }
 function sibOpen(list,idx,tag){ // list=[{id,page}] — 같은 묶음의 이전/다음 시트로 넘기며 본다
@@ -9907,13 +9918,14 @@ function hubGo(i){
   const sibs=(it.grp||[]).filter(x=>x.d).map(x=>({id:x.d.id,page:x.page||1})),idx=Math.max(0,sibs.findIndex(x=>x.id===it.d.id&&x.page===(it.page||1)));
   sibOpen(sibs.length?sibs:[{id:it.d.id,page:it.page||1}],sibs.length?idx:0,window._hubTag);
 }
-function openHub(key){
+function openHub(key,full){
   const n=nodeById(key)||null;
   const c=n?logicByTag(n):(S.logic||[]).find(x=>_normTag(x.tag)===_normTag(key))||null;
   const nn=n||(c?_nodeForCard(c):null);
   if(!c&&!nn){toast('기기 정보 없음');return;}
   const k=c?c.tag:nn.id,ttl=c?c.tag:nn.name;
   _recPush('hubs',{key:k,label:ttl},'key');
+  const cn=!full&&_cirOf(k);if(cn){cirOpen(cn);return;} // v334 회로에 도면·즐겨찾기·글자 검색이 다 있음
   const G=hubDwgs(c,nn);window._hubItems=[];window._hubTag=c?c.tag:nn.name;
   const fav=(S._fav||[]).some(x=>x.key===k),cnt=x=>Array.isArray(x)?x.length:0;
   const groups=G.map(g=>`<div class="muted" style="margin-top:12px">${g.t} <span class="cnt">${g.items.length}</span></div>
@@ -9927,7 +9939,7 @@ function openHub(key){
     ${c?`<div class="muted" style="margin-top:4px">트립 ${cnt(c.trip)} · 경보 ${cnt(c.alarm)} · 회선 ${cnt(c.circuits)} · 확신도 ${esc(c.conf||'-')}</div>`:''}
     ${c&&(c.field||[]).length?`<div class="path-box" style="margin-top:8px">${c.field.slice(0,2).map(esc).join('<br>')}</div>`:''}
     <div class="hubb">
-      ${c?`<button class="btn" onclick="closeModal();openLogicCard('${esc(c.tag)}')">⚡ 로직 카드</button>`:''}
+      ${c?`<button class="btn" onclick="closeModal();openLogicCard('${esc(c.tag)}',1)">⚡ 로직 카드</button>`:''}
       ${nn?`<button class="btn" onclick="closeModal();nodeMenu('${nn.id}')">🔌 계통 위치</button>`:''}
       <button class="btn ghost" onclick="closeModal();dcsSearch2('${esc(c?c.tag:nn.name)}')">🔎 도면 글자 검색</button>
       <button class="btn ghost" onclick="hubFav('${esc(k)}')">${fav?'★ 즐겨찾기 해제':'☆ 즐겨찾기'}</button>
@@ -12304,6 +12316,7 @@ const _cbNm=n=>(S._trg.cb||{})[n.id]||_kdShort(String(n.name||'').replace(/^#\d+
 const _cirRow=(x,i)=>{const L=_trgCir(x),h=L.map(({n,t})=>`<button class="btn ghost sm" onclick="cirGo('${n.id}',${i})">🔀 ${esc(t)}</button>`).join('');return !h?'':L.length>4?`<details class="nfold"><summary>🔀 회로 <span class="cnt">${L.length}</span></summary><div class="cir-r">${h}</div></details>`:`<div class="cir-r">${h}</div>`;};
 function cirGo(id,i){ // 회로 한 장으로 가서 이 신호의 보호 번호 줄을 편다
   openCard(id);cardSecGo('circ');const ks=_ansi(S._trg.items[i].en),A=[...document.querySelectorAll('#modal-root details[data-k="circ"] .cir-d')],f=q=>A.filter(d=>[...d.querySelectorAll(q)].some(b=>_ansi(b.textContent).some(k=>ks.some(q=>_ansiEq(k,q))))),D1=f('.cir-b'),D2=D1.length?D1:f('.cir-t,.cir-e b,.cir-x>div'),x=S._trg.items[i],lo=((x.en+' '+x.ko).match(/86[TUG](?![A-Z])/)||[/^변압기/.test(x.g)&&x.u===3?'86T':''])[0],D=D2.length||!lo?D2:A.filter(d=>d.querySelector('summary').textContent.includes(lo));
+  if(!D.length){const d=A.find(d=>'al' in d.dataset),r=d&&d.querySelector(`[data-ti="${i}"]`);if(r){r.style.fontWeight=700;D.push(d);}} // v334 번호 줄이 없는 신호(유면·온도·AVR)
   D.forEach(d=>d.open=true);if(D[0])D[0].scrollIntoView({block:'center'});
 }
 function _dvBox(x,w){const L=x.dv||[],h=_dvHit(x,(S._trgM||'sig')==='sig'?S._trgQ:''),row=d=>{const cb=_dvCb(d),tn=/^TN\d/.test(d[3]),ok=cb||(tn?nodeById(d[3]):_almOk(d[3]));
@@ -12317,7 +12330,7 @@ function trgSheet(i){const x=S._trg.items[i];if(!x)return;const on=S._trc&&S._tr
     <details class="nfold"><summary>근거 · 도면 · 로직 · 같은 유형</summary>
     ${_trgA(x)?'':`<div class="path-box">${S._trg.path[x.k].map((p,n)=>n?esc(p):`<b>${esc(x.ko)}</b>`).join(' → ')}</div>`}
     ${x.w?`<div class="lf-box"><div class="lf-h">${esc(x.src||(x.k==='E'?'근거':'도면'))}</div>${esc(x.w)}</div>`:''}${_dvBox(x)}
-    <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:6px">${x.code?`<button class="btn ghost sm" onclick="openDevice('RL:${esc(x.code)}')">🛡 ${esc(x.code)}</button>`:''}${x.dw?`<button class="btn ghost sm" onclick="trgDoc(${x.dw[0]},${x.dw[1]})">📐 로직 도면</button>`:''}${(x.lg||[]).filter(_almOk).map(c=>`<button class="btn ghost sm" onclick="openLogicCard('${esc(c)}')">⚡ ${esc(c)}</button>`).join('')}${x.kd!=null&&S._trg.kinds?`<button class="btn ghost sm" onclick="almSame(${x.kd})">같은 유형 ${S._trg.items.filter(y=>y.kd===x.kd).length}</button>`:''}${x.sq&&S._trg.seq?`<button class="btn ghost sm" onclick="closeModal();S._trgO=null;trgSet('_trgM','seq')">기동·정지 순서</button>`:''}</div></details>
+    <div class="row" style="margin:8px 0;flex-wrap:wrap;gap:6px">${x.code?`<button class="btn ghost sm" onclick="openDevice('RL:${esc(x.code)}')">🛡 ${esc(x.code)}</button>`:''}${x.dw?`<button class="btn ghost sm" onclick="trgDoc(${x.dw[0]},${x.dw[1]})">📐 로직 도면</button>`:''}${(x.lg||[]).filter(_almOk).map(c=>`<button class="btn ghost sm" onclick="openLogicCard('${esc(c)}',1)">⚡ ${esc(c)}</button>`).join('')}${x.kd!=null&&S._trg.kinds?`<button class="btn ghost sm" onclick="almSame(${x.kd})">같은 유형 ${S._trg.items.filter(y=>y.kd===x.kd).length}</button>`:''}${x.sq&&S._trg.seq?`<button class="btn ghost sm" onclick="closeModal();S._trgO=null;trgSet('_trgM','seq')">기동·정지 순서</button>`:''}</div></details>
     <div class="row" style="margin-top:10px;gap:6px"><button id="trg-on" class="btn ${on?'':'ghost'} sm" onclick="trgSig(${i})">${on?'✓ 뜬 신호':'＋ 뜬 신호로 기록'}</button><div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);_nvOn('trgSheet',i,x.ko,nodeById((x.eq||[])[0]));}
 function trgBody(){
   const g=S._trg,c=S._trc||{st:{},sig:[]};
