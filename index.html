@@ -393,7 +393,7 @@ mark{background:var(--warn);color:#111;border-radius:3px;padding:0 1px}
 .pf-arr{display:flex;gap:6px;height:20px}.pf-arr>div{flex:1;text-align:center;color:var(--dim);font-size:13px;line-height:20px}
 .pf-arr.mix>div{color:var(--accent)}
 .pf-cv{overflow:auto;max-height:78vh;touch-action:pan-x pan-y;background:#f7f9fb;border:1px solid var(--line);border-radius:4px;-webkit-overflow-scrolling:touch}
-.pf-cv svg{display:block;height:auto}.pf-sh{cursor:pointer}
+.pf-cv svg{display:block;height:auto}.ov-c{padding:8px}.ov-c .pf-cv{max-height:none}.ov-g{display:flex;flex-wrap:wrap;gap:0 12px;align-items:flex-start}.ov-g>.ov-c{flex:1.6 1 520px;min-width:0}.ov-g>div:last-child{flex:1 1 300px;min-width:0}.pf-sh{cursor:pointer}
 @keyframes pfflow{to{stroke-dashoffset:-28}}@keyframes pfspin{to{transform:rotate(360deg)}}@keyframes pffl{0%,100%{transform:scaleY(1);opacity:1}50%{transform:scaleY(.8);opacity:.75}}
 .pf-fl{stroke-dasharray:2 12;animation:pfflow 1.2s linear infinite}.pf-spin{transform-box:fill-box;transform-origin:center;animation:pfspin 2.6s linear infinite}.pf-flame{transform-box:fill-box;transform-origin:50% 100%;animation:pffl .9s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.pf-fl,.pf-spin,.pf-flame{animation:none}}.pf-sh:hover{filter:drop-shadow(0 0 4px rgba(37,99,201,.55))}
@@ -581,7 +581,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v328'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v329'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -646,7 +646,7 @@ async function loadAll(){
   try{S._sitemap=await dbGet('meta','sitemap');}catch(e){S._sitemap=null;} // v169 현장 배치도(설비 찾기 건물 지도)
   try{const z=await dbGet('meta','zones');S._zones=z&&z.zones||[];}catch(e){S._zones=[];}
   S._rndM={};try{for(const c of (S.checklists||[]).filter(c=>c.devs)){const v=await dbGet('meta',_rndKey(c));if(v)S._rndM[v.id]=v;}}catch(e){} // v220 순회 진행(이번 기간)
-  try{const f=await dbGet('meta','flows');S._flows=f&&f.flows||[];}catch(e){S._flows=[];}
+  try{const f=await dbGet('meta','flows');S._flows=f&&f.flows||[];S._flOv=f&&f.over||null;}catch(e){S._flows=[];S._flOv=null;}
   try{const t=await dbGet('meta','tripTpl');S._tripTpl=t?{name:t.name}:null;const c=await dbGet('meta','tripCfg');S._tripCfg=c||{};}catch(e){S._tripTpl=null;S._tripCfg={};} // v142: 출장비 양식 파일(meta, 백업·동기화 안 감)
   try{const h=await dbGet('meta','ecmsHubs');S._ecms=h?{hubs:h.hubs||[],cases:h.cases||[],stepImgs:h.stepImgs||{}}:{hubs:[],cases:[],stepImgs:{}};}catch(e){S._ecms={hubs:[],cases:[],stepImgs:{}};} // v139: ECMS 허브 표(IP는 코드에 없고 JSON 주입)
   try{const k=await dbGet('meta','kb');S._kb=k?{lessons:k.lessons||[],cards:k.cards||[]}:null;const r=await dbGet('meta','kbRead');S._kbRead=new Set((r&&r.ids)||[]);const w=await dbGet('meta','kbWrong');S._kbWrong=(w&&w.map)||{};}catch(e){S._kb=null;S._kbRead=new Set();S._kbWrong={};} // v230
@@ -1088,7 +1088,7 @@ async function _applyJson(kind,d){
     return `재물조사 ${n}건`;
   }
   if(kind==='공정흐름'){
-    await dbPut('meta',{id:'flows',flows:d.flows,added:todayStr()});S._flows=d.flows;
+    await dbPut('meta',{id:'flows',flows:d.flows,over:d.over||null,added:todayStr()});S._flows=d.flows;S._flOv=d.over||null;
     return `공정 흐름 ${d.flows.length}개`;
   }
   if(kind==='해석노트'){
@@ -3734,7 +3734,7 @@ function flowBrk(f){
   return `<div class="muted" style="margin:0 0 6px">${n}개 중 차단기 연결 ${n-miss}</div><div style="overflow-x:auto"><table class="xt pfb"><thead><tr><th>#</th><th>설비</th><th>대장</th><th>MCC › 차단기 › 정격</th></tr></thead><tbody>${h}</tbody></table></div>`;
 }
 (()=>{ // v299 그림 두 손가락 확대·축소(흐름도·지도·도면·층 도면 공통) — 손가락 사이 점을 기준으로, 끝나면 배율을 저장해 다시 그려도 유지
-  const KEY={'pf-svg':'_pfZ','sm-svg':'_smZ','fm-svg':'_fmZ','bf-svg':'_bfZ'};let P=null;
+  const KEY={'pf-svg':'_pfZ','ov-svg':'_ovZ','sm-svg':'_smZ','fm-svg':'_fmZ','bf-svg':'_bfZ'};let P=null;
   const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY)||1,W=sv=>+sv.dataset.w||sv.viewBox.baseVal.width;
   document.addEventListener('touchstart',e=>{if(e.touches.length!==2)return;const c=e.target.closest&&e.target.closest('.pf-cv'),sv=c&&c.querySelector('svg');if(!sv||!KEY[sv.id])return;
     const r=c.getBoundingClientRect(),t=e.touches;P={c,sv,d0:dist(t),w0:sv.getBoundingClientRect().width,mx:(t[0].clientX+t[1].clientX)/2-r.left,my:(t[0].clientY+t[1].clientY)/2-r.top,sx:c.scrollLeft,sy:c.scrollTop};},{passive:true});
@@ -3822,7 +3822,7 @@ function _pfFill(f){ // v293: 흐름 설비에 회선 노드가 없으면 대장
   f.steps.forEach(s=>s.items.forEach(x=>{if(!x.node&&(x.eq||[]).length===1&&!(x.parts||[]).length)x.node=m.get(x.eq[0])||'';(x.parts||[]).forEach(p=>{if(!p.node&&p.eq)p.node=m.get(p.eq)||'';});}));
 }
 function flowSvg(f){
-  _pfFill(f);const V=f.view,live=energizedSet([],{normal:true}),idx={},used=new Set();
+  if(!f.view.ov)_pfFill(f);const V=f.view,fs=V.fs||12,live=energizedSet([],{normal:true}),idx={},used=new Set();
   f.steps.forEach((s,si)=>s.items.forEach((x,ii)=>{idx[x.id]={x,si,ii};}));
   const box=Math.min(innerWidth,1400)-48,z=S._pfZ||Math.max(box/V.w,innerWidth<700?0.55:0.3);
   const mk=Object.entries(PF_LC).map(([k,[c]])=>`<marker id="pfa-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="${k==='gas'?3:6}" markerHeight="${k==='gas'?3:6}" orient="auto"><path d="M0,1 L10,5 L0,9 z" fill="${k==='gas'?'#5d6672':c}"/></marker>`).join('');
@@ -3842,18 +3842,37 @@ function flowSvg(f){
     const o=s.it&&idx[s.it],x=o&&o.x,hn=x&&(x.node||(x.parts||[]).some(p=>p.node)),on=hn&&_pfOn(x,live); // 회선이 계통 트리에 없으면 흰 점 — 가압 여부를 모름
     s._sp=!(x&&_pfEl(x)&&hn&&!on); // 팬·펌프는 무전압으로 확인된 것만 멈춤
     const sym=`<g filter="url(#pfsd)">${(PF_SYM[s.k]||PF_SYM.vessel)(s.x,s.y,s.w,s.h,s)}</g>`,t=s.t||(x&&x.name)||'',t2=s.t2||'';
-    const lp=s.lb||'b',tx=lp==='r'?s.x+s.w+7:lp==='l'?s.x-7:s.x+s.w/2,ty=lp==='t'?s.y-(t2?20:8):lp==='b'?s.y+s.h+15:s.y+s.h/2+4,ta=lp==='r'?'start':lp==='l'?'end':'middle';
-    const lab=t?`<text x="${tx}" y="${ty}" text-anchor="${ta}" font-size="12" font-weight="700" fill="#1f2a37" paint-order="stroke" stroke="#f7f9fb" stroke-width="4" stroke-linejoin="round">${esc(t)}${t2?`<tspan x="${tx}" dy="14" font-size="10.5" font-weight="500" fill="#5b6675">${esc(t2)}</tspan>`:''}</text>`:'';
-    const dot=x&&_pfEl(x)?`<circle cx="${s.x+s.w+1}" cy="${s.y-1}" r="5" fill="${!hn?'#fff':on?'#18b84a':'#a3abb5'}" stroke="${hn?'#fff':'#7a8491'}" stroke-width="1.6"/>`:'';
-    const nph=x?_flCnt(f,x):0,pm=nph?`<circle cx="${s.x-1}" cy="${s.y-1}" r="8" fill="#e8590c" stroke="#fff" stroke-width="1.6"/><text x="${s.x-1}" y="${s.y+3}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">${nph}</text>`:'';
+    const lp=s.lb||'b',tx=lp==='r'?s.x+s.w+7:lp==='l'?s.x-7:s.x+s.w/2,ty=lp==='t'?s.y-(t2?20:8):lp==='b'?s.y+s.h+fs+3:s.y+s.h/2+4,ta=lp==='r'?'start':lp==='l'?'end':'middle';
+    const lab=t?`<text x="${tx}" y="${ty}" text-anchor="${ta}" font-size="${fs}" font-weight="700" fill="#1f2a37" paint-order="stroke" stroke="#f7f9fb" stroke-width="${fs/3}" stroke-linejoin="round">${esc(t)}${t2?`<tspan x="${tx}" dy="14" font-size="10.5" font-weight="500" fill="#5b6675">${esc(t2)}</tspan>`:''}</text>`:'';
+    const dot=x&&_pfEl(x)?`<circle cx="${s.x+s.w+1}" cy="${s.y-1}" r="${fs*.42}" fill="${!hn?'#fff':on?'#18b84a':'#a3abb5'}" stroke="${hn?'#fff':'#7a8491'}" stroke-width="1.6"/>`:'';
+    const nph=x?V.ov?x.wk:_flCnt(f,x):0,pm=nph?`<circle cx="${s.x-1}" cy="${s.y-1}" r="${fs*.67}" fill="#e8590c" stroke="#fff" stroke-width="1.6"/><text x="${s.x-1}" y="${s.y-1+fs*.33}" text-anchor="middle" font-size="${fs*.88}" font-weight="700" fill="#fff">${nph}</text>`:'';
     const dim=hl&&s.it!==hid&&!hit.some(([px,py])=>near(px,py,s))?' opacity=".28"':''; // 경로 끝이 닿지 않는 설비는 흐리게
-    return o?`<g class="pf-sh"${dim} onclick="flowItem('${esc(f.id)}',${o.si},${o.ii})"><title>${esc(x.name)}</title><rect x="${s.x-6}" y="${s.y-6}" width="${s.w+12}" height="${s.h+12}" fill="transparent"/>${sym}${dot}${pm}${lab}</g>`:`<g${dim}>${sym}${lab}</g>`;}).join('');
+    return o?`<g class="pf-sh"${dim} onclick="${V.ov?`ovOpen('${esc(s.it)}')`:`flowItem('${esc(f.id)}',${o.si},${o.ii})`}"><title>${esc(x.name)}</title><rect x="${s.x-6}" y="${s.y-6}" width="${s.w+12}" height="${s.h+12}" fill="transparent"/>${sym}${dot}${pm}${lab}</g>`:`<g${dim}>${sym}${lab}</g>`;}).join('');
   g+=(V.bands||[]).map((b,i)=>{const t=esc(b.t),tw=t.length*14+24;return `<rect x="${b.x+10}" y="${b.y-11}" width="${tw}" height="22" rx="11" fill="${BC[i%6]}"/><text x="${b.x+22}" y="${b.y+5}" font-size="13" font-weight="700" fill="#fff" letter-spacing=".5">${t}</text>`;}).join(''); // 동 이름표는 선 위에
   g+=(V.texts||[]).map(t=>`<text x="${t.x}" y="${t.y}" font-size="${t.s||12}" ${t.b?'font-weight="700" ':''}fill="${esc(t.c||'#3b4754')}"${t.a?` text-anchor="${t.a}"`:''}>${esc(t.t)}</text>`).join('');
   const lg=[...used].map((k,i)=>{const [c,,n]=PF_LC[k];return `<g transform="translate(${16+i*104},${V.h+16})"><line x1="0" y1="0" x2="26" y2="0" stroke="${k==='gas'?'#8b95a1':c}" stroke-width="${k==='gas'?6:3}"/><text x="32" y="4" font-size="11.5" fill="#3b4754">${n}</text></g>`;}).join('');
   const chips=[...used].map(k=>{const [c,,n]=PF_LC[k];return `<button class="chip${hl===k?' on':''}" style="display:inline-flex;align-items:center;gap:6px" onclick="pfHL('${esc(f.id)}','${k}')"><i style="width:16px;height:4px;border-radius:2px;background:${k==='gas'?'#8b95a1':c}"></i>${n}</button>`;}).join('')+(hid?`<button class="chip on" onclick="pfHL('${esc(f.id)}','${esc(hl)}')">✕ ${esc((idx[hid]||{x:{}}).x.name||'')}</button>`:'');
-  return `<div class="fp-c" style="margin-bottom:6px">${chips}</div><div class="pf-cv"><svg id="pf-svg" data-w="${V.w}" viewBox="0 0 ${V.w} ${V.h+30}" style="width:${Math.round(V.w*z)}px" font-family="Pretendard,'Noto Sans KR',sans-serif"><defs><linearGradient id="pfm" x1="0" x2="1"><stop offset="0" stop-color="#aab5c1"/><stop offset=".3" stop-color="#e9eef3"/><stop offset=".48" stop-color="#fff"/><stop offset=".75" stop-color="#d3dae2"/><stop offset="1" stop-color="#9ea9b6"/></linearGradient><linearGradient id="pfo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dde3ea"/></linearGradient><radialGradient id="pfr" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#dfe5ec"/><stop offset="1" stop-color="#aeb9c5"/></radialGradient><linearGradient id="pff" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e8590c"/><stop offset=".6" stop-color="#f6a623"/><stop offset="1" stop-color="#ffe27a"/></linearGradient><filter id="pfsd" x="-10%" y="-10%" width="130%" height="130%"><feDropShadow dx="1.5" dy="2.5" stdDeviation="1.8" flood-color="#1d2733" flood-opacity=".22"/></filter><pattern id="pfg" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#f7f9fb"/><path d="M24,0 L0,0 0,24" fill="none" stroke="#e6ebf0" stroke-width="1"/></pattern>${mk}</defs>${g}${lg}</svg></div>
-    <div class="muted" style="margin-top:6px">● <span style="color:var(--ok)">초록</span> = 급전 회선 평상시 가압(운전 여부 아님) · ○ 흰 점 = 계통 트리에 회선 없음 · 설비를 누르면 모터 사양·전원 · 손가락으로 밀어 이동${f.src?`<br>근거: ${esc(f.src)}`:''}</div>`;
+  return `<div class="${V.ov?'chips one':'fp-c'}" style="margin-bottom:6px">${chips}</div><div class="pf-cv"><svg id="${V.ov?'ov-svg':'pf-svg'}" data-w="${V.w}" viewBox="0 0 ${V.w} ${V.h+(V.ov?0:30)}" style="width:${V.ov?S._ovZ?Math.round(V.w*S._ovZ)+'px':'100%':Math.round(V.w*z)+'px'}" font-family="Pretendard,'Noto Sans KR',sans-serif"><defs><linearGradient id="pfm" x1="0" x2="1"><stop offset="0" stop-color="#aab5c1"/><stop offset=".3" stop-color="#e9eef3"/><stop offset=".48" stop-color="#fff"/><stop offset=".75" stop-color="#d3dae2"/><stop offset="1" stop-color="#9ea9b6"/></linearGradient><linearGradient id="pfo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dde3ea"/></linearGradient><radialGradient id="pfr" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#dfe5ec"/><stop offset="1" stop-color="#aeb9c5"/></radialGradient><linearGradient id="pff" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e8590c"/><stop offset=".6" stop-color="#f6a623"/><stop offset="1" stop-color="#ffe27a"/></linearGradient><filter id="pfsd" x="-10%" y="-10%" width="130%" height="130%"><feDropShadow dx="1.5" dy="2.5" stdDeviation="1.8" flood-color="#1d2733" flood-opacity=".22"/></filter><pattern id="pfg" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#f7f9fb"/><path d="M24,0 L0,0 0,24" fill="none" stroke="#e6ebf0" stroke-width="1"/></pattern>${mk}</defs>${g}${V.ov?'':lg}</svg></div>${V.ov?'':`
+    <div class="muted" style="margin-top:6px">● <span style="color:var(--ok)">초록</span> = 급전 회선 평상시 가압(운전 여부 아님) · ○ 흰 점 = 계통 트리에 회선 없음 · 설비를 누르면 모터 사양·전원 · 손가락으로 밀어 이동${f.src?`<br>근거: ${esc(f.src)}`:''}</div>`}`;
+}
+/* v329 전체 계통 한 장 — 공정흐름 자료의 over(칸 배치·선)를 flowSvg로 그대로 그림. 설비마다 go = ['흐름id|설비id'…] → 누르면 상세 설비·흐름도·목록 */
+const _ovGo=q=>q.go.map(g=>{const [fi,ii]=g.split('|'),f=S._flows.find(x=>x.id===fi);let r=null;f&&f.steps.forEach((s,si)=>s.items.forEach((x,k)=>{if(x.id===ii)r={f,si,k,x};}));return r;}).filter(Boolean);
+function ovFlow(){
+  const O=S._flOv,W=_astWk().w,ko=nmLang()==='ko';S._flows.forEach(_pfFill);
+  const items=O.shapes.map(q=>{const L=_ovGo(q),P=L.flatMap(o=>[{node:o.x.node,eq:(o.x.eq||[])[0]},...(o.x.parts||[])]).filter(p=>p.node||p.eq),R=new Set(P.flatMap(p=>[p.node,p.eq]).filter(Boolean));
+    return {id:q.it,name:ko?q.ko:q.en,parts:P,wk:[...R].reduce((a,k)=>a+(W[k]||0),0)};});
+  return {id:'OV',steps:[{name:'',items}],view:O};
+}
+function ovCard(){
+  const nm=id=>(S._flows.find(f=>f.id===id)||{}).name;
+  return `<div class="card ov-c">${flowSvg(ovFlow())}<div class="chips one" style="margin-top:8px">${S._flOv.more.filter(nm).map(id=>`<button class="chip" onclick="ovFlowGo('${id}')">${esc(nm(id))}</button>`).join('')}</div></div>`;
+}
+function ovFlowGo(fid,it){const f=S._flows.find(x=>x.id===fid);if(!f)return;closeModal();S._pfMode='pic';S._pfZ=null;S._pfHL=S._pfHL||{};S._pfHL[fid]=it?'@'+it:'';findZone(f.zones[0],fid);scrollTo(0,0);}
+function ovOpen(id){
+  const q=S._flOv.shapes.find(x=>x.it===id),L=_ovGo(q),ko=nmLang()==='ko',live=energizedSet([],{normal:true}),sy=((S._nm||{}).sys||[]).find(x=>x[0]===q.sys),F=[...new Set(L.map(o=>o.f))];
+  openModal(`<h3 style="margin-bottom:2px">${esc(ko?q.ko:q.en)}</h3><div style="font-size:13px;margin-bottom:8px">${esc(ko?q.en:q.ko)}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${F.map(f=>{const a=L.filter(o=>o.f===f);return `<button class="btn sm" onclick="ovFlowGo('${f.id}','${a.length===1?esc(a[0].x.id):''}')">${icx('🔀')} ${esc(f.name)}</button>`;}).join('')}${sy?`<button class="btn ghost sm" onclick="closeModal();S._findTab='sys';astPick('sys','${sy[0]}')">${esc(ko?sy[1]:sy[2])} 목록</button>`:''}</div>
+    <div class="tkid-list">${L.map(o=>{const n=o.x.node||((o.x.parts||[]).find(p=>p.node)||{}).node,b=n&&_pfBrk(n);return `<div class="tkid" onclick="flowItem('${esc(o.f.id)}',${o.si},${o.k})"><span class="tkid-ic">${_pfEl(o.x)?n?live.has(n)?'🟢':'⚪':'○':''}</span><span class="tkid-nm">${esc(o.x.name)}<span class="tpath-meta">${esc([_pfSub(o.x),b].filter(Boolean).join(' · '))}</span></span><span class="tkid-arr">›</span></div>`;}).join('')}</div>`);
 }
 function pfHL(fid,k){S._pfHL=S._pfHL||{};S._pfHL[fid]=S._pfHL[fid]===k?'':k;_flRender();} // 같은 것을 다시 누르면 전체
 function _pfEqs(x){ // 이 박스의 모터들(부속 우선, 같은 id 한 번만)
@@ -11232,7 +11251,7 @@ function astPane(m){ // m = 'sys' 계통 타일 | 'kind' 종류 타일 → 고�
   const A=_asts(),kO=[...LD_KINDS.map(x=>x[0]),'기타'],SY=[...((S._nm||{}).sys||[]),['','분류 전','UNSORTED']],sn=x=>nmLang()==='ko'?x[1]:x[2],G=m==='sys'?a=>a.r.sys:a=>a.kd,s=S._ast&&S._ast.m===m?S._ast:null;
   const cnt=(L,f)=>{const c=new Map();L.forEach(a=>{const k=f(a);c.set(k,(c.get(k)||0)+1);});return c;};
   if(!s){const c=cnt(A,G),T=m==='sys'?SY.map(x=>[x[0],sn(x),nmLang()==='ko'?x[2]:x[1]]):kO.map(k=>[k,k,'']);
-    return `<div class="ast-g">${T.filter(t=>c.get(t[0])).map(([k,a,b])=>`<button data-kc="${m==='sys'?'f':'e'}" onclick="astPick('${m}','${k}')"><b>${esc(a)}</b>${b?`<span>${esc(b)}</span>`:''}<i>${c.get(k)}</i></button>`).join('')}</div>`;}
+    const g=`<div class="ast-g">${T.filter(t=>c.get(t[0])).map(([k,a,b])=>`<button data-kc="${m==='sys'?'f':'e'}" onclick="astPick('${m}','${k}')"><b>${esc(a)}</b>${b?`<span>${esc(b)}</span>`:''}<i>${c.get(k)}</i></button>`).join('')}</div>`;return m==='sys'&&S._flOv?`<div class="ov-g">${ovCard()}<div>${g}</div></div>`:g;}
   const all=A.filter(a=>G(a)===s.v),F=m==='sys'?a=>a.kd:a=>a.r.sys,L=all.filter(a=>(!s.a||F(a)===s.a)&&(!s.z||a.z===s.z)),W=_astWk(),
     ca=cnt(all.filter(a=>!s.z||a.z===s.z),F),cz=cnt(all.filter(a=>!s.a||F(a)===s.a),a=>a.z),
     chip=(k,v,l,n)=>`<button class="chip${s[k]===v?' on':''}" onclick="S._ast.${k}=S._ast.${k}==='${esc(v)}'?'':'${esc(v)}';render()">${esc(l)} ${n}</button>`,
