@@ -545,7 +545,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v304'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v305'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -10819,6 +10819,7 @@ function resolveDev(v){
 function openDevice(v){
   if(/^DT\d+$/.test(v))return dtCard(+String(v).slice(2));
   if(/^TS:/.test(v)){closeModal();trgSheet(+v.slice(3));return true;} // v304 트립 신호
+  if(/^TD:/.test(v)){trgDoc(+v.slice(3));return true;} // v305 ST 도면
   if(/^RL:/.test(v)){S._relQ=v.slice(3);S._relM='code';closeModal();go('rel');return true;} // v303 보호요소 번호
   const r=resolveDev(v);if(!r||r.amb)return shareCard(String(v||'').trim());
   if(r.n)openCard(r.n.id);else if(r.e)openEquip(r.e.id,1);else openHub(r.c.tag);
@@ -10892,6 +10893,7 @@ function devSearch(q,o){
     const n=x.eq[0]&&eqN.get(x.eq[0]);if(n){put(n.id,nodeRow(n,m));continue;}
     put(x.eq[0]?'E'+x.eq[0]:'DT'+x.no,{ref:x.eq[0]||'DT'+x.no,ic:'⚙️',t:x.n,k:'공정',d:[x.l,x.s].filter(Boolean).join(' · '),s:m.sc,why:m.why,pl:'PB'});}
   if(S._trg&&toks.join('').length>1)S._trg.items.map((x,i)=>({x,i})).filter(o=>toks.every(t=>_trgTxt(o.x).includes(_normTag(t)))).slice(0,6).forEach(({x,i})=>put('TS'+i,{ref:'TS:'+i,ic:'🚨',t:x.ko,k:'트립 신호',d:x.en,s:90,why:''})); // v304 OWS 트립 신호
+  if(toks.join('').length>1)_trgDocs(toks.map(_normTag)).slice(0,5).forEach(({x,i})=>put('TD'+i,{ref:'TD:'+i,ic:'📐',t:x.k,k:'ST 도면',d:x.f,s:60,why:''})); // v305
   if(toks.length===1&&(S._rel||[]).length){const k=_normTag(toks[0]); // v303 81R처럼 요소 번호로 찾기
     [...new Set(S._rel.flatMap(x=>x.el.map(y=>y[0])))].filter(c=>_normTag(c)===k).forEach(c=>put('RL'+c,{ref:'RL:'+c,ic:'🛡',t:c+' '+(RLY_NM[c]||[''])[0],k:'보호요소',d:S._rel.filter(x=>x.el.some(y=>y[0]===c)).length+'곳',s:99,why:''}));}
   if(S._share&&!S.equipment.length)for(const k in S._share.d){const x=S._share.d[k],m=_dvScore(P,[['이름',x.n,6],...x.r.map(r=>[r[0]==='Tag'?'태그':r[0],r[1],r[0]==='Tag'?6:2])],minHit);
@@ -11500,6 +11502,21 @@ async function trgReset(){if(!(await confirmModal('점검 기록을 지우고 �
 function trgCopy(){const c=S._trc||_trgNew(),g=S._trg;
   const t=['트립 점검 '+c.t,'뜬 신호: '+(c.sig.map(e=>{const x=g.items.find(y=>y.en===e);return x?x.ko+' ('+e+')':e;}).join(', ')||'-'),...g.steps.map((x,i)=>`${i+1}. [${({o:'정상',x:'이상'})[c.st[i]]||'미확인'}] ${x.q}`)].join('\n');
   navigator.clipboard.writeText(t).then(()=>toast('복사됨'),()=>toast('복사 실패'));}
+/* v305 ST 도면: 목록 = 데이터(docs), PDF = 드라이브 docDir → 한 번 연 것은 meta 'man:'에 저장(매뉴얼과 같은 저장소) */
+async function trgDoc(i,p){
+  const g=S._trg,d=g.docs[i],c=await dbGet('meta','man:'+d.f).catch(()=>null);
+  if(c&&c.blob&&c.size===d.z)return viewPdf(c.blob,d.k,p);
+  if(!gcOn()){toast('먼저 더보기 › 🔗 구글 연동을 켜세요');return;}
+  toast('받는 중… '+_fsz(d.z));
+  try{
+    if(!S._trgF)S._trgF=(await gcCall({op:'list',folder:g.docDir})).files||[];
+    const f=S._trgF.find(x=>x.name===d.f);if(!f){S._trgF=null;throw new Error('드라이브에 없는 도면');}
+    const r=await gcCall({op:'get',id:f.id}),blob=_b64blob(r.b64,'application/pdf');
+    dbPut('meta',{id:'man:'+d.f,size:f.size,blob}).catch(()=>{});
+    return viewPdf(blob,d.k,p);
+  }catch(e){toast('받기 실패: '+e.message);}
+}
+const _trgDocs=q=>((S._trg&&S._trg.docs)||[]).map((x,i)=>({x,i})).filter(o=>q.every(t=>_normTag(o.x.k+o.x.f).includes(t)));
 function trgSheet(i){const x=S._trg.items[i];if(!x)return;const on=S._trc&&S._trc.sig.includes(x.en);
   openModal(`<h3>🚨 ${esc(x.ko)}</h3><div class="muted">${esc(x.en)}${x.tag?'<br>'+esc(x.tag):''}</div>
     <div style="margin:8px 0"><span class="badge ${TRG_K[x.k][1]}">${TRG_K[x.k][0]}</span>${x.s?` <b>${esc(x.s)}</b>`:''}</div>
@@ -11507,7 +11524,7 @@ function trgSheet(i){const x=S._trg.items[i];if(!x)return;const on=S._trc&&S._tr
     ${x.w?`<div class="lf-box"><div class="lf-h">도면</div>${esc(x.w)}</div>`:''}
     <div class="lf-box"><div class="lf-h">점검할 것 <span class="muted">(제안)</span></div>${x.c.map(t=>`<div class="lf-t"><span class="lf-ck"></span><div>${esc(t)}</div></div>`).join('')}</div>
     <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px"><button class="btn ${on?'':'ghost'} sm" onclick="trgSig(${i})">${on?'✓ 뜬 신호':'＋ 뜬 신호로 기록'}</button>
-      ${x.code?`<button class="btn ghost sm" onclick="openDevice('RL:${esc(x.code)}')">🛡 ${esc(x.code)}</button>`:''}<div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);}
+      ${x.code?`<button class="btn ghost sm" onclick="openDevice('RL:${esc(x.code)}')">🛡 ${esc(x.code)}</button>`:''}${x.dw?`<button class="btn ghost sm" onclick="trgDoc(${x.dw[0]},${x.dw[1]})">📐 로직 도면</button>`:''}<div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);}
 function trgBody(){
   const g=S._trg,c=S._trc||{st:{},sig:[]};
   if(!g)return `<div class="empty">트립 점검 데이터 없음</div><button class="btn full" onclick="driveSeed()">☁️ 데이터 받기</button>`;
@@ -11520,15 +11537,16 @@ function trgBody(){
           <div class="row" style="gap:6px;margin-top:8px">${b('o','정상','ok')}${b('x','이상','danger')}</div></div>`;}).join('')}`;
   }
   const q=(S._trgQ||'').trim().split(/\s+/).map(_normTag).filter(Boolean),k=S._trgK||'',m=new Map();
+  if(S._trgM==='doc')return `<div class="card">${_trgDocs(q).map(({x,i})=>`<div class="item click" onclick="trgDoc(${i})"><div class="t"><div class="n" style="white-space:normal">📐 ${esc(x.k)}</div><div class="d" style="white-space:normal">${esc(x.f.replace(/\.pdf$/i,''))} · ${_fsz(x.z)}</div></div></div>`).join('')||'<div class="empty">일치 없음</div>'}</div>`;
   g.items.forEach((x,i)=>{if((k&&(k==='T')!==(x.k==='T'))||!q.every(t=>_trgTxt(x).includes(t)))return;const h=(x.k==='T'?'터빈 · ':'')+x.g;if(!m.has(h))m.set(h,[]);m.get(h).push([x,i]);});
   return [...m].map(([h,L])=>`<div class="card"><h2>${esc(h)} <span class="cnt">${L.length}</span></h2>${L.map(([x,i])=>`<div class="item click" onclick="trgSheet(${i})"><div class="t"><div class="n" style="white-space:normal">${c.sig.includes(x.en)?'🚨 ':''}${esc(x.ko)}</div><div class="d" style="white-space:normal">${esc(x.en)}${x.s?' · '+esc(x.s):''}</div></div><span class="badge ${TRG_K[x.k][1]}">${TRG_K[x.k][0]}</span></div>`).join('')}</div>`).join('')||'<div class="empty">일치 없음</div>';
 }
-function trgSet(k,v){S[k]=v;go('trg');}
+function trgSet(k,v){S[k]=v;if(k==='_trgM')S._trgQ='';go('trg');}
 function vTrg(){
   const m=S._trgM||'step',ch=(k,v,t,cur)=>`<button class="chip${cur===v?' on':''}" onclick="trgSet('${k}','${v}')">${t}</button>`;
-  return `<div class="dvchips">${ch('_trgM','step','점검 순서',m)}${ch('_trgM','sig','OWS 신호',m)}${S._trg&&(S.logic||[]).some(c=>c.tag===S._trg.card)?`<button class="chip" onclick="openLogicCard('${esc(S._trg.card)}')">⚡ 트립·리셋 로직</button>`:''}</div>
-    ${m==='sig'?`<input type="search" style="margin-top:8px" placeholder="LUBE OIL · 진동 · 87G" value="${esc(S._trgQ||'')}" oninput="S._trgQ=this.value;document.getElementById('trg-b').innerHTML=trgBody()">
-      <div class="dvchips" style="margin-top:8px">${ch('_trgK','','전체',S._trgK||'')}${ch('_trgK','T','터빈 트립',S._trgK||'')}${ch('_trgK','G','발전기 트립',S._trgK||'')}</div>`:''}
+  return `<div class="dvchips">${ch('_trgM','step','점검 순서',m)}${ch('_trgM','sig','OWS 신호',m)}${S._trg&&S._trg.docs?ch('_trgM','doc','📐 도면',m):''}${S._trg&&(S.logic||[]).some(c=>c.tag===S._trg.card)?`<button class="chip" onclick="openLogicCard('${esc(S._trg.card)}')">⚡ 트립·리셋 로직</button>`:''}</div>
+    ${m!=='step'?`<input type="search" style="margin-top:8px" placeholder="${m==='doc'?'배선도 · 순서도 · 단선도':'LUBE OIL · 진동 · 87G'}" value="${esc(S._trgQ||'')}" oninput="S._trgQ=this.value;document.getElementById('trg-b').innerHTML=trgBody()">
+      ${m==='doc'?'':`<div class="dvchips" style="margin-top:8px">${ch('_trgK','','전체',S._trgK||'')}${ch('_trgK','T','터빈 트립',S._trgK||'')}${ch('_trgK','G','발전기 트립',S._trgK||'')}</div>`}`:''}
     <div id="trg-b">${trgBody()}</div><div class="botpad"></div>`;
 }
 function dtCard(no){
