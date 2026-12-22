@@ -591,7 +591,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v332'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v333'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -11473,7 +11473,7 @@ function _s3Wk(){
 function _s3Bdg(x,y,L){const g=_s3.g;g.beginPath();g.arc(x,y,9,0,7);g.fillStyle=L.some(q=>q.k==='fault')?RND_COL.ng:RND_COL.todo;g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();g.fillStyle='#fff';g.font='700 11.5px "Malgun Gothic",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(L.length,x,y+.5);}
 const _s3WkH=L=>L&&L.length?`<div style="margin-top:8px">${L.slice(0,4).map(x=>`<div class="tkid" onclick="${esc(x.oc)}"><span class="badge b-${x.k==='fault'?'red':'yellow'}">${WK_T[x.k][0]}</span><span class="tkid-nm">${esc(x.t)}</span><span class="tkid-arr">›</span></div>`).join('')}${L.length>4?`<div class="muted">외 ${L.length-4}</div>`:''}</div>`:'';
 function s3Draw(){
-  const cv=document.getElementById('s3-cv'),D=S._s3d;if(!cv||!D)return;const v=_s3,d=(devicePixelRatio||1)*(cv.getBoundingClientRect().width/cv.clientWidth||1),W=v.W=cv.clientWidth,H=v.H=cv.clientHeight,g=v.g=cv.getContext('2d');if(!W)return;
+  const cv=document.getElementById('s3-cv'),D=S._s3d;if(!cv||!D)return;const v=_s3,d=(devicePixelRatio||1)*(cv.getBoundingClientRect().width/cv.clientWidth||1),W=v.W=cv.clientWidth,H=v.H=cv.clientHeight,g=v.g=cv.getContext('2d');if(!W)return;_s3Hold();
   if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);}
   g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);v.sh=[];const tk=[],bd=[],P=_s3P;
   if(!v.b){
@@ -11493,18 +11493,26 @@ function s3Draw(){
   });
   lab.sort((a,b)=>b[3]-a[3]||b[4]-a[4]).forEach(l=>[0,24,-24].some(d=>_s3Lab(l[0],l[1],l[2]+d,l[3],tk,l[5])));bd.forEach(q=>_s3Bdg(...q));
 }
-function s3Fit(home){
-  const v=_s3,cv=document.getElementById('s3-cv');if(!cv||!S._s3d)return;const W=cv.clientWidth,H=cv.clientHeight,L=v.b?_s3Fl():[],Q=[];
-  if(home){v.a=0;v.p=L.length>1?.6:1;} // v332 반듯한 방향이 기본(허남원님)
-  v.s=1;v.x=v.y=0;
+function _s3Ext(tops){ // 지금 각도·배율에서 도면이 화면에 차지하는 네모 [x0,x1,y0,y1], tops = 층 위 설비 꼭대기까지
+  const v=_s3,Q=[];
   if(!v.b)S._s3d.clip.forEach(q=>Q.push(_s3P(...q,0))),_s3Site().forEach(b=>[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]].forEach(q=>Q.push(_s3P(...q,0),_s3P(...q,b.z1))));
-  else L.forEach((f,i)=>{const {X,Y}=_s3Plate(f);[[0,0],[f.w,0],[f.w,f.h],[0,f.h]].forEach(q=>Q.push(_s3P(X(q[0]),Y(q[1]),i*_S3G),_s3P(X(q[0]),Y(q[1]),i*_S3G+90)));});
-  if(!Q.length)return;const xs=Q.map(q=>q[0]),ys=Q.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-  v.s=Math.min((W-16)/(x1-x0),(H-82)/(y1-y0));v.x=W/2-v.s*(x0+x1)/2;v.y=H/2-12-v.s*(y0+y1)/2;s3Draw();
+  else _s3Fl().forEach((f,i)=>{const {s,X,Y}=_s3Plate(f),z=i*_S3G;[[0,0],[f.w,0],[f.w,f.h],[0,f.h]].forEach(q=>Q.push(_s3P(X(q[0]),Y(q[1]),z),_s3P(X(q[0]),Y(q[1]),z+90)));
+    if(tops){const u=_s3K(f)*s*1e3;f.spots.forEach(t=>t.on&&(t.rects||[]).forEach(r=>Q.push(_s3P(X(r[0]),Y(r[1]),z+((t.b0||0)+(t.ht||0))*u),_s3P(X(r[0]+r[2]),Y(r[1]),z+((t.b0||0)+(t.ht||0))*u))));}});
+  const xs=Q.map(q=>q[0]),ys=Q.map(q=>q[1]);return Q.length?[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)]:null;
 }
-function s3Zoom(f,x=_s3.W/2,y=_s3.H/2){const v=_s3,n=Math.max(.1,Math.min(9,v.s*f));f=n/v.s;v.x=x-(x-v.x)*f;v.y=y-(y-v.y)*f;v.s=n;s3Draw();}
+function _s3Hold(){ // v333 도면은 칸에 붙어 있음: 다 들어오면 가운데, 확대해 넘치면 넘친 만큼만
+  const v=_s3,q=_s3Ext(1);if(!q)return;const f=(a,b,lo,hi)=>b-a<=hi-lo+1?(lo+hi-a-b)/2:a>lo?lo-a:b<hi?hi-b:0;
+  v.x+=f(q[0],q[1],8,v.W-8);v.y+=f(q[2],q[3],29,v.H-53);
+}
+function s3Fit(home){
+  const v=_s3,cv=document.getElementById('s3-cv');if(!cv||!S._s3d)return;const W=cv.clientWidth,H=cv.clientHeight;
+  if(home){v.a=0;v.p=v.b&&_s3Fl().length>1?.6:1;} // v332 반듯한 방향이 기본(허남원님)
+  v.s=1;v.x=v.y=0;const q=_s3Ext();if(!q)return;
+  v.s=v.fs=Math.min((W-16)/(q[1]-q[0]),(H-82)/(q[3]-q[2]));v.x=W/2-v.s*(q[0]+q[1])/2;v.y=H/2-12-v.s*(q[2]+q[3])/2;s3Draw();
+}
+function s3Zoom(f,x=_s3.W/2,y=_s3.H/2){const v=_s3,n=Math.max(v.fs||.1,Math.min(9,v.s*f));f=n/v.s;v.x=x-(x-v.x)*f;v.y=y-(y-v.y)*f;v.s=n;s3Draw();}
 function s3Turn(da,dp=0,x=_s3.W/2,y=_s3.H/2){ // 화면의 (x,y) 점을 붙잡고 돌림
-  const v=_s3,c=Math.cos(v.a),s=Math.sin(v.a),u=(x-v.x)/v.s,w=(y-v.y)/v.s/Math.sin(v.p),gx=u*c+w*s,gy=w*c-u*s;v.a+=da;v.p=Math.max(.32,Math.min(1.5,v.p+dp));const q=_s3P(gx,gy);v.x+=x-q[0];v.y+=y-q[1];s3Draw();}
+  const v=_s3,fit=v.s<=v.fs*1.02,c=Math.cos(v.a),s=Math.sin(v.a),u=(x-v.x)/v.s,w=(y-v.y)/v.s/Math.sin(v.p),gx=u*c+w*s,gy=w*c-u*s;v.a+=da;v.p=Math.max(.32,Math.min(1.5,v.p+dp));const q=_s3P(gx,gy);v.x+=x-q[0];v.y+=y-q[1];if(fit)s3Fit();else s3Draw();}
 function s3Tap(x,y){const v=_s3,L=v.sh;let h='';for(let i=L.length-1;i>=0;i--)if(L[i][1].some(q=>_s3In(q,x,y))){h=L[i][0];break;}
   if(h&&h===v.sel&&v.b){s3Card();return;} // 고른 판넬을 한 번 더 누르면 바로 카드
   v.sel=h===v.sel?'':h;_s3Ui();s3Draw();}
@@ -11525,14 +11533,16 @@ function _s3Ui(){
   E.innerHTML=h;
 }
 function s3Mount(){
-  const cv=document.getElementById('s3-cv');if(!cv||cv._on)return;cv._on=1;const v=_s3,T=new Map();let mv=0,last=null;
+  const cv=document.getElementById('s3-cv');if(!cv||cv._on)return;cv._on=1;const v=_s3,T=new Map();let mv=0,last=null,st=null,md='';
   if(v.b&&!_bld(v.b))v.b=v.f=v.sel='';_s3Ui();if(!v.s)s3Fit(1);else s3Draw();
   const xy=e=>{const r=cv.getBoundingClientRect(),k=cv.clientWidth/r.width||1;return [(e.clientX-r.left)*k,(e.clientY-r.top)*k];};
   cv.onpointerdown=e=>{try{cv.setPointerCapture(e.pointerId);}catch(x){}T.set(e.pointerId,xy(e));if(T.size===1)mv=0;last=null;};
   cv.onpointermove=e=>{const o=T.get(e.pointerId);if(!o)return;const p=xy(e);T.set(e.pointerId,p);
     if(T.size===1){mv+=Math.hypot(p[0]-o[0],p[1]-o[1]);if(mv<6)return;if(e.buttons&2||e.shiftKey)s3Turn(-(p[0]-o[0])*.008,(p[1]-o[1])*.006);else{v.x+=p[0]-o[0];v.y+=p[1]-o[1];s3Draw();}}
     else if(T.size===2){mv=99;const [a,b]=[...T.values()],n={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,t:Math.atan2(b[1]-a[1],b[0]-a[0]),x:(a[0]+b[0])/2,y:(a[1]+b[1])/2};
-      if(last){let dt=n.t-last.t;if(dt>Math.PI)dt-=2*Math.PI;if(dt<-Math.PI)dt+=2*Math.PI;v.x+=n.x-last.x;s3Zoom(n.d/last.d,n.x,n.y);s3Turn(dt,(n.y-last.y)*.005,n.x,n.y);}last=n;}};
+      const da=(p,q)=>Math.atan2(Math.sin(p-q),Math.cos(p-q));if(!last){st=n;md='';} // v333 확대·돌리기·기울기 가운데 먼저 뚜렷해진 것 하나만
+      else{if(!md){md=Math.abs(n.d/st.d-1)>.08?'z':Math.abs(da(n.t,st.t))>.14?'r':Math.abs(n.y-st.y)>16?'p':'';if(md)last=n;}
+        if(md==='z'){v.x+=n.x-last.x;v.y+=n.y-last.y;s3Zoom(n.d/last.d,n.x,n.y);}else if(md==='r')s3Turn(da(n.t,last.t),0,n.x,n.y);else if(md==='p')s3Turn(0,(n.y-last.y)*.005,n.x,n.y);}last=n;}};
   cv.onpointerup=cv.onpointercancel=e=>{T.delete(e.pointerId);last=null;if(mv<6&&e.type==='pointerup'&&e.button===0)s3Tap(...xy(e));};
   cv.oncontextmenu=e=>e.preventDefault();cv.addEventListener('wheel',e=>{e.preventDefault();s3Zoom(e.deltaY<0?1.12:.89,...xy(e));},{passive:false});
   new ResizeObserver(()=>{if(cv.isConnected&&cv.clientWidth&&(cv.clientWidth!==v.W||cv.clientHeight!==v.H))s3Fit();}).observe(cv);
