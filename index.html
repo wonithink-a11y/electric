@@ -545,7 +545,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v310'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v311'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -11533,9 +11533,33 @@ function _trgDraw(){const b=document.getElementById('trg-b');if(!b)return;const 
 function trgMark(i,v){const c=S._trc||(S._trc=_trgNew());if(c.st[i]===v)delete c.st[i];else c.st[i]=v;_trgSave();}
 function trgSig(i){const c=_trgC2(),e=S._trg.items[i].en;if(c.sig.includes(e)){c.sig=c.sig.filter(x=>x!==e);if(c.ck)delete c.ck[e];if(c.dev)delete c.dev[e];}else _trgOn(i,S._trgQ);_trgSave();trgSheet(i);}
 async function trgReset(){if(!(await confirmModal('점검 기록을 지우고 새로 시작할까요?')))return;S._trc=null;await dbDel('meta','tripChk');trgOpen();}
-function trgCopy(){const c=S._trc||_trgNew(),g=S._trg,K=v=>({o:'정상',x:'이상'})[v]||'미확인';
-  const t=['경보·트립 점검 '+c.t,...c.sig.flatMap(e=>{const x=g.items.find(y=>y.en===e);return x?['',`■ ${x.ko} (${e})${(c.dev||{})[e]?' · '+c.dev[e]:''}`,..._trgCks(x).map(o=>`- [${K(((c.ck||{})[e]||{})[o.j])}] ${o.t}`)]:[];}),...(_trgSt()?['','■ ST 트립 점검',...g.steps.map((x,i)=>`${i+1}. [${K(c.st[i])}] ${x.q}`)]:[])].join('\n');
+/* 점검 결과를 묶음으로: [{x 신호 항목(없으면 ST 11단계), h 제목, R [[점검, 'o'|'x'|undefined]]}] — 복사와 보고서가 같이 씀 */
+function _trgRep(){const c=S._trc||_trgNew(),g=S._trg;
+  return [...c.sig.map(e=>g.items.find(y=>y.en===e)).filter(Boolean).map(x=>({x,h:`${x.ko} (${x.en})${(c.dev||{})[x.en]?' · '+c.dev[x.en]:''}`,R:_trgCks(x).map(o=>[o.t,((c.ck||{})[x.en]||{})[o.j]])})),
+    ...(_trgSt()?[{h:'ST 트립 점검',R:g.steps.map((x,i)=>[`${i+1}. ${x.q}`,c.st[i]])}]:[])];}
+function trgCopy(){const c=S._trc||_trgNew(),K=v=>({o:'정상',x:'이상'})[v]||'미확인';
+  const t=['경보·트립 점검 '+c.t,...(c.raw||[]),..._trgRep().flatMap(b=>['','■ '+b.h,...b.R.map(([q,v])=>`- [${K(v)}] ${q}`)])].join('\n');
   navigator.clipboard.writeText(t).then(()=>toast('복사됨'),()=>toast('복사 실패'));}
+/* v311 점검보고서(현장 문서 insp)로 넘기기 — S._trc.doc = 문서 id, put = 지난번에 넣은 글. 다시 누르면 손으로 고치지 않은 칸만 새 결과로 바꾼다. 판정은 사람이 고름 */
+const _trgEtc=()=>((S._trc||{}).raw||[]).filter(l=>!almFind(l).hit.length); // 넣은 경보 중 점검 항목이 없는 줄(보호요소만 아는 줄 등) — 기록에서 빠지지 않게
+const _trgDocOf=()=>{const c=S._trc;return c&&c.doc?S.notes.find(d=>d.id===c.doc):null;};
+const _dvKey=y=>{const sh=S._trg.items.some(x=>(x.dv||[]).some(z=>z[3]===y[3]&&z[0]!==y[0])); // 여러 설비가 같이 쓰는 로직 카드로는 설비를 정하지 않음(UAT-1·2)
+  return [y[3]&&(!sh||y[3]===y[0])?y[3]:'',y[0]].filter(Boolean).map(t=>_devKeyOfRes(resolveDev(t))).find(Boolean)||'';};
+async function trgToDoc(){
+  const c=S._trc;if(!c)return;const g=S._trg,B=_trgRep(),d=_trgDocOf(),D=new Map(),un=new Set();
+  B.forEach(({x})=>{if(!x)return;const s=', '+((c.dev||{})[x.en]||'')+', ',h=(x.dv||[]).filter(y=>s.includes(', '+y[0]+' '+y[1]+', '));
+    h.forEach(y=>D.set(y[0]+' '+y[1],y));if(!h.length){const e=_trgTl().find(e=>x.k==='E'?(e.g||[]).includes(x.g):(e.k||'').includes(x.k));if(e)un.add(e.n);}});
+  const eq=[...D.keys(),...un].join(', '),one=D.size===1&&!un.size?[...D.values()][0]:null,key=one?_dvKey(one):'';
+  const put={equip:eq,items:['점검 시작 '+c.t,...((c.raw||[]).length?['■ 뜬 경보(원문)',...c.raw.map(l=>'- '+l)]:[]),...B.flatMap(b=>{const m=b.R.filter(r=>!r[1]).map(r=>r[0]);return ['■ '+b.h,...b.R.filter(r=>r[1]).map(([q,v])=>`- ${q} → ${v==='o'?'정상':'이상'}`),...(m.length?[`- 미확인 ${m.length}건`]:[])];})].join('\n'),
+    issue:B.flatMap(b=>[...(b.x?['경보·신호: '+b.h]:[]),...b.R.filter(r=>r[1]==='x').map(r=>'- 이상: '+r[0])]).concat(_trgEtc().map(l=>'경보·신호: '+l)).join('\n')};
+  openFdoc(d?d.id:null,'insp',d?'':eq,d?'':key);
+  const set=(k,v)=>{const el=document.getElementById(k);if(el)el.value=v;},old=c.put||{},kept=[];
+  if(!d){set('fd-date',c.t.slice(0,10));set('fd-kind-s','특별');set('fd-kind','경보·트립');}
+  for(const k in put){const el=document.getElementById('fd-'+k);if(!el)continue;if(!d||!el.value.trim()||el.value.trim()===old[k])el.value=put[k];else if(put[k]!==old[k]){kept.push(FDOC_TYPES.insp.f.find(f=>f[0]===k)[1]);put[k]=old[k];}
+    if(el.tagName==='TEXTAREA')el.rows=Math.min(12,Math.max(2,el.value.split('\n').length+1));}
+  const n=await fdSave(true);c.doc=n.id;c.put=put;_trgSave();
+  toast(kept.length?'직접 고친 칸은 그대로 둠: '+kept.join(', '):d?'보고서에 반영됨':'점검보고서로 저장됨 — 작업 탭 현장 문서함');
+}
 /* v305 ST 도면: 목록 = 데이터(docs), PDF = 드라이브 docDir → 한 번 연 것은 meta 'man:'에 저장(매뉴얼과 같은 저장소) */
 async function trgDoc(i,p){
   const g=S._trg,d=g.docs[i],c=await dbGet('meta','man:'+d.f).catch(()=>null);
@@ -11601,7 +11625,7 @@ function almGo(q){trgHome();S._trgQ=q;closeModal();go('trg');}
 const _almOk=c=>(S.logic||[]).some(x=>_normTag(x.tag)===_normTag(c));
 const _kdBox=k=>{const x=S._trg.kinds[k];return `<div class="lf-box"><div class="lf-h">${esc(x.n)} <span class="muted">같은 유형 점검(제안)</span></div>${x.c.map((t,i)=>`<div>${i+1}. ${esc(t)}</div>`).join('')}</div>`;};
 const _trgRow=(i,p,l)=>{const x=S._trg.items[i],h=l?_dvHit(x,l).slice(0,2):[];return `<div class="item click" onclick="trgSheet(${i})"><div class="t"><div class="n" style="white-space:normal">${p||''}${esc(x.ko)}</div><div class="d" style="white-space:normal">${h.map(d=>`<b>${esc(d[0]+' '+d[1])}</b> · `).join('')}${esc(x.en)}${x.s?' · '+esc(x.s):''}</div></div>${_trgB(x)}</div>`;};
-function almRec(){_almLines().forEach(l=>almFind(l).hit.slice(0,1).forEach(i=>_trgOn(i,l)));trgHome();S._trgM='step';_trgSave();go('trg');}
+function almRec(){const c=_trgC2();c.raw=[...new Set([...(c.raw||[]),..._almLines()])];_almLines().forEach(l=>almFind(l).hit.slice(0,1).forEach(i=>_trgOn(i,l)));trgHome();S._trgM='step';_trgSave();go('trg');}
 const _almLines=()=>String(S._trgQ||'').split(/\n+/).map(l=>l.trim()).filter(Boolean).slice(0,30);
 function _almBody(){
   const L=_almLines().map(l=>({l,...almFind(l)}));if(L.some(o=>o.t&&o.t[0]===' '))L.forEach(o=>o.t=o.t.replace(/^\S* /,'')); // 날짜 없는 줄이 섞이면 시각만 비교
@@ -11637,7 +11661,9 @@ function trgBody(){
   if(S._trgM==='step'){
     const [n,all]=_trgN();let last='';
     return _trgNav()+`<div class="row" style="margin:8px 2px;align-items:center"><span class="muted">${c.t?esc(c.t)+' · ':''}${n}/${all}</span><div class="grow"></div>${c.t?'<button class="btn ghost sm" onclick="trgReset()">새로</button>':''}<button class="btn ghost sm" onclick="trgCopy()">복사</button></div>
+      ${c.t&&n+c.sig.length?`<button class="btn full" style="margin:0 0 8px" onclick="trgToDoc()">📝 점검보고서${_trgDocOf()?'에 반영':'로 넘기기'}</button>`:''}
       ${c.sig.map(e=>g.items.findIndex(x=>x.en===e)).filter(i=>i>=0).map(i=>{const x=g.items[i];return `<div class="card"><div class="item click" onclick="trgSheet(${i})"><div class="t"><div class="n" style="white-space:normal">🚨 ${esc(x.ko)}</div><div class="d" style="white-space:normal">${(c.dev||{})[x.en]?`<b>${esc(c.dev[x.en])}</b> · `:''}${esc(x.en)}</div></div>${_trgB(x)}</div>${_noBox(x)}${_trgCks(x).map(o=>_ckRow(i,o)).join('')}</div>`;}).join('')}
+      ${_trgEtc().length?`<div class="card"><h2>점검 항목 없는 경보</h2>${_trgEtc().map(l=>`<div class="item click" onclick="almGo(${esc(JSON.stringify(l))})"><div class="t" style="word-break:break-word">${esc(l)}</div><span class="tkid-arr">›</span></div>`).join('')}</div>`:''}
       ${!_trgSt()?'':g.steps.map((x,i)=>{const h=x.t!==last?`<h2 style="margin:14px 2px 6px;font-size:15px">${esc(x.t)}</h2>`:'';last=x.t;const v=c.st[i];
         return h+`<div class="lf-box"${v==='x'?' style="border-color:var(--danger)"':''}><div class="lf-h">${i+1}. ${esc(x.q)}</div><div>${esc(x.ok)}</div>${v==='x'?`<div style="color:var(--danger);margin-top:6px">${esc(x.no)}</div>`:''}
           <div class="row" style="gap:6px;margin-top:8px">${_oxB(v,k=>`trgMark(${i},'${k}')`)}</div></div>`;}).join('')}`;
