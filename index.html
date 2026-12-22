@@ -23,6 +23,7 @@
   --bd-blue-bg:#1a386b;--bd-blue-fg:#a9c3f1; --bd-yellow-bg:#322501;--bd-yellow-fg:#ffc832;
   --bd-purple-bg:#52245c;--bd-purple-fg:#d59cde; --bd-gray-bg:#34454d;--bd-gray-fg:#aeb5b8;
   --sun:#ff8e8e; --sat:#84acf0;
+  --k-r:#ff9a4d;--k-o:#e8c33a;--k-f:#4fc98a;--k-g:#c58bf2;--k-b:#5b9dff;--k-c:#f07fb0;
 }
 html[data-theme="light"]{
   --bg:#f2f4f6; --panel:#ffffff; --panel2:#eef1f4; --line:rgba(15,23,30,.09);
@@ -35,6 +36,7 @@ html[data-theme="light"]{
   --bd-blue-bg:#d2e0f7;--bd-blue-fg:#2050a2; --bd-yellow-bg:#ffedba;--bd-yellow-fg:#4d3901;
   --bd-purple-bg:#edd6f2;--bd-purple-fg:#740089; --bd-gray-bg:#dcdee0;--bd-gray-fg:#405158;
   --sun:#d72323; --sat:#226ae7;
+  --k-r:#c2560c;--k-o:#8f6b00;--k-f:#1f8049;--k-g:#8437c4;--k-b:#1f62d0;--k-c:#bd2a72;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -510,6 +512,13 @@ main{padding-top:2px}
 .chips{padding:0 0 4px}
 .item{padding:6px 4px}
 .ixi{margin-right:.3em}
+/* v314 유형 색 — r 회전·축 · o 오일 · f 유체(펌프·밸브·증기) · g 발전기·변압기 · b 차단기 · c 제어·전원 (보호요소는 RLY_KC) */
+[data-kc=r]{--kc:var(--k-r)}[data-kc=o]{--kc:var(--k-o)}[data-kc=f]{--kc:var(--k-f)}[data-kc=g]{--kc:var(--k-g)}[data-kc=b]{--kc:var(--k-b)}[data-kc=c]{--kc:var(--k-c)}
+.item[data-kc],details.card[data-kc]{box-shadow:inset 4px 0 0 var(--kc)}.item[data-kc]{padding-left:12px}
+.mt[data-kc]{border-top:3px solid var(--kc)}.mt[data-kc] .mt-i{color:var(--kc)}
+.nfold[data-kc]>summary{border-left:5px solid var(--kc)}h2[data-kc]{color:var(--kc)}
+.kc-b{border:1px solid var(--kc);color:var(--kc);background:none}
+.kc-i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;display:block}
 .tp{display:flex;align-items:center;gap:6px}
 .tpw{position:relative;display:flex;align-items:center;gap:4px}
 .tpw::after{content:'';position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%);border-radius:12px;background:color-mix(in srgb,var(--accent) 16%,transparent);pointer-events:none}
@@ -545,7 +554,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v313'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v314'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -588,6 +597,8 @@ const S={equipment:[],inspections:[],checklists:[],checklogs:[],issues:[],faults
 async function loadAll(){
   [S.equipment,S.inspections,S.checklists,S.checklogs,S.issues,S.faults,S.tree,S.laws,S.lotologs,S.drawings]=await Promise.all(
     ['equipment','inspections','checklists','checklogs','issues','faults','tree','laws','lotologs','drawings'].map(dbAll));
+  /* v314: 대장 설비(EQ)로 바뀐 옛 계통 seed 설비(SE)는 화면에서만 뺀다(DB·백업에는 그대로). 바뀐 짝 = 계통트리 v27이 남긴 meta 'eqMoved' */
+  try{const mv=(await dbGet('meta','eqMoved'))||{},has=new Set(S.equipment.map(e=>e.id)),use=new Set(S.tree.map(n=>n.equipId));S.equipment=S.equipment.filter(e=>!(mv.v&&has.has(mv.v[e.id])&&!use.has(e.id)));}catch(e){}
   try{S._hwpxTpl=await dbGet('meta','hwpxTpl');}catch(e){S._hwpxTpl=null;}
   try{S.docs=(await dbAll('docs')).map(d=>{const{blob,...m}=d;return m;});}catch(e){S.docs=[];}
   try{[S.photos,S.spares,S.budget,S.todos,S.measurements,S.permits,S.procs]=await Promise.all(['photos','spares','budget','todos','measurements','permits','procs'].map(dbAll));}catch(e){}
@@ -912,7 +923,9 @@ function _sniffJson(d){
 }
 async function _moveRecs(mv){ /* v268: 계통트리 파일의 moveRecs {옛 설비 id: 새 설비 id} — 노드 연결을 옮길 때 그 설비에 적은 기록
      (점검·고장·측정·메모·현장 문서·사진 = equipId·devKey·refId)과 기기에서 적은 위치·메모 등도 새 설비로. 이미 옮겼으면 0건(여러 번 받아도 안전). */
-  if(!mv||typeof mv!=='object')return 0;let m=0;const F=['equipId','devKey','refId'];
+  if(!mv||typeof mv!=='object')return 0;let m=0;
+  const o0=(await dbGet('meta','eqMoved').catch(()=>null))||{};await dbPut('meta',{id:'eqMoved',v:{...o0.v,...mv}});
+  const F=['equipId','devKey','refId'];
   for(const s of STORES){if(['equipment','tree','meta','laws','vault','logic'].includes(s))continue;
     const rs=(await dbAll(s)).filter(r=>r&&F.some(f=>mv[r[f]]));if(!rs.length)continue;
     await dbBulkPut(s,rs.map(r=>{const o={...r};F.forEach(f=>{if(mv[o[f]])o[f]=mv[o[f]];});if(_TS_STORES.has(s))o.updatedAt=Date.now();return o;}));m+=rs.length;}
@@ -2762,7 +2775,7 @@ function logicByTag(node){
   const keys=[node.panelNo,node.name].filter(Boolean).map(_normTag);
   for(const c of S.logic){
     const t=_normTag(c.tag);if(!t)continue;
-    if(keys.some(k=>k===t||k.indexOf(t)>=0))return c;
+    if(keys.some(k=>k===t||k.indexOf(t)>=0)&&(c.kind==='dcs'||(_cardPlant(c)==='DH')===(_plantPfx(node)==='602-2')))return c; // v314: PB·DH가 같은 ACB 번호를 쓰므로 플랜트도 같아야
   }
   return null;
 }
@@ -6575,7 +6588,7 @@ function vMore(){
      작업·LOTO 타일은 아래 탭 '작업'과 같아서 뺌, 자가진단(55)은 설정 안에서 꺼냄. 키(사용 기록 이름)는 그대로 */
   const M=[
     ['업무',[["go('insp')",'📋','법정검사·정비','법정검사',cnt('inspections')],["go('chk')",'✅','주기 체크','주기 체크리스트',cnt('checklists')],
-      ["go('ecms')",'🛠️','ECMS 점검','ECMS 통신 점검',''],["go('kb')",'📚','기초 공부','기초 공부',S._kb?S._kbRead.size+'/'+S._kb.lessons.length:''],["trgOpen()",'⚠','경보·트립','터빈 트립 점검','']]],
+      ["go('ecms')",'🛠️','ECMS 점검','ECMS 통신 점검',''],["go('kb')",'📚','기초 공부','기초 공부',S._kb?S._kbRead.size+'/'+S._kb.lessons.length:''],["trgOpen()",'⚠','경보·트립','터빈 트립 점검','','--danger'],...((S._rel||[]).length?[["S._relQ='';go('rel')",'sh','보호요소','보호요소 전체',S._rel.length,'--k-b']]:[])]],
     ['분석',fieldOn()?[['setFieldMode(false)','🔬','분석 메뉴 보기','분석 메뉴 보기','']]:[
       ...(document.documentElement.classList.contains('pc')?[]:[['setFieldMode(true)','📱','현장 모드로','현장 모드로 (분석 메뉴 숨기기)','']]),
       ["S._treeSubTab='path';go('tree')",'🔌','계통 트리','계통 트리 · 전원 경로 · 설비동',cnt('tree')],["S._treeSubTab='diagram';S._treeAdv=true;_tdNeedFit=true;go('tree')",'▤','KEY 단선도','KEY 단선도',''],
@@ -6587,8 +6600,8 @@ function vMore(){
     ["go('eqlink')",'🔗','설비 연결','설비 연결',''],["S._quiz=null;S._qi=0;S._qok=0;S._qrv=0;go('study')",'🎴','계통 학습','계통 학습',''],["go('trip')",'🧾','출장비','출장비 산출내역서',''],
     ["go('budget')",'💰','예산','예산 집계',cnt('budget')],["go('stats')",'📈','실적 요약','실적 요약',''],["moreReportSheet()",'📝','보고서','보고서 생성',''],["go('law')",'📖','법령','법령 내비게이터',cnt('laws')]];
   [...MORE_DOC,...MORE_SET].forEach(x=>(S._menuAll||(S._menuAll=new Set())).add(x[3]));
-  const tile=([oc,ic,t,k,bd])=>{(S._menuAll||(S._menuAll=new Set())).add(k);
-    return `<button class="mt" onclick="useHit('메뉴:${k}');${oc}"><span class="mt-i">${icx(ic)}</span><span class="mt-t">${t}</span>${bd?`<span class="mt-n">${bd}</span>`:''}</button>`;};
+  const tile=([oc,ic,t,k,bd,cl])=>{(S._menuAll||(S._menuAll=new Set())).add(k);
+    return `<button class="mt" onclick="useHit('메뉴:${k}');${oc}"><span class="mt-i"${cl?` style="color:var(${cl})"`:''}>${_kcI(ic)||icx(ic)}</span><span class="mt-t">${t}</span>${bd?`<span class="mt-n">${bd}</span>`:''}</button>`;};
   const used=(S._use&&S._use.n)||{},top=new Set(M.flatMap(s=>s[1]).map(x=>x[3])),fav=ETC.filter(x=>(used['메뉴:'+x[3]]||0)>=3).sort((a,b)=>used['메뉴:'+b[3]]-used['메뉴:'+a[3]]).slice(0,4); // 자주 쓰는 = 접힌 '그 밖'에서 3번 넘게 쓴 것만
   const sec=(h,L)=>L.length?`<div class="card mt-card"><h2>${h}</h2><div class="mt-grid">${L.map(tile).join('')}</div></div>`:'';
   const etc=ETC.filter(x=>!fav.includes(x)&&!top.has(x[3]));
@@ -9563,7 +9576,7 @@ function _nodeSl(n){ // 노드 → 근거 단선도 번호. 노드에 없으면 
     const fn=String(x.note||'').match(/파일명 '([^']+)'/);if(fn)return [fn[1]]; // 노트가 직접 지정한 문서 파일명(부분 일치) — 저장동 MCC 등
     if(vb)return ['SRF BOILER MCC-'+vb[1]+' SINGLE LINE']; // v80: 시트 1/3=MCC-1, 2/3=MCC-2, 3/3=MCC-3 (파일명 부분 일치)
     const m=String(x.note||'').match(/SL-\d{3}-\d{3}/g);
-    if(m)return [...new Set(m)].map(s=>pf+'-E-'+s);
+    if(m){const L=[...new Set(m)].map(s=>pf+'-E-'+s),h=L.filter(no=>dcsDocFor(no));return h.length?h:L;} // v314: 비고에 적어 둔 도면 속 오기 번호(없는 파일)는 뺌
     x=x.parentId?nodeById(x.parentId):null;
   }
   return [];
@@ -10868,7 +10881,7 @@ function devSearch(q,o){
   /* 구역(PB/DH)·로직 카드의 노드 찾기는 원래 함수(_plantPfx·_nodeForCard)가 노드마다 트리를 다시 훑어 느리므로 여기서 한 번만 계산 */
   const plM=new Map(),plOf=n0=>{if(plM.has(n0.id))return plM.get(n0.id);let x=n0,v='PB';for(let i=0;x&&i<40;i++){if(!x.parentId){v=x.id==='TN910'?'DH':'PB';break;}x=byId.get(x.parentId);}plM.set(n0.id,v);return v;};
   let nn=null;
-  const cardNode=c=>{if(!nn)nn=S.tree.map(x=>[x,_normTag(x.name),_normTag(x.panelNo)]);
+  const cardNode=c=>{const li=Object.keys(S._lcLinks||{}).find(id=>S._lcLinks[id]===c.tag);if(li&&byId.get(li))return byId.get(li);if(!nn)nn=S.tree.map(x=>[x,_normTag(x.name),_normTag(x.panelNo)]);
     if(c.kind==='dcs'){const k=_normTag(c.tag);if(!k)return null;const h=nn.find(r=>r[2]===k)||nn.find(r=>r[1].indexOf(k)>=0);return h?h[0]:null;}
     const want=_cardPlant(c)==='DH'?'DH':'PB',t=_normTag(c.tag).replace(/^DH/,'');
     const h=nn.find(r=>plOf(r[0])===want&&(r[2]===t||r[1].indexOf(t)>=0));return h?h[0]:null;};
@@ -11456,17 +11469,20 @@ const RLY_NM={'21':['거리(임피던스)','발전기에서 본 임피던스가 
 '86-90':['AVR 중고장','자동전압조정기 고장'],'87G':['발전기 차동','발전기 양쪽 전류 차 — 내부 단락'],'87N':['변압기 지락 차동','중성점과 상전류 합의 차 — 권선 지락'],'87T':['변압기 차동','변압기 1·2차 전류 차 — 내부 고장'],'87U':['단위 차동','발전기~주변압기 전체의 전류 차'],
 '226O':['유온','변압기 기름 온도'],'226W':['권선온도','변압기 권선 온도'],'233':['유면','변압기 기름 높이'],'295B':['부흐홀츠','기름 속 가스 — 1단 경보, 2단 트립'],'296D':['압력방출','탱크 내부 압력이 터져 나옴'],'296P':['급유압','탱크 압력이 갑자기 오름'],OLTC:['탭절환기 보호','부하 중 탭절환기 내부 이상'],LSG:['ACB 장한시·단한시·지락','트립유닛 내장'],LIG:['ACB 장한시·순시·지락','트립유닛 내장']};
 const RLY_ACT={T:['트립','b-red'],A:['경보','b-yellow'],I:['조건','b-gray'],'':['표기만','b-gray']};
+/* v314 보호요소 유형 — 번호로 가른다(ANSI). 순서대로 처음 맞는 것 */
+const RLY_KC=[['g','차동·거리',/^(87|21$)/],['f','지락',/^(27TN|50G|50N|51G|51N|59G|64|67N)/],['c','온도·기계',/^(26|49|22|23|29|OLTC|21T)/],['o','전력·계자·동기',/^(25|32|40|50\/27|58|78|86)/],['b','전압·주파수',/^(24|27|59|60|81)/],['r','전류',/./]];
+const _relKc=c=>RLY_KC.find(k=>k[2].test(c));
 const _relOf=id=>id&&(S._rel||[]).find(x=>x.node===id);
 const _relB=a=>`<span class="badge ${RLY_ACT[a][1]}">${RLY_ACT[a][0]}</span>`;
 function _relBody(x){
   return `<div class="muted" style="margin-bottom:4px">${esc([x.n,x.v,x.lo&&'락아웃 '+x.lo].filter(Boolean).join(' · '))}</div>${x.note?`<div class="section-note">${esc(x.note)}</div>`:''}
-    ${x.el.map(([c,a,s,m])=>`<div class="item"><div class="t"><div class="n" style="white-space:normal"><b>${esc(c)}</b> ${esc((RLY_NM[c]||[''])[0])}${s?` · ${esc(s)}`:''}</div><div class="d" style="white-space:normal">${esc((RLY_NM[c]||['',''])[1])}${m?'<br>↳ '+esc(m):''}</div></div>${_relB(a)}</div>`).join('')}
+    ${x.el.map(([c,a,s,m])=>`<div class="item"${_kc(_relKc(c)[0])}><div class="t"><div class="n" style="white-space:normal"><b>${esc(c)}</b> ${esc((RLY_NM[c]||[''])[0])}${s?` · ${esc(s)}`:''}</div><div class="d" style="white-space:normal">${esc((RLY_NM[c]||['',''])[1])}${m?'<br>↳ '+esc(m):''}</div></div>${_relB(a)}</div>`).join('')}
     <div class="muted" style="margin-top:6px">${esc(x.dwg)}</div>${x.card&&(S.logic||[]).some(c=>_normTag(c.tag)===_normTag(x.card))?`<button class="btn ghost sm" style="margin-top:6px" onclick="openLogicCard('${esc(x.card)}')">⚡ 로직 카드</button>`:''}`;
 }
 function relSheet(i){const x=S._rel[i];if(!x)return;_trgSeen('R',x.pl+' '+x.tag);
   openModal(`<h3>🛡 ${esc(x.tag)}</h3>${_relBody(x)}<div class="row" style="margin-top:10px">${x.node&&nodeById(x.node)?`<button class="btn ghost sm" onclick="openCard('${x.node}')">🪪 설비 카드</button>`:''}<div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);}
 function _relCode(c,R,open){const n=a=>R.filter(r=>r.e[1]===a).length;
-      return `<details class="card" style="margin:8px 0;padding:10px 12px"${open?' open':''}><summary style="cursor:pointer"><b>${esc(c)}</b> ${esc((RLY_NM[c]||[''])[0])} <span class="cnt">${R.length}</span>${n('T')?' '+_relB('T'):''}${n('A')?' '+_relB('A'):''}<div class="muted">${esc((RLY_NM[c]||['',''])[1])}</div></summary>
+      return `<details class="card"${_kc(_relKc(c)[0])} style="margin:8px 0;padding:10px 12px 10px 16px"${open?' open':''}><summary style="cursor:pointer"><b>${esc(c)}</b> ${esc((RLY_NM[c]||[''])[0])} <span class="cnt">${R.length}</span>${n('T')?' '+_relB('T'):''}${n('A')?' '+_relB('A'):''}<div class="muted">${esc((RLY_NM[c]||['',''])[1])}</div></summary>
         ${R.map(r=>`<div class="item click" onclick="relSheet(${r.i})"><div class="t"><div class="n" style="white-space:normal">${esc(r.x.pl)} ${esc(r.x.tag)} · ${esc(r.x.n)}</div><div class="d" style="white-space:normal">${esc([r.x.v,r.e[2],r.e[3]].filter(Boolean).join(' · '))}</div></div>${_relB(r.e[1])}</div>`).join('')}</details>`;}
 const _relRow=o=>`<div class="item click" onclick="relSheet(${o.i})"><div class="t"><div class="n" style="white-space:normal">${esc(o.x.tag)} · ${esc(o.x.n)}</div>
     <div class="d" style="white-space:normal">${[...new Map(o.x.el.map(e=>[e[0],e])).values()].map(e=>`<span${e[1]==='T'?' style="color:var(--danger);font-weight:600"':''}>${esc(e[0])}</span>`).join(' · ')}</div></div><span class="tkid-arr">›</span></div>`;
@@ -11481,8 +11497,7 @@ function relList(){
   if(by==='code'){
     const m=new Map();L.forEach(o=>o.x.el.forEach(e=>{if(!C.has(e[0])&&!xHit(o.x))return;if(!m.has(e[0]))m.set(e[0],[]);m.get(e[0]).push({...o,e});}));
     const K=[...m.keys()].sort((a,b)=>a.localeCompare(b,'en',{numeric:true}));
-    return K.map(c=>{const R=m.get(c);
-      return _relCode(c,R,K.length<3);}).join('')||'<div class="empty">일치 없음</div>';
+    return RLY_KC.map(k=>{const A=K.filter(c=>_relKc(c)===k);return A.length?`<h2${_kc(k[0])} style="font-size:15px;margin:14px 2px 6px">${k[1]} <span class="cnt">${A.length}</span></h2>${A.map(c=>_relCode(c,m.get(c),K.length<3)).join('')}`:'';}).join('')||'<div class="empty">일치 없음</div>';
   }
   const R=raw?L.filter(o=>xHit(o.x)||o.x.el.some(e=>C.has(e[0]))):L,g=new Map();
   R.forEach(o=>{const k=o.x.pl+' '+o.x.v;if(!g.has(k))g.set(k,[]);g.get(k).push(o);});
@@ -11502,6 +11517,12 @@ const TRG_K={T:['터빈 트립','b-red'],G:['GCB만 개방','b-yellow'],U:['윗�
 /* v306 경보(k 'A') — u 1 트립 위험·2 예비·보호 상실 · n 이대로 두면 · q 검색용 전체 문구·태그 */
 /* v309 다른 설비(k 'E') — u 3 트립 · src 근거 이름 · dv [[기기 번호, 이름, 태그들, 로직 카드 tag 또는 TN 노드]] */
 const _trgA=x=>x.k==='A'||x.k==='E';
+/* v314 유형 색: 신호 묶음 → S._trg.gc{묶음:색}, 설비 단추 tiles[].c 색 · ic 그림 */
+const _kc=k=>k?` data-kc="${k}"`:'',_trgKc=x=>((S._trg||{}).gc||{})[x.g]||'';
+const KC_IC={tb:'<path d="M3 9 17 4v16L3 15zM17 12h5M1 12h2M8 7.3v9.4M12.5 5.7v12.6"/>',tr:'<circle cx="12" cy="8" r="5"/><circle cx="12" cy="16" r="5"/>',cb:'<path d="M12 2v6M12 16v6M8 8h8v8H8zM8 8l8 8M16 8l-8 8"/>',
+  pp:'<circle cx="12" cy="12" r="8.5"/><path d="M9 7.5 17.5 12 9 16.5z"/>',fl:'<path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 2 3 4 1-2 1-5 1-9z"/>',iv:'<path d="M3 3h18v18H3zM3 21 21 3M5.5 8.5q1.5-3 3 0t3 0M14 16.5h5"/>',
+  bt:'<path d="M3 7h18v12H3zM7 4v3M17 4v3M6 13h4M14 13h4M16 11v4"/>',sh:'<path d="M12 2l8 3v6c0 5-3.500 9-8 11-4.500-2-8-6-8-11V5z"/>'};
+const _kcI=k=>KC_IC[k]?`<svg class="kc-i" viewBox="0 0 24 24" aria-hidden="true">${KC_IC[k]}</svg>`:'';
 const _trgB=x=>{const [t,c]=_trgA(x)?[['경보','b-blue'],['트립 위험','b-yellow'],['예비·보호 상실','b-purple'],['트립','b-red']][x.u||0]:TRG_K[x.k];return `<span class="badge ${c}">${t}</span>`;};
 const _trgC=x=>x.k==='U'?'G':x.k;
 const _trgTxt=x=>_normTag([x.tag,x.en,x.ko,x.code,x.q,...(x.dv||[]).flatMap(d=>[d[0],d[1]])].join(' '));
@@ -11628,7 +11649,7 @@ function almSame(k){trgHome();S._trgKd=k;closeModal();go('trg');}
 function almGo(q){trgHome();S._trgQ=q;closeModal();go('trg');}
 const _almOk=c=>(S.logic||[]).some(x=>_normTag(x.tag)===_normTag(c));
 const _kdBox=k=>{const x=S._trg.kinds[k];return `<div class="lf-box"><div class="lf-h">${esc(x.n)} <span class="muted">같은 유형 점검(제안)</span></div>${x.c.map((t,i)=>`<div>${i+1}. ${esc(t)}</div>`).join('')}</div>`;};
-const _trgRow=(i,p,l)=>{const x=S._trg.items[i],h=l?_dvHit(x,l).slice(0,2):[];return `<div class="item click" onclick="trgSheet(${i})"><div class="t"><div class="n" style="white-space:normal">${p||''}${esc(x.ko)}</div><div class="d" style="white-space:normal">${h.map(d=>`<b>${esc(d[0]+' '+d[1])}</b> · `).join('')}${esc(x.en)}${x.s?' · '+esc(x.s):''}</div></div>${_trgB(x)}</div>`;};
+const _trgRow=(i,p,l)=>{const x=S._trg.items[i],h=l?_dvHit(x,l).slice(0,2):[];return `<div class="item click"${_kc(_trgKc(x))} onclick="trgSheet(${i})"><div class="t"><div class="n" style="white-space:normal">${p||''}${esc(x.ko)}</div><div class="d" style="white-space:normal">${h.map(d=>`<b>${esc(d[0]+' '+d[1])}</b> · `).join('')}${esc(x.en)}${x.s?' · '+esc(x.s):''}</div></div>${_trgB(x)}</div>`;};
 function almRec(){const c=_trgC2();c.raw=[...new Set([...(c.raw||[]),..._almLines()])];_almLines().forEach(l=>almFind(l).hit.slice(0,1).forEach(i=>_trgOn(i,l)));trgHome();S._trgM='step';_trgSave();go('trg');}
 const _almLines=()=>String(S._trgQ||'').split(/\n+/).map(l=>l.trim()).filter(Boolean).slice(0,30);
 function _almBody(){
@@ -11650,7 +11671,7 @@ function _dvBox(x,w){const L=x.dv||[],h=_dvHit(x,(S._trgM||'sig')==='sig'?S._trg
   const o=w?h:L.filter(d=>!h.includes(d));return o.length?`<div class="lf-box"><div class="lf-h">${w||!h.length?'설비':'다른 설비'}</div>${o.map(row).join('')}</div>`:'';} // w 1 = 넣은 줄에 있는 설비만, 아니면 나머지
 function trgSheet(i){const x=S._trg.items[i];if(!x)return;const on=S._trc&&S._trc.sig.includes(x.en),K=_trgCks(x),q=x.src?esc(x.src)+' 참고':'제안';_trgSeen('S',x.en);
   openModal(`<h3>${_trgA(x)&&x.u!==3?'⚠️':'🚨'} ${esc(x.ko)}</h3><div class="muted">${esc(x.en)}${x.tag?'<br>'+esc(x.tag):''}</div>
-    <div style="margin:8px 0">${_trgB(x)}${x.s?` <b>${esc(x.s)}</b>`:''}</div>
+    <div style="margin:8px 0">${_trgB(x)} <span class="badge kc-b"${_kc(_trgKc(x)||'c')}>${esc(x.g)}</span>${x.s?` <b>${esc(x.s)}</b>`:''}</div>
     ${x.n?`<div class="lf-box"><div class="lf-h">그대로 두면</div>${esc(x.n)}</div>`:''}${_noBox(x)}
     <div class="lf-box"><div class="lf-h">먼저 할 일 <span class="muted">(${q})</span></div>${K.slice(0,3).map(o=>_ckRow(i,o)).join('')}${K.length>3?`<details><summary style="cursor:pointer;padding:6px 0">그다음 ${K.length-3}</summary>${K.slice(3).map(o=>_ckRow(i,o)).join('')}</details>`:''}</div>
     ${_dvBox(x,1)}
@@ -11687,17 +11708,17 @@ function trgBody(){
   const rk=x=>!_trgA(x)||x.u===3?0:[3,1,2][x.u||0],n=[...m.values()].reduce((a,L)=>a+L.length,0),fold=m.size>1&&(!q.length&&kd===null||n>25);
   const rows=L=>(e?[...L].sort((a,b)=>rk(a[0])-rk(b[0])):L).map(([x,i])=>_trgRow(i,c.sig.includes(x.en)?'🚨 ':'')).join('');
   const R=e&&e.rel?(S._rel||[]).map((x,i)=>({x,i})).filter(({x})=>new RegExp(e.rel).test(x.pl+' '+x.v+' '+x.tag)):[];
-  return _trgNav()+cb+pre+(kd!==null?_kdBox(kd):'')+([...m].map(([h,L])=>fold?`<details class="nfold"><summary>${esc(h)} <span class="cnt">${L.length}</span></summary><div class="card">${rows(L)}</div></details>`:`<div class="card"><h2>${esc(h)} <span class="cnt">${L.length}</span></h2>${rows(L)}</div>`).join('')||(cb?'':'<div class="empty">일치 없음</div>'))
+  return _trgNav()+cb+pre+(kd!==null?_kdBox(kd):'')+([...m].map(([h,L])=>fold?`<details class="nfold"${_kc(_trgKc(L[0][0]))}><summary>${esc(h)} <span class="cnt">${L.length}</span></summary><div class="card">${rows(L)}</div></details>`:`<div class="card"><h2${_kc(_trgKc(L[0][0]))}>${esc(h)} <span class="cnt">${L.length}</span></h2>${rows(L)}</div>`).join('')||(cb?'':'<div class="empty">일치 없음</div>'))
     +['PB','DH'].map(p=>{const A=R.filter(o=>o.x.pl===p);return A.length?`<details class="nfold"><summary>🛡 ${p} 보호요소 <span class="cnt">${A.length}</span></summary><div class="card">${A.map(_relRow).join('')}</div></details>`:'';}).join('');
 }
 /* 입력한 글이 보호요소 번호(81R)나 이름(지락)이면 그 요소가 걸린 설비 목록 */
 function _trgCodes(){const raw=String(S._trgQ||'').trim(),q=_normTag(raw),A=S._rel||[],all=[...new Set(A.flatMap(x=>x.el.map(e=>e[0])))],ex=all.filter(c=>_normTag(c)===q);
   const K=ex.length?ex:q.length<2?[]:all.filter(c=>(/^\d/.test(q)&&_normTag(c).startsWith(q))||(/[가-힣]/.test(raw)&&(RLY_NM[c]||[''])[0].includes(raw)));
   return K.sort((a,b)=>a.localeCompare(b,'en',{numeric:true})).map(c=>_relCode(c,A.flatMap((x,i)=>x.el.filter(e=>e[0]===c).map(e=>({x,i,e}))),false)).join('');}
-function _trgHomeBody(){const g=S._trg,c=S._trc,bt=(on,t)=>`<button class="mt" style="justify-content:center;min-height:56px;font-size:14px;font-weight:600;word-break:keep-all" onclick="${on}">${esc(t)}</button>`;
+function _trgHomeBody(){const g=S._trg,c=S._trc,bt=(on,x)=>`<button class="mt"${_kc(x.c)} style="justify-content:center;min-height:72px;font-size:14px;font-weight:600;word-break:keep-all" onclick="${on}">${x.ic?`<span class="mt-i">${_kcI(x.ic)}</span>`:''}${esc(x.n)}</button>`;
   const rec=(S._trgR||[]).map(o=>{const i=o.k==='R'?(S._rel||[]).findIndex(x=>x.pl+' '+x.tag===o.v):g.items.findIndex(x=>x.en===o.v);return i<0?'':`<button class="chip" onclick="${o.k==='R'?'relSheet':'trgSheet'}(${i})">${o.k==='R'?'🛡 '+esc(S._rel[i].tag):esc(g.items[i].ko)}</button>`;}).join('');
   return (c?`<div class="card"><div class="item click" onclick="trgSet('_trgM','step')"><div class="t"><div class="n">점검 중 · 신호 ${c.sig.length}</div><div class="d">${esc(c.t)} · ${_trgN().join('/')}</div></div><span class="tkid-arr">›</span></div></div>`:'')
-    +`<div class="mt-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0">${_trgTl().map((x,i)=>bt(`trgTile(${i})`,x.n)).join('')}</div>
+    +`<div class="mt-grid" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0">${_trgTl().map((x,i)=>bt(`trgTile(${i})`,x)).join('')}</div>
     ${(S._rel||[]).length?`<button class="btn ghost full" onclick="S._relQ='';go('rel')">🛡 보호요소 번호표</button>`:''}${rec?`<div class="muted" style="margin:14px 2px 6px">최근</div><div class="dvchips">${rec}</div>`:''}`;}
 function trgTile(i){trgHome();S._trgE=i;go('trg');}
 /* 첫 화면이 아닐 때 위 줄: 처음으로 + 고른 설비 + (ST면) 신호·점검·기동정지·도면·로직 */
