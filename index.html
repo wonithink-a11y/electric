@@ -545,7 +545,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v303'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v304'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -618,6 +618,7 @@ async function loadAll(){
   try{const t=await dbGet('meta','dcsTwin');_dtSet(t?t.items:[]);}catch(e){_dtSet([]);}
   try{S._vp=((await dbGet('meta','vpSpec'))||{}).items||{};}catch(e){S._vp={};}
   try{S._rel=((await dbGet('meta','relayEl'))||{}).items||[];}catch(e){S._rel=[];}
+  try{S._trg=((await dbGet('meta','tripGuide'))||{}).d||null;S._trc=await dbGet('meta','tripChk')||null;}catch(e){S._trg=null;}
   try{S._shCfg=await dbGet('meta','shareCfg')||null;S._share=((await dbGet('meta','share'))||{}).v||null;}catch(e){} // v290 직원 폰 공유본
   try{const dp=await dbGet('meta','dept');S._dept=dp&&dp.v&&DEPTS[dp.v]?dp.v:'전력계통과';}catch(e){S._dept='전력계통과';}
   try{const u=await dbGet('meta','usage');S._use=u&&u.v||null;}catch(e){S._use=null;}
@@ -902,6 +903,7 @@ function _sniffJson(d){
   if(d.schema==='dcs-twin-v1'&&Array.isArray(d.items))return 'DCS설비'; // v291
   if(d.schema==='vp-spec-v1'&&d.items)return 'VP사양'; // v292
   if(d.schema==='relay-elems-v1'&&Array.isArray(d.items))return '보호요소'; // v303
+  if(d.schema==='trip-guide-v1'&&Array.isArray(d.items))return '트립점검'; // v304
   if(Array.isArray(d.equipment)&&d.equipment.length)return 'seed';
   if(Array.isArray(d.checklists)&&d.checklists.length&&!d.tree)return 'seed'; // v135: 주기업무만 든 파일(설비 없음)도 seed 경로 — id가 없는 체크리스트만 추가
   if(Array.isArray(d.tree)&&d.tree.length)return '계통트리';
@@ -978,6 +980,10 @@ async function _applyJson(kind,d){
   if(kind==='VP사양'){ // v292: 벤더 프린트 설계 사양·윤활 — meta에만
     await dbPut('meta',{id:'vpSpec',items:d.items,source:d.source||'',added:todayStr()});S._vp=d.items;
     return `VP 설계 사양 ${Object.keys(d.items).length}개`;
+  }
+  if(kind==='트립점검'){ // v304: 실데이터라 이 기기 meta에만
+    await dbPut('meta',{id:'tripGuide',d,added:todayStr()});S._trg=d;
+    return `트립 신호 ${d.items.length}개`;
   }
   if(kind==='보호요소'){ // v303: 계전기 보호요소 — 실데이터라 이 기기 meta에만
     await dbPut('meta',{id:'relayEl',items:d.items,source:d.source||'',added:todayStr()});S._rel=d.items;
@@ -6569,7 +6575,7 @@ function vMore(){
      작업·LOTO 타일은 아래 탭 '작업'과 같아서 뺌, 자가진단(55)은 설정 안에서 꺼냄. 키(사용 기록 이름)는 그대로 */
   const M=[
     ['업무',[["go('insp')",'📋','법정검사·정비','법정검사',cnt('inspections')],["go('chk')",'✅','주기 체크','주기 체크리스트',cnt('checklists')],
-      ["go('ecms')",'🛠️','ECMS 점검','ECMS 통신 점검',''],["go('kb')",'📚','기초 공부','기초 공부',S._kb?S._kbRead.size+'/'+S._kb.lessons.length:''],["go('rel')",'🛡','보호요소','보호요소 전체',(S._rel||[]).length]]],
+      ["go('ecms')",'🛠️','ECMS 점검','ECMS 통신 점검',''],["go('kb')",'📚','기초 공부','기초 공부',S._kb?S._kbRead.size+'/'+S._kb.lessons.length:''],["go('trg')",'🚨','트립 점검','터빈 트립 점검',S._trg?S._trg.items.length:''],["go('rel')",'🛡','보호요소','보호요소 전체',(S._rel||[]).length]]],
     ['분석',fieldOn()?[['setFieldMode(false)','🔬','분석 메뉴 보기','분석 메뉴 보기','']]:[
       ...(document.documentElement.classList.contains('pc')?[]:[['setFieldMode(true)','📱','현장 모드로','현장 모드로 (분석 메뉴 숨기기)','']]),
       ["S._treeSubTab='path';go('tree')",'🔌','계통 트리','계통 트리 · 전원 경로 · 설비동',cnt('tree')],["S._treeSubTab='diagram';S._treeAdv=true;_tdNeedFit=true;go('tree')",'▤','KEY 단선도','KEY 단선도',''],
@@ -10812,6 +10818,7 @@ function resolveDev(v){
 }
 function openDevice(v){
   if(/^DT\d+$/.test(v))return dtCard(+String(v).slice(2));
+  if(/^TS:/.test(v)){closeModal();trgSheet(+v.slice(3));return true;} // v304 트립 신호
   if(/^RL:/.test(v)){S._relQ=v.slice(3);S._relM='code';closeModal();go('rel');return true;} // v303 보호요소 번호
   const r=resolveDev(v);if(!r||r.amb)return shareCard(String(v||'').trim());
   if(r.n)openCard(r.n.id);else if(r.e)openEquip(r.e.id,1);else openHub(r.c.tag);
@@ -10884,6 +10891,7 @@ function devSearch(q,o){
   for(const x of S._dt.items){const m=_dvScore(P,[['이름',x.n,6],['위치',x.l,1]],minHit);if(!m)continue; // v291 DCS 공정 설비
     const n=x.eq[0]&&eqN.get(x.eq[0]);if(n){put(n.id,nodeRow(n,m));continue;}
     put(x.eq[0]?'E'+x.eq[0]:'DT'+x.no,{ref:x.eq[0]||'DT'+x.no,ic:'⚙️',t:x.n,k:'공정',d:[x.l,x.s].filter(Boolean).join(' · '),s:m.sc,why:m.why,pl:'PB'});}
+  if(S._trg&&toks.join('').length>1)S._trg.items.map((x,i)=>({x,i})).filter(o=>toks.every(t=>_trgTxt(o.x).includes(_normTag(t)))).slice(0,6).forEach(({x,i})=>put('TS'+i,{ref:'TS:'+i,ic:'🚨',t:x.ko,k:'트립 신호',d:x.en,s:90,why:''})); // v304 OWS 트립 신호
   if(toks.length===1&&(S._rel||[]).length){const k=_normTag(toks[0]); // v303 81R처럼 요소 번호로 찾기
     [...new Set(S._rel.flatMap(x=>x.el.map(y=>y[0])))].filter(c=>_normTag(c)===k).forEach(c=>put('RL'+c,{ref:'RL:'+c,ic:'🛡',t:c+' '+(RLY_NM[c]||[''])[0],k:'보호요소',d:S._rel.filter(x=>x.el.some(y=>y[0]===c)).length+'곳',s:99,why:''}));}
   if(S._share&&!S.equipment.length)for(const k in S._share.d){const x=S._share.d[k],m=_dvScore(P,[['이름',x.n,6],...x.r.map(r=>[r[0]==='Tag'?'태그':r[0],r[1],r[0]==='Tag'?6:2])],minHit);
@@ -11479,15 +11487,59 @@ function vRel(){
     <div id="rel-c" class="dvchips" style="margin-top:8px">${ch('_relM','code','요소별')}${ch('_relM','eq','설비별')}<span style="width:10px"></span>${ch('_relP','','전체')}${ch('_relP','PB','PB')}${ch('_relP','DH','DH')}</div>
     <div id="rel-l">${relList()}</div><div class="botpad"></div>`;
 }
+/* v304 트립 점검 — 데이터/trip/build_trip.py → trip_guide_v1.json → 가져오기 '트립점검' → meta 'tripGuide' → S._trg
+   steps {t 구분, q 볼 것, ok 정상, no 이상일 때} · items {k T터빈|G발전기86G|U 86U, g 묶음, tag, en, ko, s 설정, w 도면, c[] 점검, code 보호요소} · path{k:[흐름]}
+   진행 기록 meta 'tripChk' = S._trc {t 시작, st{순번:'o'|'x'}, sig[en]} — 이 기기에만 */
+const TRG_K={T:['터빈 트립','b-red'],G:['GCB만 개방','b-yellow'],U:['윗단까지 개방','b-red']};
+const _trgTxt=x=>_normTag([x.tag,x.en,x.ko,x.code].join(' '));
+const _trgNew=()=>({id:'tripChk',t:new Date().toLocaleString('sv').slice(0,16),st:{},sig:[]});
+function _trgSave(){dbPut('meta',S._trc).catch(e=>toast('저장 실패: '+e.message));const b=document.getElementById('trg-b');if(b)b.innerHTML=trgBody();}
+function trgMark(i,v){const c=S._trc||(S._trc=_trgNew());if(c.st[i]===v)delete c.st[i];else c.st[i]=v;_trgSave();}
+function trgSig(i){const c=S._trc||(S._trc=_trgNew()),e=S._trg.items[i].en;c.sig=c.sig.includes(e)?c.sig.filter(x=>x!==e):[...c.sig,e];_trgSave();trgSheet(i);}
+async function trgReset(){if(!(await confirmModal('점검 기록을 지우고 새로 시작할까요?')))return;S._trc=null;await dbDel('meta','tripChk');const b=document.getElementById('trg-b');if(b)b.innerHTML=trgBody();}
+function trgCopy(){const c=S._trc||_trgNew(),g=S._trg;
+  const t=['트립 점검 '+c.t,'뜬 신호: '+(c.sig.map(e=>{const x=g.items.find(y=>y.en===e);return x?x.ko+' ('+e+')':e;}).join(', ')||'-'),...g.steps.map((x,i)=>`${i+1}. [${({o:'정상',x:'이상'})[c.st[i]]||'미확인'}] ${x.q}`)].join('\n');
+  navigator.clipboard.writeText(t).then(()=>toast('복사됨'),()=>toast('복사 실패'));}
+function trgSheet(i){const x=S._trg.items[i];if(!x)return;const on=S._trc&&S._trc.sig.includes(x.en);
+  openModal(`<h3>🚨 ${esc(x.ko)}</h3><div class="muted">${esc(x.en)}${x.tag?'<br>'+esc(x.tag):''}</div>
+    <div style="margin:8px 0"><span class="badge ${TRG_K[x.k][1]}">${TRG_K[x.k][0]}</span>${x.s?` <b>${esc(x.s)}</b>`:''}</div>
+    <div class="path-box">${S._trg.path[x.k].map((p,n)=>n?esc(p):`<b>${esc(x.ko)}</b>`).join(' → ')}</div>
+    ${x.w?`<div class="lf-box"><div class="lf-h">도면</div>${esc(x.w)}</div>`:''}
+    <div class="lf-box"><div class="lf-h">점검할 것 <span class="muted">(제안)</span></div>${x.c.map(t=>`<div class="lf-t"><span class="lf-ck"></span><div>${esc(t)}</div></div>`).join('')}</div>
+    <div class="row" style="margin-top:10px;flex-wrap:wrap;gap:6px"><button class="btn ${on?'':'ghost'} sm" onclick="trgSig(${i})">${on?'✓ 뜬 신호':'＋ 뜬 신호로 기록'}</button>
+      ${x.code?`<button class="btn ghost sm" onclick="openDevice('RL:${esc(x.code)}')">🛡 ${esc(x.code)}</button>`:''}<div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);}
+function trgBody(){
+  const g=S._trg,c=S._trc||{st:{},sig:[]};
+  if(!g)return `<div class="empty">트립 점검 데이터 없음</div><button class="btn full" onclick="driveSeed()">☁️ 데이터 받기</button>`;
+  if((S._trgM||'step')==='step'){
+    const n=Object.keys(c.st).length;let last='';
+    return `<div class="row" style="margin:8px 2px;align-items:center"><span class="muted">${c.t?esc(c.t)+' · ':''}${n}/${g.steps.length}</span><div class="grow"></div>${c.t?'<button class="btn ghost sm" onclick="trgReset()">새로</button>':''}<button class="btn ghost sm" onclick="trgCopy()">복사</button></div>
+      ${c.sig.length?`<div class="card">${c.sig.map(e=>g.items.findIndex(x=>x.en===e)).filter(i=>i>=0).map(i=>`<div class="item click" onclick="trgSheet(${i})"><div class="t"><div class="n" style="white-space:normal">🚨 ${esc(g.items[i].ko)}</div><div class="d" style="white-space:normal">${esc(g.items[i].en)}</div></div><span class="badge ${TRG_K[g.items[i].k][1]}">${TRG_K[g.items[i].k][0]}</span></div>`).join('')}</div>`:''}
+      ${g.steps.map((x,i)=>{const h=x.t!==last?`<h2 style="margin:14px 2px 6px;font-size:15px">${esc(x.t)}</h2>`:'';last=x.t;const v=c.st[i],b=(k,t,col)=>`<button class="btn sm ${v===k?'':'ghost'}" style="min-width:52px${v===k?';background:var(--'+col+');color:#fff':''}" aria-pressed="${v===k}" onclick="trgMark(${i},'${k}')">${t}</button>`;
+        return h+`<div class="lf-box"${v==='x'?' style="border-color:var(--danger)"':''}><div class="lf-h">${i+1}. ${esc(x.q)}</div><div>${esc(x.ok)}</div>${v==='x'?`<div style="color:var(--danger);margin-top:6px">${esc(x.no)}</div>`:''}
+          <div class="row" style="gap:6px;margin-top:8px">${b('o','정상','ok')}${b('x','이상','danger')}</div></div>`;}).join('')}`;
+  }
+  const q=(S._trgQ||'').trim().split(/\s+/).map(_normTag).filter(Boolean),k=S._trgK||'',m=new Map();
+  g.items.forEach((x,i)=>{if((k&&(k==='T')!==(x.k==='T'))||!q.every(t=>_trgTxt(x).includes(t)))return;const h=(x.k==='T'?'터빈 · ':'')+x.g;if(!m.has(h))m.set(h,[]);m.get(h).push([x,i]);});
+  return [...m].map(([h,L])=>`<div class="card"><h2>${esc(h)} <span class="cnt">${L.length}</span></h2>${L.map(([x,i])=>`<div class="item click" onclick="trgSheet(${i})"><div class="t"><div class="n" style="white-space:normal">${c.sig.includes(x.en)?'🚨 ':''}${esc(x.ko)}</div><div class="d" style="white-space:normal">${esc(x.en)}${x.s?' · '+esc(x.s):''}</div></div><span class="badge ${TRG_K[x.k][1]}">${TRG_K[x.k][0]}</span></div>`).join('')}</div>`).join('')||'<div class="empty">일치 없음</div>';
+}
+function trgSet(k,v){S[k]=v;go('trg');}
+function vTrg(){
+  const m=S._trgM||'step',ch=(k,v,t,cur)=>`<button class="chip${cur===v?' on':''}" onclick="trgSet('${k}','${v}')">${t}</button>`;
+  return `<div class="dvchips">${ch('_trgM','step','점검 순서',m)}${ch('_trgM','sig','OWS 신호',m)}${S._trg&&(S.logic||[]).some(c=>c.tag===S._trg.card)?`<button class="chip" onclick="openLogicCard('${esc(S._trg.card)}')">⚡ 트립·리셋 로직</button>`:''}</div>
+    ${m==='sig'?`<input type="search" style="margin-top:8px" placeholder="LUBE OIL · 진동 · 87G" value="${esc(S._trgQ||'')}" oninput="S._trgQ=this.value;document.getElementById('trg-b').innerHTML=trgBody()">
+      <div class="dvchips" style="margin-top:8px">${ch('_trgK','','전체',S._trgK||'')}${ch('_trgK','T','터빈 트립',S._trgK||'')}${ch('_trgK','G','발전기 트립',S._trgK||'')}</div>`:''}
+    <div id="trg-b">${trgBody()}</div><div class="botpad"></div>`;
+}
 function dtCard(no){
   const x=S._dt.items.find(y=>y.no===no);if(!x)return false;
   openModal(`<h3>⚙️ ${esc(x.n)}</h3><div class="muted">DCS 공정 설비 · 운영부서 DCS-TWIN</div>
     <div class="card" style="margin:8px 0;padding:10px 12px">${_dtBody(x,'')}</div><button class="btn sm full" onclick="closeModal()">닫기</button>`);
   return true;
 }
-const _navOf=v=>v==='tree'&&S._treeSubTab==='zone'?'find':({tree:'more',rel:'more',equip:'more',docfind:'more',man:'more',eqlink:'more',insp:'home',chk:'home'})[v]||v;
-const VIEWS={rel:()=>vRel(),eqlink:()=>vEqLink(),find:vFind,work:vWork,home:vHome,equip:vEquip,tree:vTree,insp:vInsp,chk:vChk,docfind:vDocFind,more:vMore,spare:vSpare,budget:vBudget,stats:vStats,study:vStudy,law:vLaw,proc:vProc,notes:vNotes,vault:vVault,ecms:vEcms,trip:vTrip,kb:vKb,man:()=>manPanel()+'<div class="botpad"></div>'};
-const TITLES={rel:'보호요소',eqlink:'설비 연결',find:'설비 찾기',work:'작업 — 현장 문서·LOTO',home:'전력계통과 업무',docfind:'도면 찾기',equip:'설비 마스터',tree:'전원계통·차단범위',insp:'법정검사',chk:'주기 체크리스트',more:'더보기',spare:'예비품 재고',budget:'예산 집계',stats:'실적 요약',study:'계통 학습',law:'법령 내비게이터',proc:'매뉴얼 진행 추적',notes:'업무 메모',vault:'🔐 보안 금고',ecms:'ECMS 통신 점검',trip:'출장비 산출내역서',kb:'기초 공부',man:'매뉴얼'};
+const _navOf=v=>v==='tree'&&S._treeSubTab==='zone'?'find':({tree:'more',rel:'more',trg:'more',equip:'more',docfind:'more',man:'more',eqlink:'more',insp:'home',chk:'home'})[v]||v;
+const VIEWS={rel:()=>vRel(),trg:()=>vTrg(),eqlink:()=>vEqLink(),find:vFind,work:vWork,home:vHome,equip:vEquip,tree:vTree,insp:vInsp,chk:vChk,docfind:vDocFind,more:vMore,spare:vSpare,budget:vBudget,stats:vStats,study:vStudy,law:vLaw,proc:vProc,notes:vNotes,vault:vVault,ecms:vEcms,trip:vTrip,kb:vKb,man:()=>manPanel()+'<div class="botpad"></div>'};
+const TITLES={rel:'보호요소',trg:'트립 점검',eqlink:'설비 연결',find:'설비 찾기',work:'작업 — 현장 문서·LOTO',home:'전력계통과 업무',docfind:'도면 찾기',equip:'설비 마스터',tree:'전원계통·차단범위',insp:'법정검사',chk:'주기 체크리스트',more:'더보기',spare:'예비품 재고',budget:'예산 집계',stats:'실적 요약',study:'계통 학습',law:'법령 내비게이터',proc:'매뉴얼 진행 추적',notes:'업무 메모',vault:'🔐 보안 금고',ecms:'ECMS 통신 점검',trip:'출장비 산출내역서',kb:'기초 공부',man:'매뉴얼'};
 /* v104 메뉴 사용 기록 — 이 기기 meta 'usage'에만(서버로 안 보냄). 2주쯤 쓴 뒤 안 쓰는 메뉴를 고르는 근거. 더보기 › 자가진단 › 📊 */
 function useHit(k){
   const u=S._use||(S._use={since:todayStr(),n:{}});u.n[k]=(u.n[k]||0)+1;
