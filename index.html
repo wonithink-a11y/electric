@@ -581,7 +581,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v327'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v328'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -11319,7 +11319,8 @@ function _s3Order(L){ // 뒤→앞: 서로 안 겹치는 상자끼리는 가르�
 function _s3Site(){const D=S._s3d,U=1/D.m;return D.boxes.map(b=>{const c=b.cyl,r=b.r||[c[0]-c[2],c[1]-c[2],c[0]+c[2],c[1]+c[2]];return {...b,id:b.b,x0:r[0],y0:r[1],x1:r[2],y1:r[3],z0:b.z[0]*U,z1:b.z[1]*U,fl:5*U,e:4};});}
 function _s3Fl(){const b=_bld(_s3.b),F=b?b.floors:[];return F.filter(f=>_s3.f?f.id===_s3.f:/^\d+F$/.test(f.id)).sort((a,c)=>a.id.localeCompare(c.id,undefined,{numeric:true}));} // 겹쳐 보기는 진짜 층(1F·2F)만
 const _s3Dim=t=>[...String(t.spec||'').matchAll(/(\d{3,5})×(\d{3,5})×(\d{3,5})/g)].map(m=>[+m[2],+m[3]]);
-function _s3K(f){if(f._k)return f._k;const L=[];f.spots.forEach(t=>{const d=_s3Dim(t);if(d.length)(t.rects||[]).forEach(r=>L.push(Math.min(r[2],r[3])/Math.max(...d.map(x=>x[0]))));});L.sort((a,b)=>a-b);return f._k=L[L.length>>1]||.05;} // 도면 1mm = 몇 px(판넬 짧은 변 ÷ 규격 깊이의 중앙값)
+function _s3K(f){if(f.mm||f._k)return f.mm||f._k;const L=[];f.spots.forEach(t=>{const d=_s3Dim(t);if(d.length)(t.rects||[]).forEach(r=>L.push(Math.min(r[2],r[3])/Math.max(...d.map(x=>x[0]))));});L.sort((a,b)=>a-b);return f._k=L[L.length>>1]||.05;} // 도면 1mm = 몇 px(판넬 짧은 변 ÷ 규격 깊이의 중앙값)
+const _S3K={r:'#d9966b',t:'#b4c4cb',m:'#d8645c',v:'#ecc04e'}; // v328 기계 설비 색: 펌프·팬 / 탱크·열교환기 / 터빈·발전기 / 전동밸브 (판넬은 이름으로 _s3Kc)
 const _s3Kc=n=>/kV SWGR|GMCB/.test(n)?'#ff9a4d':/L\/C|변압기|TR/.test(n)?'#e8c33a':/MCC|PDP/.test(n)?'#5b9dff':/UPS|축전지|충전기|DC/.test(n)?'#4fc98a':/PLC|LCP|DDC|보호반|INVERTER|인버터/.test(n)?'#c58bf2':'#c3ced4';
 function _s3Box(b,hot,tex){
   const {x0,y0,x1,y1}=b,g=_s3.g,P=_s3P,s=Math.sin(_s3.a),c=Math.cos(_s3.a),F=[],R=b.ramp&&b.ramp.map(v=>v/S._s3d.m),zt=y=>R?(y===y0?R[0]:R[1]):b.z1,zb=y=>R?(y===y0?R[2]:R[3]):b.z0,col=hot?'#3cc8dc':b.c,ln='rgba(10,20,25,.35)';
@@ -11341,7 +11342,7 @@ function _s3Box(b,hot,tex){
 function _s3Lab(t,x,y,hot,tk,id){
   const g=_s3.g;g.font=`600 ${hot?14:12.5}px "Malgun Gothic","Noto Sans KR",sans-serif`;const w=g.measureText(t).width+14,h=hot?25:21,X=Math.max(w/2+2,Math.min(_s3.W-w/2-2,x)),r=[X-w/2,y-h,X+w/2,y];
   if(!hot&&tk.some(q=>r[0]<q[2]+2&&r[2]>q[0]-2&&r[1]<q[3]+2&&r[3]>q[1]-2))return;tk.push(r);if(id)_s3.sh.push([id,[[[r[0],r[1]],[r[2],r[1]],[r[2],r[3]],[r[0],r[3]]]]]);
-  g.fillStyle=hot?'#3cc8dc':'rgba(12,20,24,.84)';g.beginPath();g.rect(r[0],r[1],w,h);g.fill();g.fillStyle=hot?'#06262c':'#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(t,X,y-h/2+.5);
+  g.fillStyle=hot?'#3cc8dc':'rgba(12,20,24,.84)';g.beginPath();g.rect(r[0],r[1],w,h);g.fill();g.fillStyle=hot?'#06262c':'#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(t,X,y-h/2+.5);return true;
 }
 const _S3G=820; // 겹쳐 볼 때 층 사이
 function _s3Plate(f){const s=1000/Math.max(f.w,f.h);return {s,X:v=>(v-f.w/2)*s,Y:v=>(v-f.h/2)*s};}
@@ -11352,7 +11353,7 @@ function s3Draw(){
   if(!v.b){
     const im=_s3Im('gnd',D.gnd),top={};if(im)_s3Plane(0,g=>{g.beginPath();D.clip.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.clip();g.drawImage(im,0,0);});
     for(const b of _s3Order(_s3Site())){const m=D.blds.find(x=>x.id===b.id),F=_s3Box(b,v.sel===b.id,true),A=(b.x1-b.x0)*(b.y1-b.y0);v.sh.push([m.name?b.id:'',F]);if(!top[b.id]||A>top[b.id][2])top[b.id]=[...P((b.x0+b.x1)/2,(b.y0+b.y1)/2,b.z1),A];}
-    D.blds.filter(m=>m.name).sort((a,b)=>(b.id===v.sel)-(a.id===v.sel)||!!(b.zone||b.bld)-!!(a.zone||a.bld)||top[b.id][2]-top[a.id][2]).forEach(m=>_s3Lab(m.name,top[m.id][0],top[m.id][1]-3,v.sel===m.id,tk,m.id));
+    D.blds.filter(m=>m.name).sort((a,b)=>(b.id===v.sel)-(a.id===v.sel)||!!(b.zone||b.bld)-!!(a.zone||a.bld)||top[b.id][2]-top[a.id][2]).forEach(m=>[-3,21,-27].some(d=>_s3Lab(m.name,top[m.id][0],top[m.id][1]+d,v.sel===m.id,tk,m.id))); // 겹치면 위아래로 한 칸 비켜 놓음
     return;}
   let lab=[];const L=_s3Fl(),RS=_rndDevState();
   L.forEach((f,i)=>{const {s,X,Y}=_s3Plate(f),z=i*_S3G,im=_s3Im(v.b+f.id,f.img),cs=[P(X(0),Y(0),z),P(X(f.w),Y(0),z),P(X(f.w),Y(f.h),z),P(X(0),Y(f.h),z)],B=[];
@@ -11360,17 +11361,17 @@ function s3Draw(){
     v.sh.push(['',[cs]]);lab=lab.filter(q=>!_s3In(cs,q[1],q[2]+3)); // 위층에 가린 아래층은 이름표·누르기 없음
     f.spots.forEach((t,j)=>{(t.rects||[]).forEach(r=>{const x=[X(r[0]),Y(r[1]),X(r[0]+r[2]),Y(r[1]+r[3])];
       if(!t.on){_s3Poly([P(x[0],x[1],z),P(x[2],x[1],z),P(x[2],x[3],z),P(x[0],x[3],z)],'rgba(60,120,140,.10)');return;}
-      const h=_s3Dim(t).map(q=>q[1]),st=_spotRnd(t,RS).st;B.push({id:f.id+'|'+j,n:t.name,st,x0:x[0],y0:x[1],x1:x[2],y1:x[3],z0:z,z1:z+(h.length?Math.max(...h)*_s3K(f)*s:6),c:_s3Kc(t.name+(t.spec||'')),e:.8});});});
-    for(const b of _s3Order(B)){v.sh.push([b.id,_s3Box(b,v.sel===b.id)]);const q=P((b.x0+b.x1)/2,(b.y0+b.y1)/2,b.z1);if(b.st){g.beginPath();g.arc(q[0],q[1]+7,5,0,7);g.fillStyle=RND_COL[b.st];g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();}lab.push([b.n,q[0],q[1]-3,v.sel===b.id,(b.x1-b.x0)*(b.y1-b.y0),b.id]);}
+      const h=t.ht?[t.ht*1e3]:_s3Dim(t).map(q=>q[1]),u=_s3K(f)*s,z0=z+(t.b0||0)*1e3*u,st=_spotRnd(t,RS).st;B.push({id:f.id+'|'+j,n:t.name,v:t.k==='v',st,x0:x[0],y0:x[1],x1:x[2],y1:x[3],z0,z1:z0+(h.length?Math.max(...h)*u:6),gz:t.b0?z:null,cyl:t.cyl&&[(x[0]+x[2])/2,(x[1]+x[3])/2,(x[2]-x[0])/2],c:_S3K[t.k]||_s3Kc(t.name+(t.spec||'')),e:.8});});});
+    for(const b of _s3Order(B)){if(b.gz!=null){const m=[(b.x0+b.x1)/2,(b.y0+b.y1)/2];_s3Poly([P(...m,b.gz),P(...m,b.z0)],null,'rgba(70,85,92,.6)',1);} /* 떠 있는 밸브: 바닥 자리까지 선 */v.sh.push([b.id,_s3Box(b,v.sel===b.id)]);const q=P((b.x0+b.x1)/2,(b.y0+b.y1)/2,b.z1);if(b.st){g.beginPath();g.arc(q[0],q[1]+7,5,0,7);g.fillStyle=RND_COL[b.st];g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();}if(!b.v||v.sel===b.id||(b.x1-b.x0)*v.s>9)lab.push([b.n,q[0],q[1]-3,v.sel===b.id,(b.x1-b.x0)*(b.y1-b.y0),b.id]);}
     if(L.length>1){const q=cs.reduce((a,b)=>a[0]<b[0]?a:b);lab.push([f.name,q[0]+26,q[1]-4,false,1e9]);}
   });
-  lab.sort((a,b)=>b[3]-a[3]||b[4]-a[4]).forEach(l=>_s3Lab(l[0],l[1],l[2],l[3],tk,l[5]));
+  lab.sort((a,b)=>b[3]-a[3]||b[4]-a[4]).forEach(l=>[0,24,-24].some(d=>_s3Lab(l[0],l[1],l[2]+d,l[3],tk,l[5])));
 }
 function s3Fit(home){
   const v=_s3,cv=document.getElementById('s3-cv');if(!cv||!S._s3d)return;const W=cv.clientWidth,H=cv.clientHeight,L=v.b?_s3Fl():[],Q=[];
   if(home){v.a=-.5;v.p=L.length>1?.6:H>W*1.05?1:.8;}
   v.s=1;v.x=v.y=0;
-  if(!v.b)_s3Site().forEach(b=>[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]].forEach(q=>Q.push(_s3P(...q,0),_s3P(...q,b.z1))));
+  if(!v.b)S._s3d.clip.forEach(q=>Q.push(_s3P(...q,0))),_s3Site().forEach(b=>[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]].forEach(q=>Q.push(_s3P(...q,0),_s3P(...q,b.z1))));
   else L.forEach((f,i)=>{const {X,Y}=_s3Plate(f);[[0,0],[f.w,0],[f.w,f.h],[0,f.h]].forEach(q=>Q.push(_s3P(X(q[0]),Y(q[1]),i*_S3G),_s3P(X(q[0]),Y(q[1]),i*_S3G+90)));});
   if(!Q.length)return;const xs=Q.map(q=>q[0]),ys=Q.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
   v.s=Math.min((W-16)/(x1-x0),(H-82)/(y1-y0));v.x=W/2-v.s*(x0+x1)/2;v.y=H/2-12-v.s*(y0+y1)/2;s3Draw();
@@ -11394,7 +11395,7 @@ function _s3Ui(){
     h=t?`<b>${esc(t.name)}</b><div class="muted">${esc(fl.name)}${t.spec?' · '+esc(t.spec):t.eq?' · '+esc(t.eq.map(e=>e.name).join(' · ')):''}</div><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${btn(t.dev&&!t.eq?'설비 카드':'설비 보기','s3Card()')}${t.dev&&!t.eq?btn('＋ 작업 등록',`cardTodo('${esc(t.dev)}')`,1):''}</div>`
       :`<div class="row" style="gap:6px;margin-top:2px">${btn('층 도면',`bldOpenFl('${v.b}','${v.f||_s3Fl()[0].id}')`,1)}</div>`;}
   else{const m=S._s3d.blds.find(x=>x.id===v.sel);if(m){const F=(_bld(m.bld)||{floors:[]}).floors,n=F.reduce((a,f)=>a+f.spots.filter(t=>t.on).length,0),sp=((S._sitemap||{}).spots||[]).find(t=>t.name===m.name)||{};
-    h=`<b>${esc(m.name)}</b><div class="muted">높이 ${m.h}m${m.src==='d'?'':' (추정)'}${n?' · 판넬 '+n:''}</div><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${n?btn('안으로',`s3Enter('${m.id}')`):F.length?btn('층 도면',`bldOpen('${m.bld}')`):''}${m.zone?btn('설비 목록',`findZone('${m.zone}','${esc(sp.flow||'')}')`,F.length):''}</div>`;}}
+    h=`<b>${esc(m.name)}</b><div class="muted">높이 ${m.h}m${m.src==='d'?'':' (추정)'}${n?' · 설비 '+n:''}</div><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${n?btn('안으로',`s3Enter('${m.id}')`):F.length?btn('층 도면',`bldOpen('${m.bld}')`):''}${m.zone?btn('설비 목록',`findZone('${m.zone}','${esc(sp.flow||'')}')`,F.length):''}</div>`;}}
   E.innerHTML=h;
 }
 function s3Mount(){
@@ -11569,7 +11570,7 @@ function bldSpot(fid,i,bid){
   const rows=t.eq||[{no:t.no,name:t.name,spec:t.spec,q:t.q,dev:t.dev}];
   openModal(`<h3>${esc(t.name)}</h3><div class="muted">${esc(b.name)} · ${esc(f.name)}</div>
     ${rows.map(e=>`<div class="item"><div class="t"><div class="n" style="white-space:normal">${e.no?e.no+'. ':''}${esc(e.name)}</div><div class="d" style="white-space:normal">${esc(e.spec||'')}</div></div>${e.dev?`<button class="btn sm" onclick="closeModal();openDevice('${esc(e.dev)}')">설비 카드</button>`:''}${e.q?`<button class="btn ghost sm" onclick="bldFind('${esc(e.q)}')">찾기</button>`:''}</div>`).join('')}
-    <div class="muted" style="margin-top:6px;font-size:12px">크기(가로×세로×높이 mm)·수량은 설비 배치도(${esc(f.dwg)}) 설비 목록 기준</div>
+    <div class="muted" style="margin-top:6px;font-size:12px${rows.some(e=>/×/.test(e.spec||''))?'':';display:none'}">크기(가로×세로×높이 mm)·수량은 설비 배치도(${esc(f.dwg)}) 설비 목록 기준</div>
     <div class="row" style="margin-top:12px"><div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);
 }
 function bldFind(q){closeModal();S._bld=null;S['_q_find-sr']=q;S._dvMax=30;go('find');}
