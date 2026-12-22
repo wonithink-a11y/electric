@@ -23,7 +23,7 @@
   --bd-blue-bg:#1a386b;--bd-blue-fg:#a9c3f1; --bd-yellow-bg:#322501;--bd-yellow-fg:#ffc832;
   --bd-purple-bg:#52245c;--bd-purple-fg:#d59cde; --bd-gray-bg:#34454d;--bd-gray-fg:#aeb5b8;
   --sun:#ff8e8e; --sat:#84acf0;
-  --k-r:#ff9a4d;--k-o:#e8c33a;--k-f:#4fc98a;--k-g:#c58bf2;--k-b:#5b9dff;--k-c:#f07fb0;
+  --k-r:#ff9a4d;--k-o:#e8c33a;--k-f:#4fc98a;--k-g:#c58bf2;--k-b:#5b9dff;--k-c:#f07fb0;--k-d:#c3ced4;
 }
 html[data-theme="light"]{
   --bg:#f2f4f6; --panel:#ffffff; --panel2:#eef1f4; --line:rgba(15,23,30,.09);
@@ -36,7 +36,7 @@ html[data-theme="light"]{
   --bd-blue-bg:#d2e0f7;--bd-blue-fg:#2050a2; --bd-yellow-bg:#ffedba;--bd-yellow-fg:#4d3901;
   --bd-purple-bg:#edd6f2;--bd-purple-fg:#740089; --bd-gray-bg:#dcdee0;--bd-gray-fg:#405158;
   --sun:#d72323; --sat:#226ae7;
-  --k-r:#c2560c;--k-o:#8f6b00;--k-f:#1f8049;--k-g:#8437c4;--k-b:#1f62d0;--k-c:#bd2a72;
+  --k-r:#c2560c;--k-o:#8f6b00;--k-f:#1f8049;--k-g:#8437c4;--k-b:#1f62d0;--k-c:#bd2a72;--k-d:#566371;
 }
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -524,7 +524,19 @@ main{padding-top:2px}
 .ixi{margin-right:.3em}
 /* v314 유형 색 — r 회전·축 · o 오일 · f 유체(펌프·밸브·증기) · g 발전기·변압기 · b 차단기 · c 제어·전원 (보호요소는 RLY_KC) */
 [data-kc=r]{--kc:var(--k-r)}[data-kc=o]{--kc:var(--k-o)}[data-kc=f]{--kc:var(--k-f)}[data-kc=g]{--kc:var(--k-g)}[data-kc=b]{--kc:var(--k-b)}[data-kc=c]{--kc:var(--k-c)}
-.item[data-kc],details.card[data-kc]{box-shadow:inset 4px 0 0 var(--kc)}.item[data-kc]{padding-left:12px}
+/* v324 정보 종류 색(앱 전체 같은 뜻) — e 설비·위치 · b 회로·차단기·전원 · f 공정 흐름 · c 로직·제어 · a 경보·트립 · d 도면·자료 */
+[data-kc=e]{--kc:var(--accent)}[data-kc=a]{--kc:var(--danger)}[data-kc=d]{--kc:var(--k-d)}
+.kt{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:0 0 8px}
+.kt button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 7px;min-height:52px;border-radius:12px;background:var(--panel);color:var(--txt);font-size:12px;font-weight:600;line-height:1.25;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line)}
+.kt .ix{width:20px;height:20px;color:var(--kc)}.kt .on{background:var(--kc);color:var(--on-accent);box-shadow:none}.kt .on .ix{color:inherit}
+.tkid[data-kc] .tkid-ic{color:var(--kc)}.dv-h{font-size:12px;font-weight:600;color:var(--kc);margin:10px 2px 5px}
+.find-go{border-color:color-mix(in srgb,var(--kc) 45%,transparent);border-radius:12px;background:var(--panel);margin:0 0 8px;font-weight:600}
+details.card[data-kc]>summary .ix{color:var(--kc)}
+:where(.card,.modal) :is(.chip,.chipf):not(.on){background:var(--panel2);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line)}
+.kcs .chip.on,.dvchips .chip[data-kc].on{background:var(--kc)}.dvchips .chip[data-kc]:not(.on){color:var(--kc)}
+.pf-w{display:grid;grid-template-columns:minmax(0,1fr)}.pf-w>.pf-cv{grid-area:2/1}
+.pf-z{grid-area:2/1;align-self:start;justify-self:end;display:flex;gap:4px;margin:8px;z-index:1}.pf-z .btn{min-width:40px;border:1px solid var(--line)}
+.item[data-kc]{box-shadow:inset 4px 0 0 var(--kc)}details.card[data-kc]{background:linear-gradient(var(--kc),var(--kc)) 0 50%/4px calc(100% - 26px) no-repeat var(--panel)}.item[data-kc]{padding-left:12px}
 .mt[data-kc]{border-top:3px solid var(--kc)}.mt[data-kc] .mt-i{color:var(--kc)}
 .nfold[data-kc]>summary{border-left:5px solid var(--kc)}h2[data-kc]{color:var(--kc)}
 .kc-b{border:1px solid var(--kc);color:var(--kc);background:none}
@@ -564,7 +576,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v323'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v324'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -3682,10 +3694,9 @@ function flowTab(z){
   const L=_zoneFlows(z.id),f=_zoneFlow(z.id),brk=S._pfMode==='brk',pic=!brk&&S._pfMode!=='list'&&f.view;
   const mb=(m,t)=>`<button class="btn ${(m==='pic'?pic:m==='brk'?brk:!pic&&!brk)?'':'ghost'} sm" onclick="S._pfMode='${m}';render()">${t}</button>`;
   return `<div class="row" style="gap:6px;margin:0 0 8px;flex-wrap:wrap;align-items:center">
-    ${L.length>1?L.map(x=>`<button class="btn ${x===f?'':'ghost'} sm" onclick="S._flowSel='${esc(x.id)}';render()">${esc(x.name)}</button>`).join(''):`<b>${esc(f.name)}</b>`}
-    <div class="grow"></div>${f.view?mb('pic','▦ 그림'):''}${mb('list','☰ 단계')}${mb('brk','⚡ 차단기')}
-    ${pic?`<button class="btn ghost sm" onclick="pfZoom(0.8)">−</button><button class="btn ghost sm" onclick="pfZoom(1.25)">＋</button><button class="btn ghost sm" onclick="pfZoom(0)">맞춤</button>`:''}</div>`+
-    (brk?flowBrk(f):pic?flowSvg(f):flowHtml(f,z.id));
+    ${L.length>1?`<select aria-label="흐름 고르기" style="flex:1 1 120px;min-width:0;width:auto;margin:0" onchange="S._flowSel=this.value;S._pfZ=null;render()">${L.map(x=>`<option value="${esc(x.id)}"${x===f?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`:`<b class="grow">${esc(f.name)}</b>`}
+    ${f.view?mb('pic','그림'):''}${mb('list','단계')}${mb('brk','차단기')}</div>`+
+    (brk?flowBrk(f):pic?`<div class="pf-w">${flowSvg(f)}<div class="pf-z"><button class="btn ghost sm" aria-label="축소" onclick="pfZoom(0.8)">−</button><button class="btn ghost sm" aria-label="확대" onclick="pfZoom(1.25)">＋</button><button class="btn ghost sm" onclick="pfZoom(0)">맞춤</button></div></div>`:flowHtml(f,z.id));
 }
 /* v295: 흐름 설비 ↔ 차단기 — 회선 노드에서 MCC(모선)·차단기(판넬 안 모터면 그 판넬 회선)·정격 */
 function _pfBrk(id){
@@ -3716,7 +3727,7 @@ function flowBrk(f){
 })();
 function pfZoom(k){
   const sv=document.getElementById('pf-svg');if(!sv)return;const W=+sv.dataset.w,box=sv.parentElement.clientWidth-4;
-  S._pfZ=k?Math.max(0.3,Math.min(2.5,(S._pfZ||box/W)*k)):box/W;sv.style.width=Math.round(W*S._pfZ)+'px';
+  S._pfZ=k?Math.max(0.3,Math.min(2.5,(S._pfZ||sv.clientWidth/W)*k)):box/W;sv.style.width=Math.round(W*S._pfZ)+'px';
 }
 /* v293 흐름도 기호 — P&ID(배관계장도) 느낌: 흰 몸체·가는 선·무채색, 색은 공정선에만. (x,y,w,h) 상자 안에 그린다.
    v92~v292의 DCS 화면 흉내(파랑 벨트·초록 날개·두꺼운 회색)는 버림 — 키 이름은 그대로라 옛 흐름 view도 새 모양으로 그려진다 */
@@ -4005,7 +4016,7 @@ function vZone(){
   const cards=[];brks.forEach(b=>{const c=logicByTag(b);if(c&&!cards.some(x=>x.c===c))cards.push({c,id:b.id});});
   const seen=new Set(),dw=[];panels.forEach(p=>_nodeSl(p).forEach(no=>{if(!seen.has(no)){seen.add(no);dw.push(_dwgItem(no));}}));
   window._hubItems=dw;dw.forEach(it=>it.grp=dw);window._hubTag=z.name;
-  const fl=_zoneFlow(z.id),tab=S._zoneTab==='flow'&&!fl?'table':S._zoneTab||'table',fmZ=S._fmap?fmSheetsFor([z.id],''):[],TABS=[...(fl?[['flow','흐름']]:[]),['table','회선'],...(fmZ.length?[['fm','배치']]:[]),['chain','전원'],['logic','로직'],['dwg','도면']];
+  const fl=_zoneFlow(z.id),tab=S._zoneTab==='flow'&&!fl?'table':S._zoneTab||'table',fmZ=S._fmap?fmSheetsFor([z.id],''):[],TABS=[...(fl?[['flow','흐름','f','chart-diagram']]:[]),['table','회선','b','electrical-energy'],['chain','전원','b','hierarchy'],...(fmZ.length?[['fm','배치','e','map']]:[]),['logic','로직 '+cards.length,'c','card-layout'],['dwg','도면 '+dw.length,'d','document-mapping']];
   const cardsHtml=cards.map(x=>`<div class="item click" onclick="openLogicCard('${x.id}')"><div class="t"><div class="n" style="white-space:normal">⚡ ${esc(x.c.tag)}</div><div class="d" style="white-space:normal">${esc(x.c.name||'')}</div></div><span class="badge b-blue">열기</span></div>`).join('')||'<div class="empty">이 체인의 로직 카드 없음</div>';
   const dwgHtml=dw.length?`<div class="row" style="gap:6px;margin-bottom:6px"><select id="zd-sel" style="flex:1" onchange="S._zdI=+this.value;S._zdP=0;zoneDwgDraw()">${dw.map((it,i)=>`<option value="${i}"${i===(S._zdI||0)?' selected':''}>${esc((it.no||'').replace(/^602-\d-E-/,''))}${it.d?'':' (PDF 없음)'}</option>`).join('')}</select></div>
       <div class="row" style="gap:6px;margin-bottom:6px;align-items:center"><button class="btn ghost sm" onclick="zoneDwgPg(-1)">◀</button><span id="zd-ind" style="min-width:48px;text-align:center;font-size:13px">-</span><button class="btn ghost sm" onclick="zoneDwgPg(1)">▶</button>
@@ -4018,7 +4029,7 @@ function vZone(){
     :`<div class="muted" style="margin:0 0 6px">■ <span style="color:var(--ok)">가압</span> ■ 정지 · 차단기 칩을 탭하면 개방 시 정전범위</div>${chainHtml}`;
   return `<div class="row" style="gap:6px;margin-bottom:8px;align-items:center"><button class="btn ghost sm" onclick="if(S._zoneFind){S._zoneFind=0;S._zoneId='';go('find')}else{S._zoneId='';render()}">‹ 뒤로</button>
       <div class="grow" style="font-weight:600">🏢 ${esc(z.name)}</div><button class="btn ghost sm" onclick="qrLabels('${z.id}')">🏷 QR</button></div>
-    <div class="row" style="gap:6px;margin-bottom:10px">${TABS.map(([k,l])=>`<button class="btn ${tab===k?'':'ghost'} sm grow" style="white-space:nowrap;padding-left:4px;padding-right:4px" onclick="S._zoneTab='${k}';render()">${l}${k==='logic'?' '+cards.length:k==='dwg'?' '+dw.length:''}</button>`).join('')}</div>
+    ${_kt(TABS,tab,'_zoneTab')}
     ${body}`;
 }
 /* ================= v76: 설비 카드 — 회선 하나를 탭하면 그 설비의 전원 경로·연결·보호·로직·정전 영향·도면을 한 화면에 모은다.
@@ -5983,7 +5994,7 @@ function openCard(id){
   const key=eid||(load&&load.id)||id,k=esc(key),AL=_devAlias(key,short);
   window._cardNext=id;S._cardSec=S._cardSec||{};const qrO=window._qrKey&&(window._qrKey===key||window._qrKey===id);
   const csec=(sk,t,cnt,b,def)=>{if(!b)return '';const op=sk in S._cardSec?S._cardSec[sk]:def;
-    return `<details class="card" data-k="${sk}" style="margin:8px 0;padding:10px 12px"${op?' open':''}><summary style="cursor:pointer;font-weight:600;padding:4px 0" onclick="cardSecMem(this.parentNode)">${t}${cnt?` <span class="cnt">${cnt}</span>`:''}</summary><div style="margin-top:8px">${b}</div></details>`;};
+    return `<details class="card" data-k="${sk}"${_kc({circ:'b',iso:'b',rec:'e',eqs:'e',vp:'e',same:'e',spec:'e',dcs:'f',ref:'d'}[sk])} style="margin:8px 0;padding:10px 12px"${op?' open':''}><summary style="cursor:pointer;font-weight:600;padding:4px 0" onclick="cardSecMem(this.parentNode)">${t}${cnt?` <span class="cnt">${cnt}</span>`:''}</summary><div style="margin-top:8px">${b}</div></details>`;};
   // 급전 한 줄(↑)·하위 개수(↓) — 전체 경로는 격리 섹션에
   const upN=fb&&fb.id!==id?fb:(n.parentId&&nodeById(n.parentId));
   const upH=upN&&!cb?`<div class="item click" style="padding:6px 0" onclick="openCard('${upN.id}')"><div class="t"><div class="n" style="white-space:normal">↑ ${esc(_kdShort((upN.name||'').replace(/\s*\(.*$/,''),34))} <span class="muted">${upN.type==='breaker'?(upN.normalState==='NO'?'N.O':'N.C'):esc(upN.voltage||'')}</span></div><div class="d">${pathSub}</div></div><span class="tkid-arr">›</span></div>`:'';
@@ -6673,6 +6684,7 @@ const IXMAP={'🏠':'home','🔍':'search','🔎':'analyze','🔒':'lock','⚙':
 /* v149: 같은 뜻의 기존 아이콘으로 추가 매핑 + 색 원은 CSS 점(IXDOT). 모르는 글자는 그대로 */
 Object.assign(IXMAP,{'🏢':'plant','📚':'book','📕':'book','📗':'book','📙':'book','📁':'folder','📂':'folder','📇':'card-layout','🪪':'card-layout','📦':'box-open','📊':'chart-diagram','📉':'trend-upward','🧭':'map','📃':'document','📜':'document','🔓':'lock-key','🔀':'hierarchy','🌳':'hierarchy','🖨':'document','🧠':'analysis','💡':'analysis','🌙':'moon','☀':'sun'});
 const IXDOT={'🟢':'#7ad34d','🔴':'#ff8e8e','🟡':'#ffc832','⚪':'#8e9ba3','🟩':'#7ad34d','🟥':'#ff8e8e','🟨':'#ffc832','🟦':'#84acf0'};
+const _kt=(L,cur,v)=>`<div class="kt">${L.map(([k,l,c,i])=>`<button data-kc="${c}" class="${cur===k?'on':''}" aria-pressed="${cur===k}" onclick="S.${v}='${k}';render()"><svg class="ix" aria-hidden="true"><use href="#ix-${i}"/></svg>${l}</button>`).join('')}</div>`; // v324 색·아이콘 탭
 const icx=e=>{const n=IXMAP[String(e).replace(/️/g,'')];return n?`<svg class="ix" aria-hidden="true"><use href="#ix-${n}"/></svg>`:e;};
 /* 소제목(h2·h3)·버튼(.btn) 맨 앞 이모지를 아이콘으로 — DOM이 바뀔 때마다. 현장 문서(.fd-page)·사진 편집기(#pe)는 PDF·캔버스로 찍히므로 건드리지 않는다 */
 const _ICX_RE=/^(\s*)(\p{Extended_Pictographic})️?\s?/u;
@@ -9601,7 +9613,9 @@ async function importDwgNotes(){
 }
 
 /* ================= PART 9.13 : 도면 탭 (검색·연계·해석 통합, v35) ================= */
-function vDocFind(){
+function vDocFind(){return docFindBox()+`<div id="dfres">${docFindResults(S.docQ||'')}</div>
+  <div class="botpad"></div>`;}
+function docFindBox(){
   const q=S.docQ||'';
   const indexed=S.docs.filter(d=>d.ext==='pdf'&&d.pages&&d.pages.length).length;
   const pdfTot=S.docs.filter(d=>d.ext==='pdf').length;
@@ -9617,9 +9631,7 @@ function vDocFind(){
         ${pdfTot>indexed?`<button class="btn ghost sm" onclick="reindexDocs()">미색인 ${pdfTot-indexed}건 재색인</button>`:''}
       </div>
     </details>
-  </div>
-  <div id="dfres">${docFindResults(q)}</div>
-  <div class="botpad"></div>`;
+  </div>`;
 }
 
 /* ================= v67: DCS 로직·루프 색인 =================
@@ -11103,21 +11115,24 @@ function _dvHl(s,re){
   s=String(s||'');if(!re)return esc(s);
   return s.split(re).map((p,i)=>i%2?'<mark>'+esc(p)+'</mark>':esc(p)).join('');
 }
+/* v324 검색 결과 묶음 = 정보 종류 색 */
+const _dvG=k=>/^(부하|설비|공정)$/.test(k)?'설비':/^(경보|트립 신호)$/.test(k)?'경보·트립':/^(로직|ST .*순서)$/.test(k)?'로직·순서':k==='ST 도면'?'도면':'회로·계전기';
+const DV_KC={'설비':'e','경보·트립':'a','로직·순서':'c','도면':'d','회로·계전기':'b'};
 function devRowsHtml(q,act,id){
   if(!_dvOk(q))return '';
   const toks=_dvToks(q),hre=_dvHlRe(toks),sq=esc(String(q).replace(/['"\\]/g,'')),a=act||'';
   let r=devSearch(q),loose=false;
   if(!r.length&&toks.length>1){r=devSearch(q,{loose:1});loose=r.length>0;}
-  const kc={},pc={};r.forEach(h=>{kc[h.k]=(kc[h.k]||0)+1;if(h.pl)pc[h.pl]=(pc[h.pl]||0)+1;});
+  const kc={},pc={};r.forEach(h=>{h.g=_dvG(h.k);kc[h.g]=(kc[h.g]||0)+1;if(h.pl)pc[h.pl]=(pc[h.pl]||0)+1;});
   const fk=S._dvKind&&kc[S._dvKind]?S._dvKind:'',fp=S._dvPl&&pc[S._dvPl]?S._dvPl:'';
-  const vis=r.filter(h=>(!fk||h.k===fk)&&(!fp||h.pl===fp)),mx=S._dvMax||30;
-  const chip=(key,val,n,on)=>`<button class="chip${on?' on':''}" onclick="devFilt('${id}','${a}','${key}','${val}')">${val} ${n}</button>`;
+  const vis=r.filter(h=>(!fk||h.g===fk)&&(!fp||h.pl===fp)),mx=S._dvMax||30;
+  const chip=(key,val,n,on)=>`<button class="chip${on?' on':''}"${key==='k'?_kc(DV_KC[val]):''} onclick="devFilt('${id}','${a}','${key}','${val}')">${val} ${n}</button>`;
   const chips=r.length>=8&&(Object.keys(kc).length>1||Object.keys(pc).length>1)?`<div class="dvchips">${Object.keys(kc).map(k=>chip('k',k,kc[k],fk===k)).join('')}${Object.keys(pc).length>1?Object.keys(pc).map(k=>chip('p',k,pc[k],fp===k)).join(''):''}</div>`:'';
   const info=`<div class="muted" style="margin:4px 2px 8px">${vis.length?`${r.length>vis.length?vis.length+'/':''}${r.length}건 · 탭 = ${a==='loto'?'LOTO 격리 계획':'설비 카드'} · PC: ↑↓ 선택, Enter 열기 · `:'일치 없음 — 단어를 줄이거나 초성(ㅅㅍㄱ)으로 찾아보세요 · '}${loose?'모든 단어가 맞는 결과가 없어 일부 단어만 맞는 결과입니다 · ':''}<a href="#" style="color:var(--accent)" onclick="event.preventDefault();devDeep('${sq}')">도면 세부내용까지 검색 ›</a></div>`;
-  const row=(h,i)=>`<div class="tkid${i===0?' sel':''}" onclick="${a==='loto'&&h.lt?`startLoto('${h.nid}')`:`openDevice('${esc(h.ref)}')`}"><span class="tkid-ic">${icx(h.ic)}</span>
+  const row=(h,i)=>`<div class="tkid${i===0?' sel':''}"${_kc(DV_KC[h.g])} onclick="${a==='loto'&&h.lt?`startLoto('${h.nid}')`:`openDevice('${esc(h.ref)}')`}"><span class="tkid-ic">${icx(h.ic)}</span>
     <span class="tkid-nm"><span>${_dvHl(h.t,hre)}</span>${h.d||h.why?`<span class="tpath-meta">${_dvHl(h.d,hre)}${h.why?` <i class="dvwhy">${esc(h.why)} 일치</i>`:''}</span>`:''}</span>${_devCnt(h.ref)?`<span class="badge b-yellow">📷${_devCnt(h.ref)}</span>`:''}<span class="tkid-arr">›</span></div>`;
   const al=a!=='loto'&&S._trg&&S._trg.kinds&&toks.length>1&&(!vis.length||loose||/FAULT|TRIP|ALARM|ABNORMAL|PICK ?UP|HIGH|LOW|[_ ](HH?|LL?)\b|고장|트립|경보|알람|낮음|높음/i.test(q))?`<button class="btn ghost full" style="margin-bottom:8px" onclick="almGo('${sq}')">🚨 경보로 찾기</button>`:'';
-  return chips+al+info+`<div class="tkid-list">${vis.slice(0,mx).map(row).join('')}</div>`
+  return chips+al+info+[...new Set(vis.slice(0,mx).map(h=>h.g))].map((g,j)=>`<div class="dv-h"${_kc(DV_KC[g])}>${g} ${vis.filter(h=>h.g===g).length}</div><div class="tkid-list">${vis.slice(0,mx).filter(h=>h.g===g).map((h,i)=>row(h,i+j)).join('')}</div>`).join('')
     +(vis.length>mx?`<button class="btn ghost sm full" onclick="S._dvMax=${mx+50};devLive(S['_q_${id}'],'${id}','${a}')">더 보기 (${mx}/${vis.length})</button>`:'');
 }
 function devLive(q,id,act){const el=document.getElementById(id);if(el)el.innerHTML=devRowsHtml(q,act,id);const r=id==='find-sr'&&document.getElementById('find-rec');if(r)r.style.display=_dvOk(q)?'none':'';}
@@ -11147,16 +11162,30 @@ function vFind(){
   const grp=pl=>{const L=Z.filter(z=>(z.plant||'PB')===pl);return L.length?`<div class="muted" style="margin:8px 0 4px">${pl==='DH'?'DH 열원설비':'PB 발전설비'}</div><div class="chips" style="flex-wrap:wrap">${L.map(z=>`<button class="chip" onclick="findZone('${z.id}')">${esc(z.name)}</button>`).join('')}</div>`:'';};
   const recRow=h=>`<div class="tkid" onclick="openDevice('${esc(h.key)}')"><span class="tkid-ic">${h.f?'★':'🕘'}</span><span class="tkid-nm">${esc(h.label)}</span><span class="tkid-arr">›</span></div>`;
   const fav=S._fav||[],rec=[...fav.map(x=>({...x,f:1})),...(_rec().hubs||[]).filter(h=>!fav.some(f=>f.key===h.key))].slice(0,10);
-  /* v258: 검색창 → 최근·★(3개) → 지도|목록 두 보기. 매뉴얼은 더보기로(view man) */
-  const tab=S._findTab==='list'?'list':'map',seg=[['map','지도'],['list','목록']];
+  /* v324: 검색창 → 입구 4개(위치·종류·계통·도면) → 경보로 찾기 → 고른 입구. 최근·★는 위치에서만(도면은 제 최근이 있음) */
+  const tab=S._findTab||'map',box=tab==='dwg'?docFindBox():`<div class="card" style="padding:8px 10px">${devSearchBox('find-sr')}</div>`;
   const recH=rec.length?`<div class="card" id="find-rec" style="padding:6px 10px;${_dvOk(S['_q_find-sr']||'')?'display:none':''}">${rec.slice(0,S._recAll?10:3).map(recRow).join('')}${rec.length>3&&!S._recAll?`<button class="btn ghost sm full" onclick="S._recAll=1;render()">최근·★ ${rec.length}개 모두</button>`:''}</div>`:'';
-  const panel=tab==='map'?(Z.length?smapCard(Z)||`<div class="card"><h2>🏢 건물로 둘러보기</h2>${grp('PB')}${grp('DH')}</div>`:''):
-    `${kindList()}<div class="card"><h2>설비동</h2>${grp('PB')}${grp('DH')}</div><div class="card"><h2>층 도면</h2>${bldFloorList()}</div>
-    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn ghost sm" onclick="S._treeSubTab='path';go('tree')">🔌 계통 트리</button><button class="btn ghost sm" onclick="go('equip')">📋 설비 마스터</button><button class="btn ghost sm" onclick="go('docfind')">📐 도면 찾기</button></div>`;
-  return `<div class="card" style="padding:8px 10px">${devSearchBox('find-sr')}</div>
-  <div class="row" style="gap:6px;margin:0 0 8px">${seg.map(([k,l])=>`<button class="btn ${tab===k?'':'ghost'} grow" style="flex:1 1 0;min-width:0;padding:10px 2px;font-size:13px;white-space:nowrap" onclick="S._findTab='${k}';render()">${l}</button>`).join('')}</div>
-  ${panel}${recH}
+  const panel=tab==='kind'?`${kindList()}<div class="tkid find-go" data-kc="e" onclick="go('equip')"><span class="tkid-ic">${icx('📋')}</span><span class="tkid-nm">설비 목록 전체 ${S.equipment.length}</span><span class="tkid-arr">›</span></div>`
+    :tab==='brk'?brkList():tab==='dwg'?`<div id="dfres">${docFindResults(S.docQ||'')}</div>`
+    :(Z.length&&smapCard(Z)||'')+recH+`<details class="card"${S._sitemap&&S._sitemap.img?'':' open'}><summary style="cursor:pointer;font-weight:600">건물·층 목록</summary>${grp('PB')}${grp('DH')}${bldFloorList()}</details>`;
+  return `${box}${_kt([['map','위치','e','map'],['kind','종류','e','plant'],['brk','계통','b','hierarchy'],['dwg','도면','d','document-mapping']],tab,'_findTab')}
+  ${S._trg&&tab!=='dwg'?`<div class="tkid find-go" data-kc="a" onclick="trgOpen()"><span class="tkid-ic">${icx('⚠')}</span><span class="tkid-nm">경보로 찾기</span><span class="tkid-arr">›</span></div>`:''}
+  ${panel}
   <div class="botpad"></div>`;
+}
+/* v324 계통 입구: PB/DH → 전압 → 모선(판넬)별 차단기 → 회로 한 장 */
+function brkList(){
+  const I=new Map(S.tree.map(n=>[n.id,n])),kid=new Map(),up=n=>I.get(n.parentId),pl=S._bkP==='DH'?'DH':'PB',vc={},G=new Map();S.tree.forEach(n=>kid.has(n.parentId)||kid.set(n.parentId,n));
+  const inPl=n=>{let x=n;for(let i=0;x&&x.parentId&&i<40;i++)x=up(x);return (x&&x.id==='TN910')===(pl==='DH');};
+  const B=S.tree.filter(n=>n.type==='breaker'&&inPl(n)&&(kid.has(n.id)||!/SPARE|예비/i.test(n.name||'')));B.forEach(n=>{const v=n.voltage||'기타';vc[v]=(vc[v]||0)+1;});
+  const kv=v=>/DC/.test(v)?0:parseFloat(v)*(/kV/.test(v)?1000:1)||-1,V=Object.keys(vc).sort((a,b)=>kv(b)-kv(a)),cur=vc[S._bkV]?S._bkV:vc['6.9kV']?'6.9kV':V[0];
+  B.filter(n=>(n.voltage||'기타')===cur).forEach(n=>{let p=up(n);for(let i=0;p&&p.type!=='bus'&&i<40;i++)p=up(p);const k=p?p.id:'';G.has(k)||G.set(k,[]);G.get(k).push(n);});
+  const chip=(k,v,l,on)=>`<button class="chip${on?' on':''}" onclick="S.${k}='${esc(v)}';render()">${l}</button>`,one=vc[cur]<=30;
+  const row=n=>{const nm=n.name||'',t=(nm.match(/[VAGM]?CB-\d+|ACB\(LC-\d+\)|MC-\d+|DS-?\d+|LC-\d+|UNIT \d+|^#\d+/)||[nm.replace(/^MCCB \((.*)\)$/,'$1')])[0],k=kid.get(n.id),d=nm.replace(t,'').replace(/^\s*MCCB\b/,'').replace('()','').trim().replace(/^\(([^()]*(?:\([^()]*\)[^()]*)*)\)$/,'$1')||(k&&k.name!==t&&k.name)||'';
+    return `<div class="tkid" data-kc="b" onclick="openCard('${n.id}');cardSecGo('circ')"><span class="tkid-ic">${icx('⚡')}</span><span class="tkid-nm">${esc(t)}<span class="tpath-meta">${esc(d)}${n.normalState==='NO'?' · N.O':''}</span></span><span class="tkid-arr">›</span></div>`;};
+  return `<div class="card kcs" data-kc="b"><div class="chips">${['PB','DH'].map(p=>chip('_bkP',p,p,p===pl)).join('')}<div class="grow"></div><button class="btn ghost sm" onclick="S._treeSubTab='path';go('tree')">계통 트리</button><button class="btn ghost sm" onclick="S._treeSubTab='diagram';S._treeAdv=true;_tdNeedFit=true;go('tree')">KEY 단선도</button></div>
+    <div class="chips">${V.map(v=>chip('_bkV',v,`${esc(v)} ${vc[v]}`,v===cur)).join('')}</div></div>
+    ${[...G].map(([k,L])=>`<details class="card" data-kc="b" style="padding:10px 12px"${one?' open':''}><summary style="cursor:pointer;font-weight:600">${esc(k?_kdShort((I.get(k).name||'').replace(/\s*\(.*$/,''),34):'상위 모선 없음')} <span class="cnt">${L.length}</span></summary><div class="tkid-list" style="margin-top:8px">${L.map(row).join('')}</div></details>`).join('')||'<div class="card"><div class="empty">차단기 없음</div></div>'}`;
 }
 function bldFloorList(){ // 도면 칸: 건물마다 층 칩 → 바로 층 도면
   const B=(S._bldg||{}).buildings||[];if(!B.length)return '<div class="empty">층 도면 데이터 없음</div>';
@@ -11170,7 +11199,7 @@ function smapCard(Z){
   const z=S._smZ||(Math.min(innerWidth,1400)-52)/I.w,k=Math.max(1,0.28/z); // v201: 처음엔 한 폭에 맞춤(폰은 축소돼서 글자·선을 키움), ＋로 확대
   const g=sp.map(t=>{const P=sat?t.polys:t.rects.map(q=>[[q[0],q[1]],[q[0]+q[2],q[1]],[q[0]+q[2],q[1]+q[3]],[q[0],q[1]+q[3]]]);if(!P)return '';
     const fs=(t.fs||28)*k,on=!!(t.zone||t.bld),c=P[0].reduce((a,q)=>[a[0]+q[0]/4,a[1]+q[1]/4],[0,0]); // zone 없는 건물은 이름만 표시(누를 수 없음)
-    return `<g${on?` class="pf-sh" onclick="mapGo('${esc(t.zone)}','${esc(t.flow||'')}','${esc(t.bld||'')}')"`:''}><title>${esc(t.name)}</title>${P.map(q=>`<polygon points="${q.map(v=>v.join(',')).join(' ')}" fill="${on?'rgba(31,111,255,.25)':'rgba(255,255,255,.10)'}" stroke="${on?'#1f6fff':(sat?'#ddd':'#8d949c')}" stroke-width="${(on?4:2)*k}"/>`).join('')}<text x="${c[0]}" y="${c[1]+fs/3}" text-anchor="middle" font-size="${fs}" font-weight="${on?700:600}" fill="${on?'#0b2a7a':'#555'}" paint-order="stroke" stroke="#fff" stroke-width="${6*k}">${esc(t.name)}</text></g>`;}).join('');
+    return `<g${on?` class="pf-sh" onclick="mapGo('${esc(t.zone)}','${esc(t.flow||'')}','${esc(t.bld||'')}')"`:''}><title>${esc(t.name)}</title>${P.map(q=>`<polygon points="${q.map(v=>v.join(',')).join(' ')}" fill="${on?'rgba(0,145,175,.26)':'rgba(255,255,255,.10)'}" stroke="${on?'#0091af':(sat?'#ddd':'#8d949c')}" stroke-width="${(on?4:2)*k}"/>`).join('')}<text x="${c[0]}" y="${c[1]+fs/3}" text-anchor="middle" font-size="${fs}" font-weight="${on?700:600}" fill="${on?'#073f4c':'#555'}" paint-order="stroke" stroke="#fff" stroke-width="${6*k}">${esc(t.name)}</text></g>`;}).join('');
   return `<div class="card" style="padding:8px 10px"><div class="row" style="gap:6px;margin:0 0 6px">${M.sat?`<button class="btn ${sat?'ghost':''} sm" onclick="S._smMode='plan';S._smZ=null;render()">도면</button><button class="btn ${sat?'':'ghost'} sm" onclick="S._smMode='sat';S._smZ=null;render()">위성</button>`:''}<div class="grow"></div><button class="btn ghost sm" onclick="smZoom(0.8)">−</button><button class="btn ghost sm" onclick="smZoom(1.25)">＋</button><button class="btn ghost sm" onclick="smZoom(0)">맞춤</button></div>
     <div class="pf-cv" style="max-height:max(230px,calc(100vh - 300px))"><svg id="sm-svg" data-w="${I.w}" viewBox="0 0 ${I.w} ${I.h}" style="width:${Math.round(I.w*z)}px"><image href="${I.img}" width="${I.w}" height="${I.h}"/>${g}</svg></div>
     ${rest.length?`<div class="chips" style="flex-wrap:wrap;margin-top:8px">${rest.map(x=>`<button class="chip" onclick="findZone('${x.id}')">${esc(x.name)}</button>`).join('')}</div>`:''}</div>`;
@@ -11312,7 +11341,7 @@ function bldView(){
   const fk=new Set(fl.spots.flatMap(_spotKeys)),rb=_rndActive().filter(c=>c.devs.some(k=>fk.has(k)));
   const rbar=rb.length?`<div class="card" style="padding:8px 10px">${rb.map(c=>`<div class="row" style="gap:6px;align-items:center"><span class="grow">🚶 ${esc(c.name)} <span class="cnt">${roundProg(c)}</span></span><button class="btn ghost sm" onclick="roundOpen('${c.id}')">열기</button></div>`).join('')}</div>`:'';
   const g=idx.filter(([t])=>t.rects&&t.rects.length).map(([t,i])=>{const r=t.rects[0],fs=t.fs||24,on=!!t.on,tall=r[3]>r[2]*2.5,cx=r[0]+r[2]/2,cy=r[1]+r[3]/2;
-    return `<g${on?` class="pf-sh" onclick="bldSpot('${fl.id}',${i})"`:''}><title>${esc(t.name)}</title>${t.rects.map(q=>{const hl=S._hl&&S._hl.f===fl.id&&S._hl.i===i;return `<rect${hl?' class="hl-rect"':''} x="${q[0]}" y="${q[1]}" width="${q[2]}" height="${q[3]}" rx="4" fill="${hl?'rgba(255,106,0,.35)':on?'rgba(31,111,255,.22)':'rgba(120,120,120,.10)'}" stroke="${hl?'#ff6a00':on?'#1f6fff':'#8d949c'}" stroke-width="${hl?7:on?3:2}"/>`;}).join('')}<text x="${cx}" y="${cy+fs/3}" text-anchor="middle" font-size="${fs}" font-weight="${on?700:600}" fill="${on?'#0b2a7a':'#555'}" paint-order="stroke" stroke="#fff" stroke-width="5"${tall?` transform="rotate(-90 ${cx} ${cy})"`:''}>${esc(t.name)}</text></g>`;}).join('');
+    return `<g${on?` class="pf-sh" onclick="bldSpot('${fl.id}',${i})"`:''}><title>${esc(t.name)}</title>${t.rects.map(q=>{const hl=S._hl&&S._hl.f===fl.id&&S._hl.i===i;return `<rect${hl?' class="hl-rect"':''} x="${q[0]}" y="${q[1]}" width="${q[2]}" height="${q[3]}" rx="4" fill="${hl?'rgba(255,106,0,.35)':on?'rgba(0,145,175,.22)':'rgba(120,120,120,.10)'}" stroke="${hl?'#ff6a00':on?'#0091af':'#8d949c'}" stroke-width="${hl?7:on?3:2}"/>`;}).join('')}<text x="${cx}" y="${cy+fs/3}" text-anchor="middle" font-size="${fs}" font-weight="${on?700:600}" fill="${on?'#0b2a7a':'#555'}" paint-order="stroke" stroke="#fff" stroke-width="5"${tall?` transform="rotate(-90 ${cx} ${cy})"`:''}>${esc(t.name)}</text></g>`;}).join('');
   return head+tg+rbar+`<div class="card"><div class="row" style="gap:6px;margin:0 0 6px"><span class="muted">${esc(fl.dwg)}</span><div class="grow"></div><button class="btn ghost sm" onclick="bfZoom(0.8)">−</button><button class="btn ghost sm" onclick="bfZoom(1.25)">＋</button><button class="btn ghost sm" onclick="bfZoom(0)">맞춤</button></div>
     <div class="pf-cv" style="width:fit-content;max-width:100%;margin:0 auto"><svg id="bf-svg" data-w="${fl.w}" viewBox="0 0 ${fl.w} ${fl.h}" style="width:${Math.round(fl.w*z)}px"><image href="${fl.img}" width="${fl.w}" height="${fl.h}"/>${g}${dots}</svg></div>${zc(fl.zones)}</div>
     <div class="card">${idx.filter(([t])=>t.on).map(([t,i])=>`<div class="tkid" onclick="bldSpot('${fl.id}',${i})"><span class="tkid-ic" style="min-width:24px">${(s=>s?`<span style="color:${RND_COL[s]}">●</span>`:'')(_spotRnd(t,RS).st)}${t.no||''}</span><span class="tkid-nm">${esc(t.name)}${t.spec||t.eq?`<span class="tpath-meta">${esc(t.spec||t.eq.map(e=>e.name).join(' · '))}</span>`:''}</span><span class="tkid-arr">›</span></div>`).join('')}</div><div class="botpad"></div>`;
