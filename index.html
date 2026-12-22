@@ -591,7 +591,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v331'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v332'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -11413,7 +11413,7 @@ function smapCard(Z){
 }
 /* v327 현장 3D — 정사영(먼 곳이 작아지지 않는 투영)이라 바닥·지붕 그림은 행렬 하나로 정확히 놓인다. 좌표 = 위성 그림 픽셀, 높이 m ÷ S._s3d.m
    _s3: a 돌림 p 기울기 s 배율 x·y 이동 / b 들어간 건물 f 층('' = 겹쳐 보기) / sel 고른 것(건물 id 또는 '층|번호') / sh 누르는 면 목록(그린 순서) */
-const _s3={a:-.5,p:.72,s:0,x:0,y:0,b:'',f:'',sel:'',sh:[],im:{},W:0,H:0,g:null};
+const _s3={a:0,p:1,s:0,x:0,y:0,b:'',f:'',sel:'',sh:[],im:{},W:0,H:0,g:null};
 const _smMd=()=>{let m=S._smMode;if(!m)try{m=localStorage.getItem('smMode');}catch(e){}m=m||'3d';return m==='3d'&&!S._s3d?'plan':m;};
 function smMode(m){S._smMode=m;S._smZ=null;try{localStorage.setItem('smMode',m);}catch(e){}render();}
 const _s3P=(x,y,z=0)=>{const v=_s3,c=Math.cos(v.a),s=Math.sin(v.a);return [v.x+v.s*(x*c-y*s),v.y+v.s*((x*s+y*c)*Math.sin(v.p)-z*Math.cos(v.p))];};
@@ -11431,25 +11431,25 @@ function _s3Order(L){ // 뒤→앞: 서로 안 겹치는 상자끼리는 가르�
   while(left.size){let b=-1;for(const i of left)if(!inn[i]&&(b<0||key[i]<key[b]))b=i;if(b<0)for(const i of left)if(b<0||key[i]<key[b])b=i;left.delete(b);R.push(L[b]);out[b].forEach(j=>inn[j]--);}
   return R;
 }
-function _s3Site(){const D=S._s3d,U=1/D.m;return D.boxes.map(b=>{const c=b.cyl,r=b.r||[c[0]-c[2],c[1]-c[2],c[0]+c[2],c[1]+c[2]];return {...b,id:b.b,x0:r[0],y0:r[1],x1:r[2],y1:r[3],z0:b.z[0]*U,z1:b.z[1]*U,fl:5*U,e:4};});}
+function _s3Site(){const D=S._s3d,U=1/D.m;return D.boxes.map(b=>{const c=b.cyl,r=b.r||[c[0]-c[2],c[1]-c[2],c[0]+c[2],c[1]+c[2]];return {...b,ramp:b.ramp&&b.ramp.map(v=>v*U),id:b.b,x0:r[0],y0:r[1],x1:r[2],y1:r[3],z0:b.z[0]*U,z1:b.z[1]*U,fl:5*U,e:4};});}
 function _s3Fl(){const b=_bld(_s3.b),F=b?b.floors:[];return F.filter(f=>_s3.f?f.id===_s3.f:/^\d+F$/.test(f.id)).sort((a,c)=>a.id.localeCompare(c.id,undefined,{numeric:true}));} // 겹쳐 보기는 진짜 층(1F·2F)만
 const _s3Dim=t=>[...String(t.spec||'').matchAll(/(\d{3,5})×(\d{3,5})×(\d{3,5})/g)].map(m=>[+m[2],+m[3]]);
 function _s3K(f){if(f.mm||f._k)return f.mm||f._k;const L=[];f.spots.forEach(t=>{const d=_s3Dim(t);if(d.length)(t.rects||[]).forEach(r=>L.push(Math.min(r[2],r[3])/Math.max(...d.map(x=>x[0]))));});L.sort((a,b)=>a-b);return f._k=L[L.length>>1]||.05;} // 도면 1mm = 몇 px(판넬 짧은 변 ÷ 규격 깊이의 중앙값)
 const _S3K={r:'#d9966b',t:'#b4c4cb',m:'#d8645c',v:'#ecc04e'}; // v328 기계 설비 색: 펌프·팬 / 탱크·열교환기 / 터빈·발전기 / 전동밸브 (판넬은 이름으로 _s3Kc)
-const _s3Kc=n=>/kV SWGR|GMCB/.test(n)?'#ff9a4d':/L\/C|변압기|TR/.test(n)?'#e8c33a':/MCC|PDP/.test(n)?'#5b9dff':/UPS|축전지|충전기|DC/.test(n)?'#4fc98a':/PLC|LCP|DDC|보호반|INVERTER|인버터/.test(n)?'#c58bf2':'#c3ced4';
+const _s3Kc=n=>/kV SWGR|GMCB/.test(n)?'#ff9a4d':/L\/C|변압기|TR|^(GST|UAT|SUT)/.test(n)?'#e8c33a':/MCC|PDP/.test(n)?'#5b9dff':/UPS|축전지|충전기|DC/.test(n)?'#4fc98a':/PLC|LCP|DDC|보호반|INVERTER|인버터/.test(n)?'#c58bf2':'#c3ced4';
 function _s3Box(b,hot,tex){
-  const {x0,y0,x1,y1}=b,g=_s3.g,P=_s3P,s=Math.sin(_s3.a),c=Math.cos(_s3.a),F=[],R=b.ramp&&b.ramp.map(v=>v/S._s3d.m),zt=y=>R?(y===y0?R[0]:R[1]):b.z1,zb=y=>R?(y===y0?R[2]:R[3]):b.z0,col=hot?'#3cc8dc':b.c,ln='rgba(10,20,25,.35)';
+  const {x0,y0,x1,y1}=b,g=_s3.g,P=_s3P,s=Math.sin(_s3.a),c=Math.cos(_s3.a),F=[],R=b.ramp,lo=(x,y)=>b.rx?x===x0:y===y0,zt=(x,y)=>R?R[lo(x,y)?0:1]:b.z1,zb=(x,y)=>R?R[lo(x,y)?2:3]:b.z0,col=hot?'#3cc8dc':b.c,ln='rgba(10,20,25,.35)';
   if(b.cyl){const N=40,[cx,cy,r]=b.cyl,pt=k=>[cx+r*Math.cos(k/N*2*Math.PI),cy+r*Math.sin(k/N*2*Math.PI)];
     for(let k=0;k<N;k++){const m=(k+.5)/N*2*Math.PI;if(Math.cos(m)*s+Math.sin(m)*c<=0)continue;const a=pt(k),e=pt(k+1),q=[P(...a,b.z0),P(...e,b.z0),P(...e,b.z1),P(...a,b.z1)];_s3Poly(q,_s3Col(col,.62+.4*Math.max(0,Math.cos(m+_s3.a-2.4))));F.push(q);}
     const top=[...Array(N).keys()].map(k=>P(...pt(k),b.z1)),ap=P(cx,cy,b.z1+r*.16);_s3Poly(top,col,ln);F.push(top);
     for(let k=0;k<N;k+=2)_s3Poly([P(...pt(k),b.z1),P(...pt(k+2),b.z1),ap],_s3Col(col,.86+.16*Math.cos(k/N*2*Math.PI-2.2)));
     return F;}
   if(b.o&&b.z0>0){g.strokeStyle='#8f9a9e';g.lineWidth=Math.max(1,1.4*_s3.s);g.beginPath();for(const x of [x0+1,x1-1])for(let k=0;k<5;k++){const y=y0+1+(y1-y0-2)*k/4;g.moveTo(...P(x,y,0));g.lineTo(...P(x,y,b.z0));}g.stroke();} // 기둥 위 설비
-  const side=(xa,ya,xb,yb,f)=>{const q=[P(xa,ya,zb(ya)),P(xb,yb,zb(yb)),P(xb,yb,zt(yb)),P(xa,ya,zt(ya))];_s3Poly(q,_s3Col(col,f),ln,.7);F.push(q);
+  const side=(xa,ya,xb,yb,f)=>{const q=[P(xa,ya,zb(xa,ya)),P(xb,yb,zb(xb,yb)),P(xb,yb,zt(xb,yb)),P(xa,ya,zt(xa,ya))];_s3Poly(q,_s3Col(col,f),ln,.7);F.push(q);
     if(b.fl&&!R&&b.z1-b.z0>b.fl){g.strokeStyle='rgba(10,20,25,.13)';g.lineWidth=1;g.beginPath();for(let z=b.z0+b.fl;z<b.z1-b.fl/5;z+=b.fl){g.moveTo(...P(xa,ya,z));g.lineTo(...P(xb,yb,z));}g.stroke();}};
   if(s>0)side(x1,y0,x1,y1,.8);else side(x0,y0,x0,y1,.72);
   if(c>0)side(x0,y1,x1,y1,.93);else side(x0,y0,x1,y0,.6);
-  const top=[P(x0,y0,zt(y0)),P(x1,y0,zt(y0)),P(x1,y1,zt(y1)),P(x0,y1,zt(y1))],im=tex&&b.o&&_s3Im('roof',S._s3d.roof);
+  const top=[P(x0,y0,zt(x0,y0)),P(x1,y0,zt(x1,y0)),P(x1,y1,zt(x1,y1)),P(x0,y1,zt(x0,y1))],im=tex&&b.o&&_s3Im('roof',S._s3d.roof);
   if(im){_s3Plane(b.z1,g=>g.drawImage(im,x0+b.o[0],y0+b.o[1],x1-x0,y1-y0,x0,y0,x1-x0,y1-y0));_s3Poly(top,hot?'rgba(60,200,220,.38)':null,hot?'#3cc8dc':'rgba(235,245,248,.65)',hot?2:1);}
   else _s3Poly(top,_s3Col(col,1.05),hot?'#fff':ln,hot?1.6:.7);
   F.push(top);return F;
@@ -11487,7 +11487,7 @@ function s3Draw(){
     v.sh.push(['',[cs]]);lab=lab.filter(q=>!_s3In(cs,q[1],q[2]+3));for(let k=bd.length;k--;)if(_s3In(cs,bd[k][0],bd[k][1]))bd.splice(k,1); // 위층에 가린 아래층은 이름표·누르기 없음
     f.spots.forEach((t,j)=>{(t.rects||[]).forEach(r=>{const x=[X(r[0]),Y(r[1]),X(r[0]+r[2]),Y(r[1]+r[3])];
       if(!t.on){_s3Poly([P(x[0],x[1],z),P(x[2],x[1],z),P(x[2],x[3],z),P(x[0],x[3],z)],'rgba(60,120,140,.10)');return;}
-      const h=t.ht?[t.ht*1e3]:_s3Dim(t).map(q=>q[1]),u=_s3K(f)*s,z0=z+(t.b0||0)*1e3*u,st=_spotRnd(t,RS).st;B.push({id:f.id+'|'+j,n:t.name,v:t.k==='v',st,x0:x[0],y0:x[1],x1:x[2],y1:x[3],z0,z1:z0+(h.length?Math.max(...h)*u:6),gz:t.b0?z:null,cyl:t.cyl&&[(x[0]+x[2])/2,(x[1]+x[3])/2,(x[2]-x[0])/2],c:_S3K[t.k]||_s3Kc(t.name+(t.spec||'')),e:.8});});});
+      const h=t.ht?[t.ht*1e3]:_s3Dim(t).map(q=>q[1]),u=_s3K(f)*s,z0=z+(t.b0||0)*1e3*u,st=_spotRnd(t,RS).st;B.push({id:f.id+'|'+j,n:t.name,v:t.k==='v',st,x0:x[0],y0:x[1],x1:x[2],y1:x[3],z0,z1:z0+(h.length?Math.max(...h)*u:6),gz:t.b0?z:null,ramp:t.rp&&t.rp.map(q=>z+q*1e3*u),rx:t.rx,cyl:t.cyl&&[(x[0]+x[2])/2,(x[1]+x[3])/2,(x[2]-x[0])/2],c:_S3K[t.k]||_s3Kc(t.name+(t.spec||'')),e:.8});});});
     for(const b of _s3Order(B)){if(b.gz!=null){const m=[(b.x0+b.x1)/2,(b.y0+b.y1)/2];_s3Poly([P(...m,b.gz),P(...m,b.z0)],null,'rgba(70,85,92,.6)',1);} /* 떠 있는 밸브: 바닥 자리까지 선 */v.sh.push([b.id,_s3Box(b,v.sel===b.id)]);const q=P((b.x0+b.x1)/2,(b.y0+b.y1)/2,b.z1);if(b.st){g.beginPath();g.arc(q[0],q[1]+7,5,0,7);g.fillStyle=RND_COL[b.st];g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();}const wk=v.wk&&v.wk.T[v.b+'/'+b.id];if(wk)bd.push([q[0]+(b.st?14:0),q[1]+8,wk]);if(!b.v||v.sel===b.id||(b.x1-b.x0)*v.s>9)lab.push([b.n,q[0],q[1]-3,v.sel===b.id,(b.x1-b.x0)*(b.y1-b.y0),b.id]);}
     if(L.length>1){const q=cs.reduce((a,b)=>a[0]<b[0]?a:b);lab.push([f.name,q[0]+26,q[1]-4,false,1e9]);}
   });
@@ -11495,7 +11495,7 @@ function s3Draw(){
 }
 function s3Fit(home){
   const v=_s3,cv=document.getElementById('s3-cv');if(!cv||!S._s3d)return;const W=cv.clientWidth,H=cv.clientHeight,L=v.b?_s3Fl():[],Q=[];
-  if(home){v.a=-.5;v.p=L.length>1?.6:H>W*1.05?1:.8;}
+  if(home){v.a=0;v.p=L.length>1?.6:1;} // v332 반듯한 방향이 기본(허남원님)
   v.s=1;v.x=v.y=0;
   if(!v.b)S._s3d.clip.forEach(q=>Q.push(_s3P(...q,0))),_s3Site().forEach(b=>[[b.x0,b.y0],[b.x1,b.y0],[b.x1,b.y1],[b.x0,b.y1]].forEach(q=>Q.push(_s3P(...q,0),_s3P(...q,b.z1))));
   else L.forEach((f,i)=>{const {X,Y}=_s3Plate(f);[[0,0],[f.w,0],[f.w,f.h],[0,f.h]].forEach(q=>Q.push(_s3P(X(q[0]),Y(q[1]),i*_S3G),_s3P(X(q[0]),Y(q[1]),i*_S3G+90)));});
