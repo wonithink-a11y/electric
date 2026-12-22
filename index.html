@@ -564,7 +564,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v321'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v322'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -7973,7 +7973,7 @@ async function viewPdf(blob,label,startPage,opts){
   const setAnc=(cx,cy)=>{anc={fx:(wrap.scrollLeft+cx-cv.offsetLeft)/(cv.offsetWidth||1),fy:(wrap.scrollTop+cy-cv.offsetTop)/(cv.offsetHeight||1),cx,cy};};
   const zoomBy=(f,cx,cy,now)=>{fit=false;setAnc(cx,cy);scale=Math.min(Math.max(scale*f,.2),6);if(now)render();else{clearTimeout(v._zt);v._zt=setTimeout(render,80);}};
   const mid=()=>[wrap.clientWidth/2,wrap.clientHeight/2];
-  const cd=opts&&opts.doc&&S.docs.find(x=>x.id===opts.doc),cb=v.querySelector('.vcir');let cp=0; // v321 이 도면의 회로(쪽마다)
+  const cd=opts&&(opts.trg!=null?{trg:opts.trg,id:'trg:'+opts.trg,title:S._trg.docs[opts.trg].k}:opts.doc&&S.docs.find(x=>x.id===opts.doc)),cb=v.querySelector('.vcir');let cp=0; // v321 이 도면의 회로(쪽마다)
   const cir=()=>{if(!cd||cp===page)return;cp=page;const h=_dcHtml(cd,page);cb.hidden=!h.any;cb.firstChild.textContent='🔀 이 도면의 회로'+(h.n?' '+h.n:'');cb.lastChild.innerHTML=h.body;cb.lastChild.scrollTop=0;};
   if(cd){v._dwg=()=>({id:cd.id,page,l:'📐 '+(cd.docNo||cd.title||'도면').replace(/^602-\d-E-/,'').slice(0,24),o:opts});v._go=p=>{page=Math.min(Math.max(p,1),pdf.numPages);fit=true;cb.open=false;render();wrap.scrollTop=0;};}
   const off=document.createElement('canvas'); // v35: 더블 버퍼 — 새 렌더 완성 전까지 이전 화면 유지(검은 깜빡임 제거)
@@ -9701,7 +9701,7 @@ function _nodeForCard(c){ // 같은 ACB 번호를 PB·DH가 함께 쓰므로 플
   if(lk){const n0=nodeById(lk);if(n0)return n0;}
   if(c.kind==='dcs')return nodeByTag(c.tag)||nodeById(_lcMoreId(c.tag))||null;
   const pf=_cardPlant(c)==='DH'?'602-2':'602-1',t=_normTag(c.tag).replace(/^DH/,'');
-  return S.tree.find(x=>_plantPfx(x)===pf&&(_normTag(x.panelNo)===t||_normTag(x.name).indexOf(t)>=0))||null;
+  return S.tree.find(x=>_plantPfx(x)===pf&&(_normTag(x.panelNo)===t||_normTag(x.name).indexOf(t)>=0))||nodeById(_lcMoreId(c.tag))||null; // v322 함께 걸린 카드(more)도
 }
 function _dwgItem(no,page){
   const d=dcsDocFor(no),ix=dcsIndex().find(x=>x.no===no);
@@ -9747,7 +9747,17 @@ function dwgCir(d,pg){ // {here:[이 쪽의 회로], other:[같은 도면 다른
   return {here,other,rel};
 }
 const _dcRow=(id,tag,x)=>{const n=id&&nodeById(id),c=!n&&S.logic.find(q=>q.tag===tag);return `<div class="tkid" onclick="_dwgTap(${id?`'${id}'`:'null'},'${esc(tag||'')}')"><span class="tkid-nm"><span>${esc(n?n.name:c?c.tag:tag)}</span><span class="tpath-meta">${esc(n?_kdShort(((nodeById(n.parentId)||{}).name||''),40):c?c.name:'')}</span></span>${x||''}<span class="tkid-arr">›</span></div>`;};
+/* v322 ST 도면(스캔본) — 쪽마다 나오는 회로는 데이터(docs[].cir {쪽:[노드 id | '#카드']}, 데이터/trip/st_cir.py), 신호는 items[].dw */
+function _dcTrg(i,pg){
+  const C=S._trg.docs[i].cir||{},ok=k=>k[0]==='#'?(S.logic||[]).some(c=>c.tag===k.slice(1)):!!nodeById(k),row=(k,x)=>k[0]==='#'?_dcRow(null,k.slice(1),x):_dcRow(k,'',x),here=(C[pg]||[]).filter(ok);
+  const sg=S._trg.items.map((x,j)=>({x,j})).filter(o=>o.x.dw&&o.x.dw[0]===i),fold=(t,L,op)=>L.length?`<details class="cir-d"${op?' open':''}><summary><span class="cir-t">${t}</span><span class="cir-m">${L.length}</span></summary>${L.join('')}</details>`:'';
+  const sr=({x,j},b)=>`<div class="tkid" onclick="_dwgTap(null,'',${j})"><span class="tkid-nm"><span>${esc(x.ko)}</span><span class="tpath-meta">${esc(x.en)}</span></span>${b||''}<span class="tkid-arr">›</span></div>`,pb=p=>`<button class="btn ghost sm" onclick="event.stopPropagation();this.closest('.viewer')._go(${p})">${p}쪽</button>`;
+  const s1=sg.filter(o=>o.x.dw[1]===pg),ot=Object.keys(C).map(Number).filter(p=>p!==pg).sort((a,b)=>a-b).flatMap(p=>C[p].filter(ok).map(k=>({p,k}))),sn=new Set(here),o1=ot.filter(o=>!sn.has(o.k)&&sn.add(o.k)); // 다른 쪽은 회로마다 처음 나오는 쪽만
+  const body=here.map(k=>row(k)).join('')+fold('이 쪽의 트립·경보 신호',s1.map(o=>sr(o)),!here.length)+fold('다른 쪽의 회로',o1.map(o=>row(o.k,pb(o.p))))+fold('다른 쪽의 트립·경보 신호',sg.filter(o=>o.x.dw[1]!==pg).sort((a,b)=>a.x.dw[1]-b.x.dw[1]).map(o=>sr(o,pb(o.x.dw[1]))));
+  return {n:here.length,any:!!body,body};
+}
 function _dcHtml(d,pg){
+  if(d.trg!=null)return _dcTrg(d.trg,pg);
   const R=dwgCir(d,pg),n=R.here.length,G=new Map(),fold=(t,k,b)=>`<details class="cir-d"><summary><span class="cir-t">${t}</span><span class="cir-m">${k}</span></summary>${b}</details>`;
   R.here.forEach(o=>{const k=o.many?'c'+o.tag:o.id&&!o.tag?'p'+((nodeById(o.id)||{}).parentId||''):'';(G.get(k)||G.set(k,[]).get(k)).push(o);});
   const body=[...G].map(([k,L])=>{const h=L.map(o=>_dcRow(o.id,o.tag)).join('');if(!k||L.length===1)return h;const c=k[0]==='c'&&S.logic.find(x=>x.tag===k.slice(1));
@@ -9757,15 +9767,15 @@ function _dcHtml(d,pg){
   return {n:n||R.rel.length,any:!!body,body};
 }
 /* 도면에서 회로로: 도면을 뒤로 가기 한 장으로 끼워 넣는다 → 카드 맨 위 '‹ 도면' */
-function _dwgTap(id,tag){
+function _dwgTap(id,tag,sig){
   const v=document.querySelector('.viewer');if(!v||!v._dwg)return;const w=v._dwg(),m=$('#modal-root .modal');v.querySelector('#p-x').onclick();
   if(m&&_nv.cur){_nv.cur.y=m.scrollTop;_nv.s.push(_nv.cur);}else if(!m)_nv.s=[];
-  const a=w.id+'@'+w.page;_nv.cur={k:'_dwgBack|'+a,f:'_dwgBack',a,l:w.l,o:w.o};_nv.sync=true;id?nodeTap(id):openLogicCard(tag);_nv.sync=false;
+  const a=w.id+'@'+w.page;_nv.cur={k:'_dwgBack|'+a,f:'_dwgBack',a,l:w.l,o:w.o};_nv.sync=true;sig!=null?trgSheet(sig):id?nodeTap(id):openLogicCard(tag);_nv.sync=false;
 }
 function _dwgBack(){
   const w=_nv.s.pop();if(!w)return;const p=_nv.s[_nv.s.length-1],[id,pg]=w.a.split('@');
   if(p)window[p.f](p.a);else closeModal();
-  viewDocAt(id,+pg,w.o);
+  if(/^trg:/.test(id))trgDoc(+id.slice(4),+pg);else viewDocAt(id,+pg,w.o);
 }
 function hubDwgs(c,n){
   const G=[],push=(t,items)=>{if(items.length)G.push({t,items});};
@@ -9787,6 +9797,8 @@ function hubDwgs(c,n){
     push('➰ 루프도',lp.map(no=>_dwgItem(no)));
     if(c.kind==='dcs'){const seen=new Set([...lg,...lp]);push('📑 이 태그가 나오는 DCS 시트',dcsFind(c.tag).filter(x=>!seen.has(x.no)).slice(0,12).map(x=>_dwgItem(x.no)));}
   }
+  const st=((S._trg&&S._trg.docs)||[]).map((x,i)=>{const p=Object.keys(x.cir||{}).map(Number).sort((a,b)=>a-b).find(p=>x.cir[p].some(k=>(n&&k===n.id)||(c&&k==='#'+c.tag)));return p&&{no:x.k,trg:i,page:p,title:x.f.replace(/\.pdf$/i,'')};}).filter(Boolean); // v322
+  push('📐 이 회로가 나오는 ST 도면',st);
   return G;
 }
 const _rec=()=>S._rec||(S._rec={docs:[],hubs:[]});
@@ -11756,7 +11768,7 @@ async function trgToDoc(){
 /* v305 ST 도면: 목록 = 데이터(docs), PDF = 드라이브 docDir → 한 번 연 것은 meta 'man:'에 저장(매뉴얼과 같은 저장소) */
 async function trgDoc(i,p){
   const g=S._trg,d=g.docs[i],c=await dbGet('meta','man:'+d.f).catch(()=>null);
-  if(c&&c.blob&&c.size===d.z)return viewPdf(c.blob,d.k,p);
+  if(c&&c.blob&&c.size===d.z)return viewPdf(c.blob,d.k,p,{trg:i});
   if(!gcOn()){toast('먼저 더보기 › 🔗 구글 연동을 켜세요');return;}
   toast('받는 중… '+_fsz(d.z));
   try{
@@ -11764,7 +11776,7 @@ async function trgDoc(i,p){
     const f=S._trgF.find(x=>x.name===d.f);if(!f){S._trgF=null;throw new Error('드라이브에 없는 도면');}
     const r=await gcCall({op:'get',id:f.id}),blob=_b64blob(r.b64,'application/pdf');
     dbPut('meta',{id:'man:'+d.f,size:f.size,blob}).catch(()=>{});
-    return viewPdf(blob,d.k,p);
+    return viewPdf(blob,d.k,p,{trg:i});
   }catch(e){toast('받기 실패: '+e.message);}
 }
 const _trgDocs=q=>((S._trg&&S._trg.docs)||[]).map((x,i)=>({x,i})).filter(o=>q.every(t=>_normTag(o.x.k+o.x.f).includes(t)));
