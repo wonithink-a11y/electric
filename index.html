@@ -554,7 +554,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v314'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v315'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -2309,9 +2309,10 @@ function openEquip(id,full){ // v94: 계통에 연결된 설비는 통합 설비
       <button class="btn ghost sm" onclick="addMeas('${id}')">＋ 측정</button>
       <button class="btn ghost sm" onclick="editFault('','${e.id}')">＋ 고장</button>
       <button class="btn ghost sm" onclick="editNote('','${e.id}')">＋ 메모</button>
-      ${tn?`<button class="btn ghost sm" onclick="nodeMenu('${tn.id}')">🔬 분석</button>`:''}</div>
+      ${(x=>x?`<button class="btn ghost sm" onclick="${x.node&&nodeById(x.node)?`openCard('${x.node}')`:`relSheet(${S._rel.indexOf(x)})`}">🪪 ${esc(x.tag)}</button>`:'')(_relByEq(id))}${tn?`<button class="btn ghost sm" onclick="nodeMenu('${tn.id}')">🔬 분석</button>`:''}</div>
     ${devLoc('',id,null,{short:e.tagNo||e.name||''})}
     ${_dtOf(id)?sec0('⚙️ 공정 설비 — '+esc(_dtOf(id).n),_dtBody(_dtOf(id),id),false):''}
+    ${(x=>x&&!_relByEq(id)?sec0('🛡 보호요소 — '+esc([x.tag,...new Set(_relIed(x).map(e=>e.spec))].join(' · '))+` <span class="cnt">${x.el.length}</span>`,_relBody(x),false):'')(_relOf(tn&&tn.id))}
     ${_vpOf(id)?sec0('📐 설계 사양'+(_vpOf(id).l.length?' · 윤활':''),_vpBody(id),false):''}
     ${devSec('',id,null,{short:(e.tagNo||e.name||'').replace(/['"\\]/g,''),tk:_normTag(e.tagNo||e.name||'')})}
     ${sec0(`📊 측정 <span class="cnt">${mN}</span>`,measSummaryHtml(id),mN>0)}
@@ -5912,7 +5913,7 @@ function openCard(id){
     ${qrO?specSec(true):''}${csec('now','📌 걸린 일',nowH.length,nowH.join(''),true)}
     ${csec('rec','📝 기록'+reH,tl.length+ph.length+lk.length,recH,false)}
     ${csec('iso',fb?'🔒 격리·정전':'⚡ 전원 경로',fb?eqD.length:0,impH+(fb?lab('전원 경로'):'')+pathH+(logicH?lab('동작 로직')+logicH:''),false)}
-    ${(x=>x?csec('rel','🛡 보호요소 — '+esc(x.tag),x.el.length,_relBody(x),false):'')(_relOf(id)||(fb&&_relOf(fb.id)))}
+    ${(x=>x?csec('rel','🛡 보호요소 — '+esc([x.tag,...new Set(_relIed(x).map(e=>e.spec))].join(' · ')),x.el.length,_relBody(x),false):'')(_relOf(id)||(fb&&_relOf(fb.id)))}
     ${e&&_vpOf(e.id)?csec('vp','📐 설계 사양'+(_vpOf(e.id).l.length?' · 윤활':''),0,_vpBody(e.id),false):''}
     ${e&&_dtOf(e.id)?csec('dcs','⚙️ 공정 설비 — '+esc(_dtOf(e.id).n),0,_dtBody(_dtOf(e.id),e.id),qrO):''}
     ${csec('ref','📚 자료',items.length,refH,false)}
@@ -10902,7 +10903,7 @@ function devSearch(q,o){
     const m=_dvScore(P,[['이름',e.name,6],['태그',e.tagNo,6],['분류',e.group,3],['구분',e.category,3],['사양',e.spec,2],['비고',e.remark,1],['구역',e.plant,1]],minHit);
     if(!m)continue;const n=eqN.get(e.id);
     if(n)put(n.id,nodeRow(n,m));
-    else put('E'+e.id,{ref:e.id,ic:'🧾',t:e.name,k:'설비',d:[e.tagNo,e.plant,e.category,e.group].filter(Boolean).join(' · '),s:m.sc,why:m.why,pl:e.plant==='DH'?'DH':'PB'});}
+    else{const rx=_relByEq(e.id);put('E'+e.id,{ref:e.id,ic:rx?'🛡':'🧾',t:rx?rx.tag+' 계전기 '+(e.spec||''):e.name,k:rx?'계전기':'설비',d:[e.tagNo,e.plant,e.category,e.group].filter(Boolean).join(' · '),s:m.sc,why:m.why,pl:e.plant==='DH'?'DH':'PB'});}}
   for(const x of S._dt.items){const m=_dvScore(P,[['이름',x.n,6],['위치',x.l,1]],minHit);if(!m)continue; // v291 DCS 공정 설비
     const n=x.eq[0]&&eqN.get(x.eq[0]);if(n){put(n.id,nodeRow(n,m));continue;}
     put(x.eq[0]?'E'+x.eq[0]:'DT'+x.no,{ref:x.eq[0]||'DT'+x.no,ic:'⚙️',t:x.n,k:'공정',d:[x.l,x.s].filter(Boolean).join(' · '),s:m.sc,why:m.why,pl:'PB'});}
@@ -11464,7 +11465,7 @@ const RLY_NM={'21':['거리(임피던스)','발전기에서 본 임피던스가 
 '26W':['권선온도','변압기 권선 과열'],'27':['부족전압','전압이 정한 값보다 낮음'],'27B':['모선 부족전압','모선 전압이 빠졌는지 보고 전원 절체'],'27M':['전동기용 부족전압','정전 뒤 전동기 동시 재기동을 막음'],'27TN':['고정자 지락 100%','중성점 가까운 지락까지 3고조파로 찾음'],
 '32':['역전력','발전기가 전동기처럼 도는 상태'],'32P':['유효전력 방향','전력이 정한 방향과 반대로 흐름'],'32Q':['무효전력 방향','무효전력이 정한 방향과 반대로 흐름'],'40':['계자상실','여자가 끊겨 무효전력을 빨아들임'],'46':['역상전류','상 불평형·결상'],'49':['열과부하','전류로 추정한 권선 과열'],
 '50/27':['오투입(정지 중 가압)','서 있는 발전기에 전압이 걸림'],'50/51':['과전류(순시·한시)','단락은 즉시, 과부하는 시간을 두고'],'50BF':['차단기 실패','트립했는데 안 열리면 윗단을 엶'],'50G':['지락 순시','영상 CT로 지락전류 검출'],'50N':['지락 순시(잔류)','세 상 전류 합으로 지락 검출'],'51G':['지락 한시(중성점)','변압기 중성점으로 돌아오는 지락전류'],'51N':['지락 한시(잔류)','세 상 전류 합으로 지락 검출'],
-'58':['정류기 고장','회전 정류기 다이오드 고장'],'59':['과전압','전압이 정한 값보다 높음'],'59G':['지락 과전압','비접지·고저항 계통에서 지락 때 생기는 영상전압'],'59GN':['고정자 지락 95%','발전기 중성점 전압으로 지락 검출'],'60FL':['PT 퓨즈 단선','전압 신호 상실 — 전압을 쓰는 요소를 잠금'],'64R':['회전자 지락','계자권선 절연 저하'],
+'51V':['전압제어 과전류','전압이 떨어지면 더 낮은 전류에서 동작 — 발전기 단락용'],'58':['정류기 고장','회전 정류기 다이오드 고장'],'59':['과전압','전압이 정한 값보다 높음'],'59G':['지락 과전압','비접지·고저항 계통에서 지락 때 생기는 영상전압'],'59GN':['고정자 지락 95%','발전기 중성점 전압으로 지락 검출'],'60FL':['PT 퓨즈 단선','전압 신호 상실 — 전압을 쓰는 요소를 잠금'],'64R':['회전자 지락','계자권선 절연 저하'],
 '67N':['방향 지락','정한 방향의 지락만 동작'],'67P':['방향 과전류','정한 방향의 단락만 동작'],'78':['탈조','발전기가 계통과 동기를 잃음'],'81H':['과주파수','주파수가 높음'],'81L':['저주파수','주파수가 낮음'],'81O':['과주파수','주파수가 높음'],'81U':['저주파수','주파수가 낮음'],'81R':['주파수 변화율(df/dt)','주파수가 급하게 변함 — 부하·발전 급변 때도 뜰 수 있음'],
 '86-90':['AVR 중고장','자동전압조정기 고장'],'87G':['발전기 차동','발전기 양쪽 전류 차 — 내부 단락'],'87N':['변압기 지락 차동','중성점과 상전류 합의 차 — 권선 지락'],'87T':['변압기 차동','변압기 1·2차 전류 차 — 내부 고장'],'87U':['단위 차동','발전기~주변압기 전체의 전류 차'],
 '226O':['유온','변압기 기름 온도'],'226W':['권선온도','변압기 권선 온도'],'233':['유면','변압기 기름 높이'],'295B':['부흐홀츠','기름 속 가스 — 1단 경보, 2단 트립'],'296D':['압력방출','탱크 내부 압력이 터져 나옴'],'296P':['급유압','탱크 압력이 갑자기 오름'],OLTC:['탭절환기 보호','부하 중 탭절환기 내부 이상'],LSG:['ACB 장한시·단한시·지락','트립유닛 내장'],LIG:['ACB 장한시·순시·지락','트립유닛 내장']};
@@ -11473,9 +11474,12 @@ const RLY_ACT={T:['트립','b-red'],A:['경보','b-yellow'],I:['조건','b-gray'
 const RLY_KC=[['g','차동·거리',/^(87|21$)/],['f','지락',/^(27TN|50G|50N|51G|51N|59G|64|67N)/],['c','온도·기계',/^(26|49|22|23|29|OLTC|21T)/],['o','전력·계자·동기',/^(25|32|40|50\/27|58|78|86)/],['b','전압·주파수',/^(24|27|59|60|81)/],['r','전류',/./]];
 const _relKc=c=>RLY_KC.find(k=>k[2].test(c));
 const _relOf=id=>id&&(S._rel||[]).find(x=>x.node===id);
+/* v315 계전기 본체: 보호요소 x.eq = 대장 설비 id들(build_relay.py) */
+const _relIed=x=>(x.eq||[]).map(id=>S.equipment.find(e=>e.id===id)).filter(Boolean),_relByEq=id=>(S._rel||[]).find(x=>(x.eq||[]).includes(id));
+const _iedRow=e=>{const y=Object.keys(e.plan||{}).sort().pop(),g=y&&e.plan[y];return `<div class="item click" onclick="openEquip('${esc(e.id)}',1)"><div class="t"><div class="n">계전기 <b>${esc(e.spec||'-')}</b></div><div class="d" style="white-space:normal">${esc([e.cycle&&e.cycle+'년 주기',e.lastA?'최근 A급 '+e.lastA:'A급 실적 없음'].filter(Boolean).join(' · '))}</div></div>${y?`<span class="badge ${g==='A'?'b-red':g==='B'?'b-yellow':'b-gray'}">${esc(y)} ${esc(g)}급</span>`:''}<span class="tkid-arr">›</span></div>`;};
 const _relB=a=>`<span class="badge ${RLY_ACT[a][1]}">${RLY_ACT[a][0]}</span>`;
 function _relBody(x){
-  return `<div class="muted" style="margin-bottom:4px">${esc([x.n,x.v,x.lo&&'락아웃 '+x.lo].filter(Boolean).join(' · '))}</div>${x.note?`<div class="section-note">${esc(x.note)}</div>`:''}
+  return `<div class="muted" style="margin-bottom:4px">${esc([x.n,x.v,x.lo&&'락아웃 '+x.lo].filter(Boolean).join(' · '))}</div>${x.note?`<div class="section-note">${esc(x.note)}</div>`:''}${_relIed(x).map(_iedRow).join('')}
     ${x.el.map(([c,a,s,m])=>`<div class="item"${_kc(_relKc(c)[0])}><div class="t"><div class="n" style="white-space:normal"><b>${esc(c)}</b> ${esc((RLY_NM[c]||[''])[0])}${s?` · ${esc(s)}`:''}</div><div class="d" style="white-space:normal">${esc((RLY_NM[c]||['',''])[1])}${m?'<br>↳ '+esc(m):''}</div></div>${_relB(a)}</div>`).join('')}
     <div class="muted" style="margin-top:6px">${esc(x.dwg)}</div>${x.card&&(S.logic||[]).some(c=>_normTag(c.tag)===_normTag(x.card))?`<button class="btn ghost sm" style="margin-top:6px" onclick="openLogicCard('${esc(x.card)}')">⚡ 로직 카드</button>`:''}`;
 }
@@ -11491,7 +11495,7 @@ function relList(){
   const has=(...t)=>t.some(v=>String(v||'').includes(raw)||(q&&_normTag(v).includes(q)));
   const all=[...new Set((S._rel||[]).flatMap(x=>x.el.map(e=>e[0])))],ex=all.filter(c=>q&&_normTag(c)===q); // 번호가 딱 맞으면 그것만, 아니면 앞자리·이름
   const C=new Set(!raw?all:ex.length?ex:all.filter(c=>(q&&_normTag(c).startsWith(q))||(RLY_NM[c]||[]).some(t=>t.includes(raw))));
-  const xHit=x=>raw&&!ex.length&&has(x.tag,x.n,x.v);
+  const xHit=x=>raw&&!ex.length&&has(x.tag,x.n,x.v,..._relIed(x).map(e=>e.spec));
   const L=(S._rel||[]).map((x,i)=>({x,i})).filter(o=>!pl||o.x.pl===pl);
   if(!L.length)return `<div class="empty">보호요소 데이터 없음</div><button class="btn full" onclick="driveSeed()">☁️ 데이터 받기</button>`;
   if(by==='code'){
