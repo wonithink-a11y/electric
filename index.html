@@ -545,7 +545,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v311'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v312'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -11599,7 +11599,9 @@ function almFind(line){
   if(!hit.length&&(!rel.length||own.length)){
     const ids=new Set(own.flatMap(i=>g.items[i].dv.flatMap(d=>[_normTag(d[0]),_normTag(d[3])]))),n1=own.length?_almN(words.filter(w=>!ids.has(_normTag(w))&&!/^(PB|DH)$/.test(w)).join(' ')):n,in_=new Set(own);
     const ko=/[가-힣]/.test(n1)?_almBi(n1):null,W=_almW(n1.replace(/\S*\d\S*[-_]\S*/g,' ')),V=[W,W.filter(w=>w!=='TRIP'),...(own.length?[_almW(n)]:[])].filter(w=>w.length),lv=w=>w.find(t=>/^(LL|HH|L|H)$/.test(t)),sum=w=>w.reduce((a,t)=>a+ix.w(t),0);
+    const kw=ko&&own.length?n1.split(/\s+/).flatMap(w=>[..._almBi(w)]):[]; // 단어별 두 글자 조각
     const sc=ix.it.map((o,i)=>{let b=ko?Math.max(...o.bi.map(t=>_dice(ko,t))):0;
+      if(kw.length&&kw.every(t=>o.bi.some(s=>s.has(t))))b=Math.max(b,.7); // 설비를 아는 줄은 한글 이름 일부만 맞아도(과전류 ⊂ 과전류·지락 트립)
       for(const w of V)for(const p of o.ph){const c=w.filter(t=>p.includes(t));if(!c.length)continue;let v=2*sum(c)/(sum(w)+sum(p));if(lv(w)&&lv(p)&&lv(w)!==lv(p))v*=.6;if(v>b)b=v;}
       return [b,i];}).filter(x=>!own.length||in_.has(x[1])).sort((a,b)=>b[0]-a[0]);
     const top=sc[0][0];hit=sc.filter(x=>x[0]>=(own.length?.6:.72)&&x[0]>=top-.05).slice(0,4).map(x=>x[1]);
