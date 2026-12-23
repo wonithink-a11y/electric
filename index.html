@@ -591,7 +591,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v334'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v335'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -11425,15 +11425,16 @@ function smapCard(Z){
 }
 /* v327 현장 3D — 정사영(먼 곳이 작아지지 않는 투영)이라 바닥·지붕 그림은 행렬 하나로 정확히 놓인다. 좌표 = 위성 그림 픽셀, 높이 m ÷ S._s3d.m
    _s3: a 돌림 p 기울기 s 배율 x·y 이동 / b 들어간 건물 f 층('' = 겹쳐 보기) / sel 고른 것(건물 id 또는 '층|번호') / sh 누르는 면 목록(그린 순서) */
-const _s3={a:0,p:1,s:0,x:0,y:0,b:'',f:'',sel:'',sh:[],im:{},W:0,H:0,g:null};
+const _s3={a:0,p:1,hk:0,s:0,x:0,y:0,b:'',f:'',sel:'',sh:[],im:{},W:0,H:0,g:null};
 const _smMd=()=>{let m=S._smMode;if(!m)try{m=localStorage.getItem('smMode');}catch(e){}m=m||'3d';return m==='3d'&&!S._s3d?'plan':m;};
 function smMode(m){S._smMode=m;S._smZ=null;try{localStorage.setItem('smMode',m);}catch(e){}render();}
-const _s3P=(x,y,z=0)=>{const v=_s3,c=Math.cos(v.a),s=Math.sin(v.a);return [v.x+v.s*(x*c-y*s),v.y+v.s*((x*s+y*c)*Math.sin(v.p)-z*Math.cos(v.p))];};
+const _s3Zk=()=>Math.max(Math.cos(_s3.p),_s3.hk||0); // 높이를 화면 위쪽으로 얼마나 올려 그리나. hk = 고른 건물만 입체로(v335)
+const _s3P=(x,y,z=0)=>{const v=_s3,c=Math.cos(v.a),s=Math.sin(v.a);return [v.x+v.s*(x*c-y*s),v.y+v.s*((x*s+y*c)*Math.sin(v.p)-z*_s3Zk())];};
 function _s3Im(k,src){let i=_s3.im[k];if(!i){i=_s3.im[k]=new Image();i.onload=s3Draw;i.src=src;}return i.complete&&i.naturalWidth?i:null;}
 const _s3In=(p,x,y)=>{let r=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>y)!==(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])r=!r;return r;};
 const _s3Col=(c,f)=>{const n=parseInt(c.slice(1),16);return `rgb(${[n>>16,n>>8&255,n&255].map(v=>Math.max(0,Math.min(255,Math.round(v*f)))).join()})`;};
 function _s3Poly(p,fill,st,lw){const g=_s3.g;g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();if(fill){g.fillStyle=fill;g.fill();}if(st){g.strokeStyle=st;g.lineWidth=lw||1;g.stroke();}}
-function _s3Plane(z,f){const v=_s3,g=v.g,c=Math.cos(v.a),s=Math.sin(v.a),k=Math.sin(v.p);g.save();g.transform(v.s*c,v.s*s*k,-v.s*s,v.s*c*k,v.x,v.y-v.s*z*Math.cos(v.p));f(g);g.restore();}
+function _s3Plane(z,f){const v=_s3,g=v.g,c=Math.cos(v.a),s=Math.sin(v.a),k=Math.sin(v.p);g.save();g.transform(v.s*c,v.s*s*k,-v.s*s,v.s*c*k,v.x,v.y-v.s*z*_s3Zk());f(g);g.restore();}
 function _s3Order(L){ // 뒤→앞: 서로 안 겹치는 상자끼리는 가르는 축 하나로 앞뒤가 정해진다(e = 겹쳐도 봐주는 폭)
   const s=Math.sin(_s3.a),c=Math.cos(_s3.a),n=L.length,far=(A,B)=>{let r=0;
     if(A.z1<=B.z0+.01)return 1;if(B.z1<=A.z0+.01)return -1;
@@ -11466,6 +11467,7 @@ function _s3Box(b,hot,tex){
   else _s3Poly(top,_s3Col(col,1.05),hot?'#fff':ln,hot?1.6:.7);
   F.push(top);return F;
 }
+const _s3Off=[];for(let e=-40;e<=40;e+=8)for(let d=-31;d<=49;d+=4)_s3Off.push([e,d]);_s3Off.sort((a,b)=>Math.hypot(a[0],a[1]-9)-Math.hypot(b[0],b[1]-9)); // 이름표 자리 후보: 건물 한가운데부터 가까운 순
 function _s3Lab(t,x,y,hot,tk,id){
   const g=_s3.g;g.font=`600 ${hot?14:12.5}px "Malgun Gothic","Noto Sans KR",sans-serif`;const w=g.measureText(t).width+14,h=hot?25:21,X=Math.max(w/2+2,Math.min(_s3.W-w/2-2,x)),r=[X-w/2,y-h,X+w/2,y];
   if(!hot&&tk.some(q=>r[0]<q[2]+2&&r[2]>q[0]-2&&r[1]<q[3]+2&&r[3]>q[1]-2))return;tk.push(r);if(id)_s3.sh.push([id,[[[r[0],r[1]],[r[2],r[1]],[r[2],r[3]],[r[0],r[3]]]]]);
@@ -11490,8 +11492,8 @@ function s3Draw(){
   g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);v.sh=[];const tk=[],bd=[],P=_s3P;
   if(!v.b){
     const im=_s3Im('gnd',D.gnd),top={};if(im)_s3Plane(0,g=>{g.beginPath();D.clip.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.clip();g.drawImage(im,0,0);});
-    for(const b of _s3Order(_s3Site())){const m=D.blds.find(x=>x.id===b.id),F=_s3Box(b,v.sel===b.id,true),A=(b.x1-b.x0)*(b.y1-b.y0);v.sh.push([m.name?b.id:'',F]);if(!top[b.id]||A>top[b.id][2])top[b.id]=[...P((b.x0+b.x1)/2,(b.y0+b.y1)/2,b.z1),A];}
-    D.blds.filter(m=>m.name).sort((a,b)=>(b.id===v.sel)-(a.id===v.sel)||!!(b.zone||b.bld)-!!(a.zone||a.bld)||top[b.id][2]-top[a.id][2]).forEach(m=>{const w=v.wk&&v.wk.B[m.id],ok=[-3,21,-27,45,-51].some(d=>_s3Lab(m.name,top[m.id][0],top[m.id][1]+d,v.sel===m.id,tk,m.id)),q=tk[tk.length-1];if(w)bd.push(ok?[q[2],q[1],w]:[top[m.id][0],top[m.id][1],w]);});bd.forEach(q=>_s3Bdg(...q)); // 겹치면 위아래로 한 칸 비켜 놓음
+    const O=_s3Order(_s3Site());for(const b of [...O.filter(b=>b.id!==v.sel),...O.filter(b=>b.id===v.sel)]){v.hk=b.id===v.sel?.5:0;const m=D.blds.find(x=>x.id===b.id),F=_s3Box(b,v.sel===b.id,true),A=(b.x1-b.x0)*(b.y1-b.y0);v.sh.push([m.name?b.id:'',F]);if(!top[b.id]||A>top[b.id][2])top[b.id]=[...P((b.x0+b.x1)/2,(b.y0+b.y1)/2,b.z1),A];}v.hk=0;
+    const lo=m=>!m.bld||m.id==='conv';D.blds.filter(m=>m.name).sort((a,b)=>(b.id===v.sel)-(a.id===v.sel)||lo(a)-lo(b)||top[a.id][2]-top[b.id][2]).forEach(m=>{const w=v.wk&&v.wk.B[m.id],ok=_s3Off.some(([e,d])=>_s3Lab(m.name,top[m.id][0]+e,top[m.id][1]+d,v.sel===m.id,tk,m.id)),q=tk[tk.length-1];if(w)bd.push(ok?[q[2],q[1],w]:[top[m.id][0],top[m.id][1],w]);});bd.forEach(q=>_s3Bdg(...q)); // 겹치면 위아래로 한 칸 비켜 놓음
     return;}
   let lab=[];const L=_s3Fl(),RS=_rndDevState();
   L.forEach((f,i)=>{const {s,X,Y}=_s3Plate(f),z=i*_S3G,im=_s3Im(v.b+f.id,f.img),cs=[P(X(0),Y(0),z),P(X(f.w),Y(0),z),P(X(f.w),Y(f.h),z),P(X(0),Y(f.h),z)],B=[];
@@ -11518,14 +11520,15 @@ function _s3Hold(){ // v333 도면은 칸에 붙어 있음: 다 들어오면 가
 }
 function s3Fit(home){
   const v=_s3,cv=document.getElementById('s3-cv');if(!cv||!S._s3d)return;const W=cv.clientWidth,H=cv.clientHeight;
-  if(home){v.a=0;v.p=v.b&&_s3Fl().length>1?.6:1;} // v332 반듯한 방향이 기본(허남원님)
+  if(home){v.a=0;v.p=!v.b?Math.PI/2:_s3Fl().length>1?.6:1;} // v332 반듯한 방향, v335 전체는 바로 위에서(허남원님)
   v.s=1;v.x=v.y=0;const q=_s3Ext();if(!q)return;
   v.s=v.fs=Math.min((W-16)/(q[1]-q[0]),(H-82)/(q[3]-q[2]));v.x=W/2-v.s*(q[0]+q[1])/2;v.y=H/2-12-v.s*(q[2]+q[3])/2;s3Draw();
 }
 function s3Zoom(f,x=_s3.W/2,y=_s3.H/2){const v=_s3,n=Math.max(v.fs||.1,Math.min(9,v.s*f));f=n/v.s;v.x=x-(x-v.x)*f;v.y=y-(y-v.y)*f;v.s=n;s3Draw();}
 function s3Turn(da,dp=0,x=_s3.W/2,y=_s3.H/2){ // 화면의 (x,y) 점을 붙잡고 돌림
-  const v=_s3,fit=v.s<=v.fs*1.02,c=Math.cos(v.a),s=Math.sin(v.a),u=(x-v.x)/v.s,w=(y-v.y)/v.s/Math.sin(v.p),gx=u*c+w*s,gy=w*c-u*s;v.a+=da;v.p=Math.max(.32,Math.min(1.5,v.p+dp));const q=_s3P(gx,gy);v.x+=x-q[0];v.y+=y-q[1];if(fit)s3Fit();else s3Draw();}
+  const v=_s3,fit=v.s<=v.fs*1.02,c=Math.cos(v.a),s=Math.sin(v.a),u=(x-v.x)/v.s,w=(y-v.y)/v.s/Math.sin(v.p),gx=u*c+w*s,gy=w*c-u*s;v.a+=da;v.p=Math.max(.32,Math.min(Math.PI/2,v.p+dp));const q=_s3P(gx,gy);v.x+=x-q[0];v.y+=y-q[1];if(fit)s3Fit();else s3Draw();}
 function s3Tap(x,y){const v=_s3,L=v.sh;let h='';for(let i=L.length-1;i>=0;i--)if(L[i][1].some(q=>_s3In(q,x,y))){h=L[i][0];break;}
+  if(!h&&!v.b){let n=26;for(const [k,F] of L)if(k)for(const q of F){const xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),d=Math.hypot(Math.max(Math.min(...xs)-x,0,x-Math.max(...xs)),Math.max(Math.min(...ys)-y,0,y-Math.max(...ys)));if(d<n){n=d;h=k;}}} // v335 손가락은 굵으니 26px 안에서 가장 가까운 것
   if(h&&h===v.sel&&v.b){s3Card();return;} // 고른 판넬을 한 번 더 누르면 바로 카드
   v.sel=h===v.sel?'':h;_s3Ui();s3Draw();}
 function s3Go(b,f,sel){Object.assign(_s3,{b:b||'',f:f||'',sel:sel||''});if(_s3.b&&!f&&_s3Fl().length<2){const F=_bld(b).floors;_s3.f=(F.find(x=>x.id==='1F')||F[0]).id;}_s3Ui();s3Fit(1);}
