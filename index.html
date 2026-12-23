@@ -247,7 +247,7 @@ nav button.on::before{content:'';position:absolute;top:0;left:50%;transform:tran
 /* v132 홈 바로가기 */
 .qk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
 .qk .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 2px;font-size:12px;line-height:1.25;font-weight:600}
-.qk .btn .ix{width:22px;height:22px;color:var(--accent)}
+.qk .btn .ix{width:22px;height:22px;color:var(--kc,var(--accent))}
 .cal-legend{align-items:center}
 /* v130 iX 아이콘 */
 .ix{width:1em;height:1em;display:inline-block;vertical-align:-.15em;flex:none;fill:currentColor}
@@ -553,6 +553,14 @@ details.card[data-kc]>summary .ix{color:var(--kc)}
 .pf-z{grid-area:2/1;align-self:start;justify-self:end;display:flex;gap:4px;margin:8px;z-index:1}.pf-z .btn{min-width:40px;border:1px solid var(--line)}
 .item[data-kc]{box-shadow:inset 4px 0 0 var(--kc)}details.card[data-kc]{background:linear-gradient(var(--kc),var(--kc)) 0 50%/4px calc(100% - 26px) no-repeat var(--panel)}.item[data-kc]{padding-left:12px}
 .mt[data-kc]{border-top:3px solid var(--kc)}.mt[data-kc] .mt-i{color:var(--kc)}
+/* v340 더보기 유형 묶음 */
+.mt-card{padding:9px 10px 10px}.mt-card>h2{margin-bottom:6px;display:flex;align-items:center;gap:7px}.mt-card[data-kc]>h2::before{content:'';width:4px;height:15px;border-radius:2px;background:var(--kc)}
+.mt-card .mt{border:0;border-radius:12px;padding:7px 2px 6px;min-height:62px;justify-content:flex-start}.mt-card .mt-i{width:38px;height:32px;display:grid;place-items:center;border-radius:10px;background:color-mix(in srgb,var(--kc) 16%,transparent)}
+.mt-card .mt-t{font-size:12px}.mt-card .mt-n{position:static;font-size:11px;line-height:1;margin-top:-1px}
+@media(min-width:900px){.mt-secs{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}.mt-secs .card{margin:0}}
+/* 카드 정격 표 */
+.rt-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px 12px;padding:10px 12px;line-height:1.3;word-break:keep-all}.rt-g>div{display:grid;gap:2px;overflow-wrap:anywhere}.rt-g small{font-size:11.5px;color:var(--dim)}.rt-g b{font-size:14px;color:var(--txt)}.rt-g .w{grid-column:span 2}
+.loc-r{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.loc-r .chip{white-space:normal;text-align:left;line-height:1.35;overflow-wrap:anywhere;border-radius:12px}.loc-r .chip[data-kc]{color:var(--kc)}
 .nfold[data-kc]>summary{border-left:5px solid var(--kc)}h2[data-kc]{color:var(--kc)}
 .kc-b{border:1px solid var(--kc);color:var(--kc);background:none}
 .kc-i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;display:block}
@@ -591,7 +599,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v339'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v340'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -672,7 +680,6 @@ async function loadAll(){
   try{S._shCfg=await dbGet('meta','shareCfg')||null;S._share=((await dbGet('meta','share'))||{}).v||null;}catch(e){} // v290 직원 폰 공유본
   try{const dp=await dbGet('meta','dept');S._dept=dp&&dp.v&&DEPTS[dp.v]?dp.v:'전력계통과';}catch(e){S._dept='전력계통과';}
   try{const u=await dbGet('meta','usage');S._use=u&&u.v||null;}catch(e){S._use=null;}
-  try{const fm=await dbGet('meta','fieldMode');S._fieldMode=fm?fm.v:true;}catch(e){S._fieldMode=true;}
   try{const co=await dbGet('meta','cardOpen');S._cardSec=co&&co.v||{};}catch(e){S._cardSec={};} // v257 카드 섹션 펼침 기억
   try{const x=await dbGet('meta','eqLink');S._eqL={ok:(x&&x.ok)||{},no:(x&&x.no)||[]};}catch(e){S._eqL={ok:{},no:[]};}_eqLinkApply(); // v262 설비 연결 확정
   // v134: 삭제 표시(deleted) 기록은 화면용 S에서 뺀다. 90일 지난 표시는 실제로 지운다(로그인 중이면 서버에서도)
@@ -681,9 +688,6 @@ async function loadAll(){
     S[s]=(S[s]||[]).filter(x=>!x.deleted);
   }
 }
-/* v97 현장 모드(기본 켬): 더보기 › 분석 메뉴를 숨기고 설비 카드를 현장 질문 순서로. 사내망 PC 화면(html.pc)에서는 늘 꺼짐 */
-const fieldOn=()=>S._fieldMode!==false&&!document.documentElement.classList.contains('pc');
-async function setFieldMode(on){S._fieldMode=on;await dbPut('meta',{id:'fieldMode',v:on});render();toast(on?'현장 모드 — 분석 메뉴 숨김':'분석 메뉴 보기');}
 const $=s=>document.querySelector(s);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -1588,9 +1592,9 @@ function homeSumHtml(){
 const _dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 /* v132 홈 바로가기 — 현장 문서(점검보고서·조치매뉴얼·사진대장)를 첫 화면에서 한 번에 연다. 종류 목록은 FDOC_TYPES 그대로 */
 function quickBarHtml(){
-  const b=k=>FDOC_TYPES[k]?`<button class="btn ghost" onclick="openFdoc(null,'${k}')">${icx(FDOC_TYPES[k].ic)}<span>${FDOC_TYPES[k].short}</span></button>`:'';
+  const b=k=>FDOC_TYPES[k]?`<button class="btn ghost" data-kc="${{insp:'r',man:'d',photo:'e'}[k]}" onclick="openFdoc(null,'${k}')">${icx(FDOC_TYPES[k].ic)}<span>${FDOC_TYPES[k].short}</span></button>`:'';
   const R=(S.checklists||[]).filter(c=>c.devs&&c.devs.length),A=R.filter(c=>!_rndLog(c)); // v223: '문서 목록'(작업 탭과 같음) 자리에 순회
-  return `<div class="qk"${S._trg?' style="grid-template-columns:repeat(5,minmax(0,1fr))"':''}>${S._trg?`<button class="btn ghost" onclick="trgOpen()">${icx('⚠')}<span>경보·트립</span></button>`:''}${b('insp')}${b('man')}${b('photo')}<button class="btn ghost" onclick="roundQuick()">${icx('✅')}<span>순회${A.length===1?' '+roundProg(A[0]).split(' ')[0]:''}</span></button></div>`;
+  return `<div class="qk"${S._trg?' style="grid-template-columns:repeat(5,minmax(0,1fr))"':''}>${S._trg?`<button class="btn ghost" data-kc="a" onclick="trgOpen()">${icx('⚠')}<span>경보·트립</span></button>`:''}${b('insp')}${b('man')}${b('photo')}<button class="btn ghost" data-kc="f" onclick="roundQuick()">${icx('✅')}<span>순회${A.length===1?' '+roundProg(A[0]).split(' ')[0]:''}</span></button></div>`;
 }
 function roundQuick(){
   const R=(S.checklists||[]).filter(c=>c.devs&&c.devs.length);
@@ -2148,8 +2152,8 @@ function hasDoc(e){return hasMatch(e);}
 function eqRow(e){
   return `<div class="item click" onclick="openEquip('${e.id}')">
     <div class="t"><div class="n">${esc(e.name)}</div>
-    <div class="d">${[e.tagNo,e.group,e.ratedKw?e.ratedKw+'kW':''].filter(Boolean).map(esc).join(' · ')||'-'}</div></div>
-    ${hasDoc(e)?'<span class="badge b-green">📄 도면</span>':''}
+    <div class="d">${[e.tagNo||e.group,e.ratedKw?e.ratedKw+'kW':'',..._rated(e.id,(_eqNode(e)||{}).id).filter(r=>/정격전류|차단기|모선/.test(r[0])).slice(0,1).map(r=>r[1])].filter(Boolean).map(esc).join(' · ')||'-'}</div></div>
+    ${hasDoc(e)?'<span class="muted" title="도면 있음">📄</span>':''}
     <span class="badge ${e.plant==='PB'?'b-blue':e.plant==='DH'?'b-purple':'b-green'}">${esc(e.plant)}</span>
   </div>`;
 }
@@ -2354,7 +2358,7 @@ function openEquip(id,full){ // v94: 계통에 연결된 설비는 통합 설비
   openModal(`
     ${nmHead(e.id,e.name)}
     <div class="muted">${esc(e.tagNo||'Tag 미지정')} · <span class="badge ${e.plant==='PB'?'b-blue':'b-purple'}">${esc(e.plant)}</span> ${esc(e.category)}</div>
-    ${cardSum(new Set([id,tn&&tn.id].filter(Boolean)),e,S.issues.filter(i=>!i.done&&(i.ref===id||(tn&&i.ref===tn.id))).length)}${_ratH(e)}
+    ${cardSum(new Set([id,tn&&tn.id].filter(Boolean)),e,S.issues.filter(i=>!i.done&&(i.ref===id||(tn&&i.ref===tn.id))).length)}${_ratH(e,tn&&tn.id)}
     <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
       <button class="btn" onclick="cardTodo('${id}')">＋ 작업 등록</button>${cardDocBtns((e.tagNo||e.name||'').replace(/['"\\]/g,''),id)}
       <button class="btn ghost sm" onclick="addMeas('${id}')">＋ 측정</button>
@@ -2401,7 +2405,7 @@ function openEquip(id,full){ // v94: 계통에 연결된 설비는 통합 설비
       <button class="btn ghost sm" onclick="openDocSearch('${esc((e.tagNo||e.name||'')).replace(/'/g,'')}')">📄 찾기</button>
       <button class="btn ghost sm" onclick="openDocPicker('${id}')">＋ 연결</button></div>
     ${(()=>{
-      if(!S.docs.length)return '<div class="empty">문서함이 비어있음 — 더보기 → 도면 문서함에서 가져오기</div>';
+      if(!S.docs.length)return '<div class="empty">문서함이 비어있음 — 더보기 › 문서 관리에서 가져오기</div>';
       const linked=new Set(e.docRefs||[]);
       if(!ms.length)return '<div class="empty">자동 매칭되는 도면 없음 — ＋연결로 직접 지정</div>';
       return ms.map(x=>{const d=x.d;const pin=linked.has(d.id);
@@ -3912,7 +3916,8 @@ function ovCard(){
   const nm=id=>(S._flows.find(f=>f.id===id)||{}).name,O=_ov(),ko=nmLang()==='ko';
   return `<div class="card ov-c">${S._flOv.length>1?`<div class="ov-t">${S._flOv.map(o=>`<button aria-pressed="${o===O}" style="--oc:${(PF_LC[o.c]||PF_LC.gas)[0]}" onclick="ovTab('${o.id}')">${esc(ko?o.ko:o.en)}</button>`).join('')}</div>`:''}${flowSvg(ovFlow())}<div class="chips one" style="margin-top:8px">${O.more.filter(nm).map(id=>`<button class="chip" onclick="ovFlowGo('${id}')">${esc(nm(id))}</button>`).join('')}</div></div>`;
 }
-function ovFlowGo(fid,it){const f=S._flows.find(x=>x.id===fid);if(!f)return;closeModal();S._pfMode='pic';S._pfZ=null;S._pfHL=S._pfHL||{};S._pfHL[fid]=it?'@'+it:'';findZone(f.zones[0],fid);scrollTo(0,0);}
+function ovFlowGo(fid,it){const f=S._flows.find(x=>x.id===fid);if(!f)return;closeModal();S._pfMode='pic';S._pfZ=null;S._pfHL=S._pfHL||{};S._pfHL[fid]=it?'@'+it:'';findZone(f.zones[0],fid);scrollTo(0,0);
+  const q=it&&((f.view||{}).shapes||[]).find(x=>x.it===it);if(q)setTimeout(()=>{const sv=document.getElementById('pf-svg'),c=sv&&sv.closest('.pf-cv');if(!c)return;const k=sv.getBoundingClientRect().width/+sv.dataset.w,Y=()=>sv.getBoundingClientRect().top+(q.y+q.h/2)*k;c.scrollLeft=(q.x+q.w/2)*k-c.clientWidth/2;c.scrollTop=(q.y+q.h/2)*k-c.clientHeight/2;if(Y()>innerHeight-160)scrollBy(0,Y()-innerHeight*.55);},80);} // v340 찾는 설비가 가운데 오게
 function ovOpen(id){
   const q=_ov().shapes.find(x=>x.it===id),to=S._flOv.find(o=>o.id===q.to);if(to&&!q.go.length){ovTab(q.to);return;}
   const L=_ovGo(q),ko=nmLang()==='ko',live=energizedSet([],{normal:true}),sy=((S._nm||{}).sys||[]).find(x=>x[0]===q.sys),F=[...new Set(L.map(o=>o.f))];
@@ -4182,19 +4187,22 @@ function _zoneFb(n,d){
 function _nodeZone(n){const zp=n&&_cardZone(n);return zp?zp.z.id:(n?_zoneFb(n,0):'');}
 function cardDocBtns(short,key){ // v192: 카드 맨 위 — 이 설비로 채운 문서를 바로 작성(쓰고 닫으면 카드로 돌아옴)
   const k=esc(key),sh=esc(short||'');
-  return ['insp','man','photo'].map(t=>`<button class="btn sm" onclick="openFdoc('','${t}','${sh}','${k}')">＋ ${FDOC_TYPES[t].short}</button>`).join('');
+  return ['insp','man','photo'].map(t=>`<button class="btn ghost sm" onclick="openFdoc('','${t}','${sh}','${k}')">＋ ${FDOC_TYPES[t].short}</button>`).join('');
 }
+/* v340 이 설비·회로가 나오는 공정 흐름도 칸 */
+const _flOf=ids=>{const I=new Set(ids.filter(Boolean)),seen=new Set();return _flItems().filter(({f,x})=>[x.node,...(x.eq||[]),...(x.parts||[]).flatMap(p=>[p.node,p.eq])].some(k=>k&&I.has(k))&&!seen.has(f.id)&&seen.add(f.id));};
 function devLoc(id,eid,load,opt){
   const key=eid||(load&&load.id)||id,ids=new Set([..._devAlias(key,(opt||{}).short),id,eid,load&&load.id].filter(Boolean));
   let hit=null;
   for(const b of ((S._bldg||{}).buildings||[]))for(const f of b.floors)f.spots.forEach((sp,i)=>{if(!hit&&(sp.eq||[sp]).some(e=>e.dev&&ids.has(e.dev)))hit={b,f,sp,i};});
   const n=(id&&nodeById(id))||(eid&&((S.equipment.find(e=>e.id===eid)&&_eqNode(S.equipment.find(e=>e.id===eid)))||_eqsNode(eid)||null)),zid=_nodeZone(n),zn=(S._zones||[]).find(z=>z.id===zid);
   const fl=S._fmap&&fmLocOf([id,load&&load.id,...(id?nodeKids(id).map(c=>c.id):[]),...(n?[n.id]:[])].filter(Boolean)),fH=fl?` <button class="chip" onclick="fmOpen(${fl.si},'${fl.id}')">📍 배치도 ${esc(S._fmap.sheets[fl.si].place)} ${esc(S._fmap.sheets[fl.si].floor||'')}</button>`:'';
-  const pp=n&&_pwOf(n.id),pc=pp&&pp.id!==n.id&&pathUp(n.id).find(x=>_pw().P.get(pp.id).cir.includes(x)),pH=pp?` <button class="chip" onclick="pwGo('${n.id}')">⚡ ${esc(_pwNm(pp,26))}${pc&&_pwRow(pc).no?' › '+esc(_pwRow(pc).no):''}</button>`:'';
+  const pp=n&&_pwOf(n.id),pc=pp&&pp.id!==n.id&&pathUp(n.id).find(x=>_pw().P.get(pp.id).cir.includes(x)),pH=pp?` <button class="chip" data-kc="b" onclick="pwGo('${n.id}')">⚡ ${esc(_pwNm(pp,26))}${pc&&_pwRow(pc).no?' › '+esc(_pwRow(pc).no):''}</button>`:'';
   const dt=hit?null:[eid,id,load&&load.id].map(i=>i&&_dtOf(i)).find(x=>x&&x.b&&_bld(x.b)); // v338 배치도에 없으면 판넬 구역보다 DCS 자료의 실제 위치
-  if(!hit&&!zn&&!dt)return fH||pH?`<div style="margin:6px 0">${pH}${fH}</div>`:'';
+  const wH=_flOf([id,eid,load&&load.id,...(id?nodeKids(id).map(c=>c.id):[])]).slice(0,2).map(({f,x})=>`<button class="chip" data-kc="f" onclick="ovFlowGo('${f.id}','${x.id}')">🔀 흐름도 ${esc(f.name)}</button>`).join('');
+  if(!hit&&!zn&&!dt)return fH||pH||wH?`<div class="loc-r">${pH}${wH}${fH}</div>`:'';
   const txt=hit?`${hit.b.name} · ${hit.f.name}${hit.sp.name?' · '+hit.sp.name:''}`:dt?dt.l:zn.name,go=hit?`${hit.b.id}|${hit.f.id}|${hit.i}`:dt?`${dt.b}||-1`:`z|${zn.id}`;
-  return `<div style="margin:6px 0"><button class="chip" onclick="devLocGo('${esc(go)}')">📍 ${esc(txt)}</button>${pH}${fH}</div>`;
+  return `<div class="loc-r"><button class="chip" onclick="devLocGo('${esc(go)}')">📍 ${esc(txt)}</button>${pH}${wH}${fH}</div>`;
 }
 function devLocGo(a){
   const [b,f,i]=a.split('|');closeModal();
@@ -4318,7 +4326,7 @@ function devSec(id,eid,load,opt){ // opt={short 표시 이름, tk 정규화 이�
   const tabs=DEV_KINDS.map(([c,l])=>`<button class="btn ${c===cur?'':'ghost'} sm grow dv-t" data-k="${c}" onclick="devTab('${c}')">${l}${cnt[c]?' '+cnt[c]:''}</button>`).join('');
   const n=cnt.rep+cnt.act+cnt.pic;
   setTimeout(manFill,60);
-  const mansec=`<details class="card" style="margin:8px 0;padding:8px 12px" open><summary style="cursor:pointer;font-weight:600">📖 관련 매뉴얼</summary><div style="margin-top:8px"><div id="man-rec" data-k="${k}" data-nm="${esc(o.short||'')}" data-re="${esc(_manRe(o.short))}"></div><button class="btn ghost sm" style="margin-top:4px" onclick="manPick('${k}')">＋ 매뉴얼 직접 연결</button></div></details>`;
+  const mansec=`<details class="card" data-kc="d" style="margin:8px 0;padding:8px 12px" open><summary style="cursor:pointer;font-weight:600">📖 관련 매뉴얼</summary><div style="margin-top:8px"><div id="man-rec" data-k="${k}" data-nm="${esc(o.short||'')}" data-re="${esc(_manRe(o.short))}"></div><button class="btn ghost sm" style="margin-top:4px" onclick="manPick('${k}')">＋ 매뉴얼 직접 연결</button></div></details>`;
   return mansec+kbSec(id,o.short)+sec0('📷 기록 <span class="cnt">'+n+'</span>',`<div class="row" style="gap:6px">${tabs}</div><div id="dev-rec" style="margin-top:8px">${panels}</div>`,n>0); // v218: 0건이면 접음 — 맨 위 ＋작성 버튼과 같은 이름 탭이 나란히 보이지 않게
 }
 /* v230: 기초 공부 — 설비 이름·노드 종류로 관련 기초 레슨(데이터 기초지식_v1, meta 'kb')을 고른다 */
@@ -5890,7 +5898,8 @@ function vKb(){
   return tab+top+G.map(([nm,g,i])=>{const rd=g.filter(l=>S._kbRead.has(l.id)).length;return `<details class="card kb-st"${nm===cur?' open':''}><summary style="cursor:pointer"><b>${esc(nm)}</b> <span class="cnt">${rd}/${g.length}</span><div class="kb-bar"><span style="width:${Math.round(rd/g.length*100)}%"></span></div></summary>${i!=null?`<button class="btn sm ghost" style="margin:6px 0" onclick="kbBank(${i})">🎲 이 단계 문제</button>`:''}${g.map(kbItem).join('')}</details>`;}).join('')+`<div class="botpad"></div>`;
 }
 function devTab(k){S._devTab=k;document.querySelectorAll('.dv-p').forEach(e=>e.style.display=e.dataset.k===k?'':'none');document.querySelectorAll('.dv-t').forEach(e=>e.classList.toggle('ghost',e.dataset.k!==k));}
-const sec0=(t,b,open)=>`<details class="card" style="margin:8px 0;padding:8px 12px"${open?' open':''}><summary style="cursor:pointer;font-weight:600">${t}</summary><div style="margin-top:8px">${b}</div></details>`;
+const _secKc=t=>{const m=[[/보호요소/,'a'],[/공정/,'f'],[/도면|매뉴얼/,'d'],[/차단|전원|회로/,'b'],[/신호|로직/,'c'],[/기초|용어|문제/,'g'],[/./,'e']].find(([r])=>r.test(t));return m&&m[1];}; // v340 섹션 이름 → 공통 색
+const sec0=(t,b,open)=>`<details class="card"${_kc(_secKc(String(t).replace(/<[^>]*>/g,'')))} style="margin:8px 0;padding:8px 12px"${open?' open':''}><summary style="cursor:pointer;font-weight:600">${t}</summary><div style="margin-top:8px">${b}</div></details>`;
 function devAddPhoto(key,kind){
   const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;
   inp.onchange=async()=>{const fs=[...(inp.files||[])];if(!fs.length)return;
@@ -6110,8 +6119,8 @@ function openCard(id){
     ${cardSum(new Set([...AL,id,eid,load&&load.id].filter(Boolean)),e,S.issues.filter(i=>!i.done&&hit(i)).length)}${_ratH(e,id,load&&load.id,load&&load.equipId)}${devLoc(id,eid,load,{short})}${upH}
     ${fb?`<div class="path-box click" style="margin-top:6px" onclick="cardSecGo('iso')">🔒 끌 차단기 <b>${fbNm}</b> <span class="muted">${fb.normalState==='NO'?'N.O':'N.C'}</span> · ⚡ 정전 <b>${eqD.length}</b>곳${aut.length?` · <span style="color:var(--danger)">⚠️ 자동투입 ${aut.length}</span>`:''} ›</div>`:''}
     <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
-      <button class="btn" onclick="cardTodo('${id}')">＋ 작업 등록</button>${n.type==='load'||n.type==='breaker'?`<button class="btn sm" onclick="startLoto('${id}')">🔒 LOTO</button>`:''}
-      ${cardDocBtns(short,key)}<button class="btn sm" onclick="addMeas('${esc(mk)}')">＋ 측정</button><button class="btn ghost sm" onclick="const r=this.parentNode.nextElementSibling;r.style.display=r.style.display==='none'?'flex':'none'">＋ 기타 ▾</button></div>
+      <button class="btn" onclick="cardTodo('${id}')">＋ 작업 등록</button>${n.type==='load'||n.type==='breaker'?`<button class="btn ghost sm" onclick="startLoto('${id}')">🔒 LOTO</button>`:''}
+      ${cardDocBtns(short,key)}<button class="btn ghost sm" onclick="addMeas('${esc(mk)}')">＋ 측정</button><button class="btn ghost sm" onclick="const r=this.parentNode.nextElementSibling;r.style.display=r.style.display==='none'?'flex':'none'">＋ 기타 ▾</button></div>
     <div class="row" style="display:none;margin-top:6px;flex-wrap:wrap;gap:6px">${more.map(([f,a,l])=>`<button class="btn ghost sm" onclick="${f}(${a})">${l}</button>`).join('')}</div>
     ${qrO?specSec(true):''}${csec('now','📌 작업',nowH.length,nowH.join(''),true)}
     ${csec('rec','📝 기록'+reH,tl.length+ph.length+lk.length,recH,false)}
@@ -6789,37 +6798,26 @@ function icxScan(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TE
     if(!hit)return;if(last<src.length)fr.append(src.slice(last));t.replaceWith(fr);});}
 let _icxT=0;
 new MutationObserver(()=>{if(_icxT)return;_icxT=requestAnimationFrame(()=>{_icxT=0;icxScan(document.body);});}).observe(document.body,{childList:true,subtree:true});
+/* v340 더보기 = 유형 7묶음(전부 펼침, 묶음마다 앱 공통 색 data-kc). [열기, 아이콘, 타일 글자, 사용 기록 키(v104부터 그대로), 숫자]
+   '자주 쓰는' = 이 기기에서 3번 넘게 연 것 상위 4개. 현장 모드(분석 메뉴 접기)는 더보기에서만 쓰던 것이라 없앰 */
+function moreGroups(){
+  const c=s=>S[s]?.length||0;
+  return [['점검·업무','f',[["go('insp')",'📋','법정검사','법정검사',c('inspections')],["go('chk')",'✅','주기 체크','주기 체크리스트',c('checklists')],["go('ecms')",'🛠️','ECMS 점검','ECMS 통신 점검'],["go('notes')",'🗒️','업무 메모','업무 메모',c('notes')]]],
+    ['설비·계통','b',[["S._treeSubTab='path';go('tree')",'🔌','계통 트리','계통 트리 · 전원 경로 · 설비동'],["S._treeSubTab='diagram';S._treeAdv=true;_tdNeedFit=true;go('tree')",'▤','KEY 단선도','KEY 단선도'],["go('equip')",'🏭','설비 목록','설비 마스터 목록 · 계통도'],["go('spare')",'🧰','예비품','예비품 재고',c('spares')]]],
+    ['보호·경보','a',[["trgOpen()",'⚠','경보·트립','터빈 트립 점검'],...((S._rel||[]).length?[["S._relQ='';go('rel')",'sh','보호요소','보호요소 전체']]:[]),["moreLogicSheet()",'⚡','로직 카드','로직 카드 목록 (투입조건·트립·회선)']]],
+    ['도면·자료','d',[["go('docfind')",'📐','도면 찾기','도면 찾기 · 둘러보기'],["go('man')",'📄','매뉴얼','매뉴얼'],["driveFiles('')",'☁️','드라이브 파일','드라이브 파일'],["go('law')",'📖','법령','법령 내비게이터']]],
+    ['공부·절차','g',[["go('kb')",'📚','기초 공부','기초 공부',S._kb?S._kbRead.size+'/'+S._kb.lessons.length:''],["S._quiz=null;S._qi=0;S._qok=0;S._qrv=0;go('study')",'🎴','계통 학습','계통 학습'],["go('proc')",'🕘','매뉴얼 진행','매뉴얼 진행 추적',c('procs')]]],
+    ['보고·행정','r',[["moreReportSheet()",'📝','보고서','보고서 생성'],["go('stats')",'📈','실적 요약','실적 요약'],["go('budget')",'💰','예산','예산 집계',c('budget')],["go('trip')",'🗺','출장비','출장비 산출내역서']]],
+    ['데이터·설정','e',[["driveSeed()",'📥','데이터 받기','드라이브 전체 데이터 받기'],["moreDataSheet()",'💾','백업','백업·복원·동기화'],["moreDocsSheet()",'🗂️','문서 관리','도면·문서 관리'],["go('eqlink')",'🪪','설비 연결','설비 연결'],["moreGcSheet()",'📤','구글 연동','구글 연동',gcOn()?'':'꺼짐'],["go('vault')",'🔐','보안 금고','보안 금고',!S._vaultKdf?'미설정':_vaultKey?S.vault.length:'잠김'],["moreSetHub()",'⚙','설정','설정']]]];
+}
 function vMore(){
-  const cnt=s=>S[s]?.length||0;
-  const vb=!S._vaultKdf?'미설정':(_vaultKey?(S.vault.length+'건'):'잠김');
-  /* v122: 나열 → 묶음별 타일(4열). k = 사용 기록 키(v104부터 쓰던 메뉴 이름 그대로 — 기록 이어짐), t = 타일 글자.
-     맨 위 '자주 쓰는'은 이 기기 사용 기록(meta usage) 상위 4개(3회 이상). */
-  /* v300 사용 기록(폰 11-06~12-07) 기준 정리: 자주 쓴 것(법정검사 11·기초 공부 30·체크 5·ECMS 5)을 맨 위, 한 달에 0~1번은 맨 아래 '그 밖'(접힘).
-     작업·LOTO 타일은 아래 탭 '작업'과 같아서 뺌, 자가진단(55)은 설정 안에서 꺼냄. 키(사용 기록 이름)는 그대로 */
-  const M=[
-    ['업무',[["go('insp')",'📋','법정검사·정비','법정검사',cnt('inspections')],["go('chk')",'✅','주기 체크','주기 체크리스트',cnt('checklists')],
-      ["go('ecms')",'🛠️','ECMS 점검','ECMS 통신 점검',''],["go('kb')",'📚','기초 공부','기초 공부',S._kb?S._kbRead.size+'/'+S._kb.lessons.length:''],["trgOpen()",'⚠','경보·트립','터빈 트립 점검','','--danger'],...((S._rel||[]).length?[["S._relQ='';go('rel')",'sh','보호요소','보호요소 전체',S._rel.length,'--k-b']]:[])]],
-    ['분석',fieldOn()?[['setFieldMode(false)','🔬','분석 메뉴 보기','분석 메뉴 보기','']]:[
-      ...(document.documentElement.classList.contains('pc')?[]:[['setFieldMode(true)','📱','현장 모드로','현장 모드로 (분석 메뉴 숨기기)','']]),
-      ["S._treeSubTab='path';go('tree')",'🔌','계통 트리','계통 트리 · 전원 경로 · 설비동',cnt('tree')],["S._treeSubTab='diagram';S._treeAdv=true;_tdNeedFit=true;go('tree')",'▤','KEY 단선도','KEY 단선도',''],
-      ["go('equip')",'🏭','설비 목록','설비 마스터 목록 · 계통도',cnt('equipment')],["go('docfind')",'📐','도면 찾기','도면 찾기 · 둘러보기',cnt('docs')],
-      ["moreLogicSheet()",'⚡','로직 카드','로직 카드 목록 (투입조건·트립·회선)',cnt('logic')]]],
-    ['데이터·설정',[["driveSeed()",'☁️','데이터 받기','드라이브 전체 데이터 받기',''],["moreDataSheet()",'💾','백업','백업·복원·동기화',''],["moreGcSheet()",'🔗','구글 연동','구글 연동',gcOn()?'':'꺼짐'],
-      ["go('vault')",'🔐','보안 금고','보안 금고',vb],["moreSetHub()",'⚙','설정','설정','']]]]; // v302: 자가진단은 설정 안으로, 구글 연동은 백업에서 꺼냄
-  const ETC=[["go('spare')",'🧰','예비품','예비품 재고',cnt('spares')],["go('notes')",'🗒️','업무 메모','업무 메모',cnt('notes')],["moreHub('🗂️ 문서',MORE_DOC)",'🗂️','문서','문서',cnt('docs')],
-    ["go('eqlink')",'🔗','설비 연결','설비 연결',''],["S._quiz=null;S._qi=0;S._qok=0;S._qrv=0;go('study')",'🎴','계통 학습','계통 학습',''],["go('trip')",'🧾','출장비','출장비 산출내역서',''],
-    ["go('budget')",'💰','예산','예산 집계',cnt('budget')],["go('stats')",'📈','실적 요약','실적 요약',''],["moreReportSheet()",'📝','보고서','보고서 생성',''],["go('law')",'📖','법령','법령 내비게이터',cnt('laws')]];
-  [...MORE_DOC,...MORE_SET].forEach(x=>(S._menuAll||(S._menuAll=new Set())).add(x[3]));
-  const tile=([oc,ic,t,k,bd,cl])=>{(S._menuAll||(S._menuAll=new Set())).add(k);
-    return `<button class="mt" onclick="useHit('메뉴:${k}');${oc}"><span class="mt-i"${cl?` style="color:var(${cl})"`:''}>${_kcI(ic)||icx(ic)}</span><span class="mt-t">${t}</span>${bd?`<span class="mt-n">${bd}</span>`:''}</button>`;};
-  const used=(S._use&&S._use.n)||{},top=new Set(M.flatMap(s=>s[1]).map(x=>x[3])),fav=ETC.filter(x=>(used['메뉴:'+x[3]]||0)>=3).sort((a,b)=>used['메뉴:'+b[3]]-used['메뉴:'+a[3]]).slice(0,4); // 자주 쓰는 = 접힌 '그 밖'에서 3번 넘게 쓴 것만
-  const sec=(h,L)=>L.length?`<div class="card mt-card"><h2>${h}</h2><div class="mt-grid">${L.map(tile).join('')}</div></div>`:'';
-  const etc=ETC.filter(x=>!fav.includes(x)&&!top.has(x[3]));
-  return `
-  <div class="muted" style="margin:2px 2px 10px">앱 ${APP_VER}
-    ${cnt('logic')?'':'<br><b style="color:var(--warn,#e0a800)">로직 카드 0장 — 아래 ☁️ 데이터 받기</b>'}</div>`
-  +(fav.length?sec('⭐ 자주 쓰는',fav):'')+M.map(([h,L])=>sec(h,L)).join('')
-  +(etc.length?`<details class="card mt-card"${S._moreEtc?' open':''} ontoggle="S._moreEtc=this.open"><summary style="cursor:pointer;font-weight:700">그 밖 <span class="cnt">${etc.length}</span></summary><div class="mt-grid" style="margin-top:10px">${etc.map(tile).join('')}</div></details>`:'')+`<div class="botpad"></div>`;
+  const G=moreGroups(),used=(S._use&&S._use.n)||{},all=S._menuAll||(S._menuAll=new Set());
+  [...G.flatMap(g=>g[2]),...MORE_SET].forEach(x=>all.add(x[3]));
+  const tile=([oc,ic,t,k,bd],kc)=>`<button class="mt" data-kc="${kc}" onclick="useHit('메뉴:${k}');${oc}"><span class="mt-i">${_kcI(ic)||icx(ic)}</span><span class="mt-t">${t}</span>${bd?`<span class="mt-n">${bd}</span>`:''}</button>`;
+  const n=x=>used['메뉴:'+x[3]]||0,fav=G.flatMap(([,kc,L])=>L.map(x=>[x,kc])).filter(([x])=>n(x)>=3).sort((a,b)=>n(b[0])-n(a[0])).slice(0,4);
+  const sec=(h,kc,T)=>`<section class="card mt-card"${kc?` data-kc="${kc}"`:''}><h2>${h}</h2><div class="mt-grid">${T}</div></section>`;
+  return `<div class="muted" style="margin:2px 2px 10px">앱 ${APP_VER}${S.logic.length?'':'<br><b style="color:var(--warn,#e0a800)">로직 카드 0장 — 아래 데이터 받기</b>'}</div>
+  <div class="mt-secs">${fav.length>1?sec('자주 쓰는','',fav.map(([x,kc])=>tile(x,kc)).join('')):''}${G.map(([h,kc,L])=>sec(h,kc,L.map(x=>tile(x,kc)).join(''))).join('')}</div><div class="botpad"></div>`;
 }
 /* v122: ☁️ 드라이브 파일 — Apps Script op list/get(스크립트 ALLOW 폴더와 그 하위만, 30MB 이하).
    PDF → 앱 PDF 뷰어, 사진 → 창, 그 밖(hwpx·xlsx·pptx…) → 폰에 받기(한컴·엑셀·PPT 앱으로). 폴더·파일은 번호로 넘겨 이름 따옴표 문제 없음 */
@@ -6858,7 +6856,6 @@ async function driveOpen(i,page){
   toast('다운로드 폴더에 받음 — 알림에서 열면 한컴·엑셀 앱으로 열립니다');
 }
 /* v276: 더보기 묶음 타일 → 안에서 고르는 시트. 사용 기록 키는 옛 타일 이름 그대로(기록 이어짐) */
-const MORE_DOC=[["moreDocsSheet()",'🗂️','도면·문서 관리','도면·문서 관리'],["driveFiles('')",'☁️','드라이브 파일','드라이브 파일'],["go('man')",'📘','매뉴얼','매뉴얼'],["go('proc')",'🕘','매뉴얼 진행','매뉴얼 진행 추적']];
 const MORE_SET=[["selfTest()",'🩺','자가진단','자가진단·초기데이터'],["setDept()",'🏭','소속 과','소속 과 선택'],["useSheet()",'📊','메뉴 사용 기록','메뉴 사용 기록']];
 function moreHub(h,L,top,bot){
   openModal(`<h3>${h}</h3>${top||''}${L.map(([oc,ic,t,k])=>`<button class="btn full" onclick="closeModal();useHit('메뉴:${k}');${oc}">${ic} ${t}</button>`).join('')}${bot||''}
@@ -8241,7 +8238,7 @@ function openDocPicker(equipId){
     <div class="t"><div class="n">${esc(d.title)}</div><div class="d">${esc([d.plant,d.level,d.kind].filter(Boolean).join(' · '))}</div></div>
     <span class="badge ${d.ext==='pdf'?'b-blue':'b-green'}">연결＋</span></div>`;
   openModal(`<h3>도면 연결 — ${esc(e.name)}</h3>
-    ${S.docs.length?'':'<div class="empty">문서함이 비어있습니다. 더보기 → 도면 문서함에서 먼저 가져오세요.</div>'}
+    ${S.docs.length?'':'<div class="empty">문서함이 비어있습니다. 더보기 › 문서 관리에서 먼저 가져오세요.</div>'}
     ${sug.length?`<div class="muted">추천 (전압·계통 매칭)</div>${sug.map(row).join('')}`:''}
     ${others.length?`<div class="muted" style="margin-top:8px">전체 도면</div>${others.map(row).join('')}`:''}
     <div class="row" style="margin-top:10px"><div class="grow"></div><button class="btn sm" onclick="openEquip('${equipId}')">완료</button></div>`);
@@ -12087,11 +12084,19 @@ const _dtOf=id=>S._dt&&S._dt.by.get(id);
 /* v338 데이터/build_dcs_link.py → dcs_twin_v2: eq 그 설비(대장·회로) · pt 딸린 것(설명만) · r {id:[정격전류,용량]} · q 추정 */
 const _dtsOf=(...ids)=>!S._dt?[]:[...new Set(ids.filter(Boolean).flatMap(i=>[_dtOf(i),...(S._dt.pt.get(i)||[])]).filter(Boolean))];
 const _dtT=(x,...ids)=>esc(x.n)+((x.q||[]).some(i=>ids.includes(i))?' (추정)':'');
-function _rated(...ids){let o=[],k=null; // v339 VP 항목의 r [정격전류, 용량, [차단기|모선, 정격]] — 회로 카드는 전동기 값과 차단기 정격을 같이 보인다
-  for(const id of ids){if(!id)continue;const x=_dtOf(id),v=_vpOf(id),r=x&&x.r&&x.r[id]||v&&v.r;if(r){k=k||r[2];if(!o.length)o=[['정격전류',r[0]],['용량',r[1]]].filter(y=>y[1]);continue;}
-    const g=q=>v&&(v.s.find(y=>y[0]===q)||[])[1]||'',a=g('FLC A'),c=(g('용량').match(/[\d.,]+\s*(?:㎥|m3|㎏|kg|ton|L)\/(?:hr|h|min)/i)||[])[0];if(!o.length&&(a||c))o=[['정격전류',a&&a+' A'],['용량',c]].filter(y=>y[1]);}
-  return k?[...o,k]:o;}
-const _ratH=(e,...ids)=>{const R=_rated(e&&e.id,...ids);return R.length?`<div class="path-box" style="margin-top:6px;word-break:keep-all">⚡ ${[e&&e.ratedKw&&/^[\d.]+$/.test(e.ratedKw)&&`<b>${esc(e.ratedKw)}kW</b>`,...R.map(([k,v])=>`${k} <b>${esc(v)}</b>`)].filter(Boolean).join(' · ')}</div>`:'';};
+/* v340 회로 메모(단선도)에서 {k 차단기·모선 정격, ct, cb 케이블, kw} — VP·DCS 자료가 없는 회로도 정격이 카드 맨 위에 나온다 */
+function _ndR(n){
+  if(!n)return {};const G=String(n.note||'').split(' · ').map(x=>x.trim()),f=r=>{for(const g of G){const m=g.match(r);if(m)return m[1];}return '';};
+  const bus=n.type==='bus',k=n.type!=='breaker'&&!bus?'':bus?f(/^(\d{3,4}A) (?:3φ|[\d.]+kA)/)||f(/^(\d{3,4}A)$/):f(/^(?!SPARE)(?:.*\s)?(\d+AF\/[\d.]+AT)/)||(String(n.name).match(/\d+AF\/[\d.]+AT/)||[])[0]||f(/(NSX\S+ (?:MA|TM)[\d.]+D?)/)||f(/(?:^|kV )(\d+AF)\b/)||f(/(?:^|kV )(\d{3,4}A)\b/);
+  return {k:k&&[bus?'모선':'차단기',k],ct:f(/^(?:\d-)?CT (\d+\/\d+)A?\b/).replace(/(\d)$/,'$1A'),cb:(f(/^케이블 (.+)/)||f(/^((?:600V )?(?:F-CV )?\d+(?:x1)?C(?:x\d)?[ -]\d+ ?SQ)$/i)).replace(/^0\.6\/1kV /,''),kw:f(/^([\d.]+) ?kW/)};
+}
+function _rated(...ids){let a='',c='',k=null,ct='',cb=''; // v339 VP 항목의 r [정격전류, 용량, [차단기|모선, 정격]] · v340 자료마다 빈 칸을 서로 메우고, 없으면 회로 메모
+  for(const id of ids){if(!id)continue;const x=_dtOf(id),v=_vpOf(id),g=q=>v&&(v.s.find(y=>y[0]===q)||[])[1]||'';
+    for(const r of [x&&x.r&&x.r[id],v&&v.r])if(r){a=a||r[0];c=c||r[1];k=k||r[2];}
+    a=a||(g('FLC A')&&g('FLC A')+' A');c=c||(g('용량').match(/[\d.,]+\s*(?:㎥|m3|㎏|kg|ton|L)\/(?:hr|h|min)/i)||[])[0]||'';}
+  for(const id of ids){const n=id&&nodeById(id),p=n&&n.type==='load'&&nodeById(n.parentId);for(const y of [n,p&&p.type==='breaker'&&p])if(y){const r=_ndR(y);k=k||r.k;ct=ct||r.ct;cb=cb||r.cb;}}
+  if(/자료 없음/.test(c))c='';return [['정격전류',a],['용량',c],k||[],['CT',ct],['케이블',cb]].filter(y=>y[1]);}
+const _ratH=(e,...ids)=>{const R=_rated(e&&e.id,...ids),kw=e&&/^[\d.]+(\*\d)?$/.test(e.ratedKw||'')?e.ratedKw.replace('*','kW × '):ids.map(i=>i&&_ndR(nodeById(i)).kw).find(Boolean);const L=[['출력',kw&&(/×/.test(kw)?kw:kw+'kW')],...R].filter(y=>y[1]);return L.length?`<div class="path-box rt-g" style="margin-top:6px">${L.map(([k,v])=>`<div${v.length>13?' class="w"':''}><small>${k}</small><b>${esc(v)}</b></div>`).join('')}</div>`:'';};
 function _dtBody(x,self){
   const me=[].concat(self),eqs=[...(x.eq||[]),...(x.pt||[])].filter(i=>!me.includes(i)).map(i=>S.equipment.find(e=>e.id===i)||nodeById(i)).filter(Boolean);
   return `<div class="muted" style="margin-bottom:6px">📍 ${esc(x.l||'-')}${x.s?' · 🖥 DCS '+esc(x.s):''}</div>
