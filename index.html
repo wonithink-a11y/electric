@@ -540,7 +540,7 @@ main{padding-top:2px}
 .ast-g b{font-size:14.5px;line-height:1.25;overflow-wrap:anywhere}.ast-g span{grid-row:2;font-size:12px;color:var(--dim);line-height:1.25;overflow-wrap:anywhere}.ast-g i{grid-row:1;grid-column:2;font-style:normal;font-weight:700;color:var(--kc)}
 .wk-st{list-style:none;margin:10px 0 0;padding:0}.wk-st li{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:0 0 16px;position:relative}.wk-st li:not(:last-child)::before{content:'';position:absolute;left:12px;top:26px;bottom:0;width:2px;background:var(--line)}
 .wk-st i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;background:var(--panel2);color:var(--dim);box-shadow:inset 0 0 0 1px var(--line)}.wk-st .cur i{background:var(--accent);color:var(--on-accent)}.wk-st .ok i{color:var(--k-f)}.wk-st .d{font-size:12.5px;color:var(--dim);margin-top:2px;overflow-wrap:anywhere}
-.s3-w{position:relative;height:clamp(300px,min(58vh,104vw),680px)}.s3-w canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;border-radius:6px}.s3-w.in{height:clamp(260px,calc(min(58vh,104vw) - 48px),632px)}#s3-p:not(:empty){padding:10px 2px 2px}@media(min-width:900px){.s3-g{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:14px}.s3-w{height:clamp(300px,50vh,680px)}.s3-w.in{height:clamp(300px,calc(50vh - 44px),640px)}}.s3-z{position:absolute;right:0;bottom:0;display:flex;gap:6px}.s3-z .btn{width:44px;min-width:44px;height:44px;padding:0;justify-content:center}.s3-z .btn:last-child{font-size:12px}
+.s3-w{position:relative;height:clamp(300px,min(58vh,94vw),680px)}.s3-w canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;border-radius:6px}.s3-w.in{height:clamp(260px,calc(min(58vh,94vw) - 48px),632px)}#s3-p:not(:empty){padding:10px 2px 2px}@media(min-width:900px){.s3-g{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:14px}.s3-w{height:clamp(300px,50vh,680px)}.s3-w.in{height:clamp(300px,calc(50vh - 44px),640px)}}.s3-z{display:flex;gap:6px;justify-content:flex-end;margin:0 0 6px}.s3-z .btn{width:44px;min-width:44px;height:44px;padding:0;justify-content:center}.s3-z .btn:last-child{font-size:12px}
 .kt{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:0 0 8px}
 .kt button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 7px;min-height:52px;border-radius:12px;background:var(--panel);color:var(--txt);font-size:12px;font-weight:600;line-height:1.25;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line)}
 .kt .ix{width:20px;height:20px;color:var(--kc)}.kt .on{background:var(--kc);color:var(--on-accent);box-shadow:none}.kt .on .ix{color:inherit}
@@ -591,7 +591,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v335'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v336'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -4187,7 +4187,7 @@ function devLoc(id,eid,load,opt){
 function devLocGo(a){
   const [b,f,i]=a.split('|');closeModal();
   if(b==='z'){findZone(f);return;}
-  if(_smMd()==='3d'){s3Show(b,f,+i);return;} // v327
+  if(S._s3d){s3Show(b,f,+i);return;} // v327
   S._findTab='map';if(S.view!=='find')go('find');
   S._bldTab='plan';S._bld=b;S._bldFl=f;S._bfZ=null;S._hl={f,i:+i};render();scrollTo(0,0);
   setTimeout(()=>{const r=document.querySelector('#bf-svg .hl-rect');if(r)r.scrollIntoView({block:'center',inline:'center'});},120);
@@ -11411,23 +11411,20 @@ function bldOpenFl(b,f){S._bldTab='plan';S._bld=b;S._bldFl=f;S._bfZ=null;render(
 /* v169: 건물 클릭 지도 — 전체 배치 도면(데이터/현장배치도_v1.json, build_sitemap.py) 위의 건물을 누르면 그 설비동. 지도에 없는 동은 아래 칩 */
 function smapCard(Z){
   const M=S._sitemap;if(!M||!M.img)return '';
-  const md=_smMd(),mb=[['plan','도면'],...(M.sat?[['sat','위성']]:[]),...(S._s3d?[['3d','3D']]:[])],mode=mb.length>1?mb.map(([k,l])=>`<button class="btn ${md===k?'':'ghost'} sm" aria-pressed="${md===k}" onclick="smMode('${k}')">${l}</button>`).join(''):'';
-  const sat=md==='sat'&&M.sat,I=sat?M.sat:M,sp=(M.spots||[]).filter(t=>!t.zone||Z.some(z=>z.id===t.zone)),rest=Z.filter(z=>!sp.some(t=>t.zone===z.id));
+  const I=M,sp=(M.spots||[]).filter(t=>!t.zone||Z.some(z=>z.id===t.zone)),rest=Z.filter(z=>!sp.some(t=>t.zone===z.id));
   const rc=rest.length?`<div class="chips" style="flex-wrap:wrap;margin-top:8px">${rest.map(x=>`<button class="chip" onclick="findZone('${x.id}')">${esc(x.name)}</button>`).join('')}</div>`:'';
-  if(md==='3d'){setTimeout(s3Mount,0);return `<div class="card s3" style="padding:8px 10px"><div class="row" style="gap:6px;margin:0 0 6px">${mode}</div><div id="s3-b"></div><div class="s3-g"><div class="s3-w"><canvas id="s3-cv" aria-label="현장 3D 지도"></canvas><div class="s3-z">${[['＋','확대','s3Zoom(1.3)'],['−','축소','s3Zoom(.77)'],['⟲','왼쪽으로 돌리기','s3Turn(Math.PI/8)'],['⟳','오른쪽으로 돌리기','s3Turn(-Math.PI/8)'],['맞춤','처음 보기','s3Fit(1)']].map(([t,l,f])=>`<button class="btn ghost sm" aria-label="${l}" onclick="${f}">${t}</button>`).join('')}</div></div><div id="s3-p" aria-live="polite"></div></div>${rc}</div>`;}
+  if(S._s3d){setTimeout(s3Mount,0);return `<div class="card s3" style="padding:8px 10px"><div class="s3-z">${[['＋','확대','s3Zoom(1.3)'],['−','축소','s3Zoom(.77)'],['⟲','왼쪽으로 돌리기','s3Turn(Math.PI/8)'],['⟳','오른쪽으로 돌리기','s3Turn(-Math.PI/8)'],['맞춤','처음 보기','s3Fit(1)']].map(([t,l,f])=>`<button class="btn ghost sm" aria-label="${l}" onclick="${f}">${t}</button>`).join('')}</div><div id="s3-b"></div><div class="s3-g"><div class="s3-w"><canvas id="s3-cv" aria-label="현장 지도"></canvas></div><div id="s3-p" aria-live="polite"></div></div>${rc}</div>`;} // v336 지도는 이것 하나, 아래는 현장3D 자료가 없을 때만
   const z=S._smZ||(Math.min(innerWidth,1400)-52)/I.w,k=Math.max(1,0.28/z); // v201: 처음엔 한 폭에 맞춤(폰은 축소돼서 글자·선을 키움), ＋로 확대
-  const g=sp.map(t=>{const P=sat?t.polys:t.rects.map(q=>[[q[0],q[1]],[q[0]+q[2],q[1]],[q[0]+q[2],q[1]+q[3]],[q[0],q[1]+q[3]]]);if(!P)return '';
+  const g=sp.map(t=>{const P=t.rects.map(q=>[[q[0],q[1]],[q[0]+q[2],q[1]],[q[0]+q[2],q[1]+q[3]],[q[0],q[1]+q[3]]]);
     const fs=(t.fs||28)*k,on=!!(t.zone||t.bld),c=P[0].reduce((a,q)=>[a[0]+q[0]/4,a[1]+q[1]/4],[0,0]); // zone 없는 건물은 이름만 표시(누를 수 없음)
-    return `<g${on?` class="pf-sh" onclick="mapGo('${esc(t.zone)}','${esc(t.flow||'')}','${esc(t.bld||'')}')"`:''}><title>${esc(t.name)}</title>${P.map(q=>`<polygon points="${q.map(v=>v.join(',')).join(' ')}" fill="${on?'rgba(0,145,175,.26)':'rgba(255,255,255,.10)'}" stroke="${on?'#0091af':(sat?'#ddd':'#8d949c')}" stroke-width="${(on?4:2)*k}"/>`).join('')}<text x="${c[0]}" y="${c[1]+fs/3}" text-anchor="middle" font-size="${fs}" font-weight="${on?700:600}" fill="${on?'#073f4c':'#555'}" paint-order="stroke" stroke="#fff" stroke-width="${6*k}">${esc(t.name)}</text></g>`;}).join('');
-  return `<div class="card" style="padding:8px 10px"><div class="row" style="gap:6px;margin:0 0 6px">${mode}<div class="grow"></div><button class="btn ghost sm" onclick="smZoom(0.8)">−</button><button class="btn ghost sm" onclick="smZoom(1.25)">＋</button><button class="btn ghost sm" onclick="smZoom(0)">맞춤</button></div>
+    return `<g${on?` class="pf-sh" onclick="mapGo('${esc(t.zone)}','${esc(t.flow||'')}','${esc(t.bld||'')}')"`:''}><title>${esc(t.name)}</title>${P.map(q=>`<polygon points="${q.map(v=>v.join(',')).join(' ')}" fill="${on?'rgba(0,145,175,.26)':'rgba(255,255,255,.10)'}" stroke="${on?'#0091af':'#8d949c'}" stroke-width="${(on?4:2)*k}"/>`).join('')}<text x="${c[0]}" y="${c[1]+fs/3}" text-anchor="middle" font-size="${fs}" font-weight="${on?700:600}" fill="${on?'#073f4c':'#555'}" paint-order="stroke" stroke="#fff" stroke-width="${6*k}">${esc(t.name)}</text></g>`;}).join('');
+  return `<div class="card" style="padding:8px 10px"><div class="row" style="gap:6px;margin:0 0 6px"><div class="grow"></div><button class="btn ghost sm" onclick="smZoom(0.8)">−</button><button class="btn ghost sm" onclick="smZoom(1.25)">＋</button><button class="btn ghost sm" onclick="smZoom(0)">맞춤</button></div>
     <div class="pf-cv" style="max-height:max(230px,calc(100vh - 300px))"><svg id="sm-svg" data-w="${I.w}" viewBox="0 0 ${I.w} ${I.h}" style="width:${Math.round(I.w*z)}px"><image href="${I.img}" width="${I.w}" height="${I.h}"/>${g}</svg></div>
     ${rc}</div>`;
 }
 /* v327 현장 3D — 정사영(먼 곳이 작아지지 않는 투영)이라 바닥·지붕 그림은 행렬 하나로 정확히 놓인다. 좌표 = 위성 그림 픽셀, 높이 m ÷ S._s3d.m
    _s3: a 돌림 p 기울기 s 배율 x·y 이동 / b 들어간 건물 f 층('' = 겹쳐 보기) / sel 고른 것(건물 id 또는 '층|번호') / sh 누르는 면 목록(그린 순서) */
 const _s3={a:0,p:1,hk:0,s:0,x:0,y:0,b:'',f:'',sel:'',sh:[],im:{},W:0,H:0,g:null};
-const _smMd=()=>{let m=S._smMode;if(!m)try{m=localStorage.getItem('smMode');}catch(e){}m=m||'3d';return m==='3d'&&!S._s3d?'plan':m;};
-function smMode(m){S._smMode=m;S._smZ=null;try{localStorage.setItem('smMode',m);}catch(e){}render();}
 const _s3Zk=()=>Math.max(Math.cos(_s3.p),_s3.hk||0); // 높이를 화면 위쪽으로 얼마나 올려 그리나. hk = 고른 건물만 입체로(v335)
 const _s3P=(x,y,z=0)=>{const v=_s3,c=Math.cos(v.a),s=Math.sin(v.a);return [v.x+v.s*(x*c-y*s),v.y+v.s*((x*s+y*c)*Math.sin(v.p)-z*_s3Zk())];};
 function _s3Im(k,src){let i=_s3.im[k];if(!i){i=_s3.im[k]=new Image();i.onload=s3Draw;i.src=src;}return i.complete&&i.naturalWidth?i:null;}
@@ -11468,9 +11465,9 @@ function _s3Box(b,hot,tex){
   F.push(top);return F;
 }
 const _s3Off=[];for(let e=-40;e<=40;e+=8)for(let d=-31;d<=49;d+=4)_s3Off.push([e,d]);_s3Off.sort((a,b)=>Math.hypot(a[0],a[1]-9)-Math.hypot(b[0],b[1]-9)); // 이름표 자리 후보: 건물 한가운데부터 가까운 순
-function _s3Lab(t,x,y,hot,tk,id){
-  const g=_s3.g;g.font=`600 ${hot?14:12.5}px "Malgun Gothic","Noto Sans KR",sans-serif`;const w=g.measureText(t).width+14,h=hot?25:21,X=Math.max(w/2+2,Math.min(_s3.W-w/2-2,x)),r=[X-w/2,y-h,X+w/2,y];
-  if(!hot&&tk.some(q=>r[0]<q[2]+2&&r[2]>q[0]-2&&r[1]<q[3]+2&&r[3]>q[1]-2))return;tk.push(r);if(id)_s3.sh.push([id,[[[r[0],r[1]],[r[2],r[1]],[r[2],r[3]],[r[0],r[3]]]]]);
+function _s3Lab(t,x,y,hot,tk,id){ // hot 2 = 색만(자리·크기 그대로: 두 번 누르는 사이 이름표가 움직이지 않게)
+  const g=_s3.g,big=hot===true;g.font=`600 ${big?14:12.5}px "Malgun Gothic","Noto Sans KR",sans-serif`;const w=g.measureText(t).width+14,h=big?25:21,X=Math.max(w/2+2,Math.min(_s3.W-w/2-2,x)),r=[X-w/2,y-h,X+w/2,y];
+  if(!big&&tk.some(q=>r[0]<q[2]+2&&r[2]>q[0]-2&&r[1]<q[3]+2&&r[3]>q[1]-2))return;tk.push(r);if(id)_s3.sh.push([id,[[[r[0],r[1]],[r[2],r[1]],[r[2],r[3]],[r[0],r[3]]]]]);
   g.fillStyle=hot?'#3cc8dc':'rgba(12,20,24,.84)';g.beginPath();g.rect(r[0],r[1],w,h);g.fill();g.fillStyle=hot?'#06262c':'#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(t,X,y-h/2+.5);return true;
 }
 const _S3G=820; // 겹쳐 볼 때 층 사이
@@ -11492,8 +11489,8 @@ function s3Draw(){
   g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);v.sh=[];const tk=[],bd=[],P=_s3P;
   if(!v.b){
     const im=_s3Im('gnd',D.gnd),top={};if(im)_s3Plane(0,g=>{g.beginPath();D.clip.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.clip();g.drawImage(im,0,0);});
-    const O=_s3Order(_s3Site());for(const b of [...O.filter(b=>b.id!==v.sel),...O.filter(b=>b.id===v.sel)]){v.hk=b.id===v.sel?.5:0;const m=D.blds.find(x=>x.id===b.id),F=_s3Box(b,v.sel===b.id,true),A=(b.x1-b.x0)*(b.y1-b.y0);v.sh.push([m.name?b.id:'',F]);if(!top[b.id]||A>top[b.id][2])top[b.id]=[...P((b.x0+b.x1)/2,(b.y0+b.y1)/2,b.z1),A];}v.hk=0;
-    const lo=m=>!m.bld||m.id==='conv';D.blds.filter(m=>m.name).sort((a,b)=>(b.id===v.sel)-(a.id===v.sel)||lo(a)-lo(b)||top[a.id][2]-top[b.id][2]).forEach(m=>{const w=v.wk&&v.wk.B[m.id],ok=_s3Off.some(([e,d])=>_s3Lab(m.name,top[m.id][0]+e,top[m.id][1]+d,v.sel===m.id,tk,m.id)),q=tk[tk.length-1];if(w)bd.push(ok?[q[2],q[1],w]:[top[m.id][0],top[m.id][1],w]);});bd.forEach(q=>_s3Bdg(...q)); // 겹치면 위아래로 한 칸 비켜 놓음
+    const O=_s3Order(_s3Site());O.forEach(b=>{const A=(b.x1-b.x0)*(b.y1-b.y0);if(!top[b.id]||A>top[b.id][2])top[b.id]=[...P((b.x0+b.x1)/2,(b.y0+b.y1)/2,b.z1),A];});for(const b of [...O.filter(b=>b.id!==v.sel),...O.filter(b=>b.id===v.sel)]){v.hk=b.id===v.sel?.5:0;const m=D.blds.find(x=>x.id===b.id),F=_s3Box(b,v.sel===b.id,true);v.sh.push([m.name?b.id:'',F]);}v.hk=0;
+    const lo=m=>!m.bld||m.id==='conv';D.blds.filter(m=>m.name).sort((a,b)=>lo(a)-lo(b)||top[a.id][2]-top[b.id][2]).forEach(m=>{const w=v.wk&&v.wk.B[m.id],ok=_s3Off.some(([e,d])=>_s3Lab(m.name,top[m.id][0]+e,top[m.id][1]+d,v.sel===m.id&&2,tk,m.id)),q=tk[tk.length-1];if(w)bd.push(ok?[q[2],q[1],w]:[top[m.id][0],top[m.id][1],w]);});bd.forEach(q=>_s3Bdg(...q)); // 겹치면 위아래로 한 칸 비켜 놓음
     return;}
   let lab=[];const L=_s3Fl(),RS=_rndDevState();
   L.forEach((f,i)=>{const {s,X,Y}=_s3Plate(f),z=i*_S3G,im=_s3Im(v.b+f.id,f.img),cs=[P(X(0),Y(0),z),P(X(f.w),Y(0),z),P(X(f.w),Y(f.h),z),P(X(0),Y(f.h),z)],B=[];
@@ -11516,26 +11513,28 @@ function _s3Ext(tops){ // 지금 각도·배율에서 도면이 화면에 차지
 }
 function _s3Hold(){ // v333 도면은 칸에 붙어 있음: 다 들어오면 가운데, 확대해 넘치면 넘친 만큼만
   const v=_s3,q=_s3Ext(1);if(!q)return;const f=(a,b,lo,hi)=>b-a<=hi-lo+1?(lo+hi-a-b)/2:a>lo?lo-a:b<hi?hi-b:0;
-  v.x+=f(q[0],q[1],8,v.W-8);v.y+=f(q[2],q[3],29,v.H-53);
+  v.x+=f(q[0],q[1],8,v.W-8);v.y+=f(q[2],q[3],27,v.H-9);
 }
 function s3Fit(home){
   const v=_s3,cv=document.getElementById('s3-cv');if(!cv||!S._s3d)return;const W=cv.clientWidth,H=cv.clientHeight;
   if(home){v.a=0;v.p=!v.b?Math.PI/2:_s3Fl().length>1?.6:1;} // v332 반듯한 방향, v335 전체는 바로 위에서(허남원님)
   v.s=1;v.x=v.y=0;const q=_s3Ext();if(!q)return;
-  v.s=v.fs=Math.min((W-16)/(q[1]-q[0]),(H-82)/(q[3]-q[2]));v.x=W/2-v.s*(q[0]+q[1])/2;v.y=H/2-12-v.s*(q[2]+q[3])/2;s3Draw();
+  v.s=v.fs=Math.min((W-16)/(q[1]-q[0]),(H-36)/(q[3]-q[2]));v.x=W/2-v.s*(q[0]+q[1])/2;v.y=H/2+9-v.s*(q[2]+q[3])/2;s3Draw();
 }
 function s3Zoom(f,x=_s3.W/2,y=_s3.H/2){const v=_s3,n=Math.max(v.fs||.1,Math.min(9,v.s*f));f=n/v.s;v.x=x-(x-v.x)*f;v.y=y-(y-v.y)*f;v.s=n;s3Draw();}
 function s3Turn(da,dp=0,x=_s3.W/2,y=_s3.H/2){ // 화면의 (x,y) 점을 붙잡고 돌림
   const v=_s3,fit=v.s<=v.fs*1.02,c=Math.cos(v.a),s=Math.sin(v.a),u=(x-v.x)/v.s,w=(y-v.y)/v.s/Math.sin(v.p),gx=u*c+w*s,gy=w*c-u*s;v.a+=da;v.p=Math.max(.32,Math.min(Math.PI/2,v.p+dp));const q=_s3P(gx,gy);v.x+=x-q[0];v.y+=y-q[1];if(fit)s3Fit();else s3Draw();}
+const _s3N=m=>(_bld(m.bld)||{floors:[]}).floors.reduce((a,f)=>a+f.spots.filter(t=>t.on).length,0); // 안쪽에 누를 설비 수
 function s3Tap(x,y){const v=_s3,L=v.sh;let h='';for(let i=L.length-1;i>=0;i--)if(L[i][1].some(q=>_s3In(q,x,y))){h=L[i][0];break;}
   if(!h&&!v.b){let n=26;for(const [k,F] of L)if(k)for(const q of F){const xs=q.map(p=>p[0]),ys=q.map(p=>p[1]),d=Math.hypot(Math.max(Math.min(...xs)-x,0,x-Math.max(...xs)),Math.max(Math.min(...ys)-y,0,y-Math.max(...ys)));if(d<n){n=d;h=k;}}} // v335 손가락은 굵으니 26px 안에서 가장 가까운 것
   if(h&&h===v.sel&&v.b){s3Card();return;} // 고른 판넬을 한 번 더 누르면 바로 카드
+  if(h&&h===v.sel&&_s3N(S._s3d.blds.find(x=>x.id===h))){s3Enter(h);return;} // v336 솟은 건물을 한 번 더 누르면 안으로
   v.sel=h===v.sel?'':h;_s3Ui();s3Draw();}
 function s3Go(b,f,sel){Object.assign(_s3,{b:b||'',f:f||'',sel:sel||''});if(_s3.b&&!f&&_s3Fl().length<2){const F=_bld(b).floors;_s3.f=(F.find(x=>x.id==='1F')||F[0]).id;}_s3Ui();s3Fit(1);}
 function s3Enter(id){const m=S._s3d.blds.find(x=>x.id===id),b=_bld(m.bld),f=b.floors.some(x=>/^\d+F$/.test(x.id))?null:b.floors.find(x=>(x.zones||[]).includes(m.zone));s3Go(m.bld,f&&f.id);}
 function s3Out(){const m=S._s3d.blds.find(x=>x.bld===_s3.b);s3Go('','',m&&m.id);}
 function s3Card(){const [f,i]=_s3.sel.split('|');bldSpot(f,+i,_s3.b);}
-function s3Show(b,f,i){Object.assign(_s3,{b,f,sel:i>=0?f+'|'+i:'',s:0});if(S.view!=='find')go('find');S._findTab='map';S._fm=S._bld=null;S._smMode='3d';render();scrollTo(0,0);} // go가 탭을 되돌리므로 그 뒤에
+function s3Show(b,f,i){Object.assign(_s3,{b,f,sel:i>=0?f+'|'+i:'',s:0});if(S.view!=='find')go('find');S._findTab='map';S._fm=S._bld=null;render();scrollTo(0,0);} // go가 탭을 되돌리므로 그 뒤에
 function _s3Ui(){
   const v=_s3,B=document.getElementById('s3-b'),E=document.getElementById('s3-p');if(!B||!E)return;v.wk=_s3Wk();const b=v.b&&_bld(v.b),btn=(l,oc,g)=>`<button class="btn ${g?'ghost ':''}sm" onclick="${oc}">${l}</button>`;let h='';
   document.querySelector('.s3-w').classList.toggle('in',!!b);
@@ -11543,7 +11542,7 @@ function _s3Ui(){
   if(b){const [f,i]=v.sel.split('|'),fl=b.floors.find(x=>x.id===f),t=fl&&fl.spots[i];
     h=t?`<b>${esc(t.name)}</b><div class="muted">${esc(fl.name)}${t.spec?' · '+esc(t.spec):t.eq?' · '+esc(t.eq.map(e=>e.name).join(' · ')):''}</div><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${btn(t.dev&&!t.eq?'설비 카드':'설비 보기','s3Card()')}${t.dev&&!t.eq?btn('＋ 작업 등록',`cardTodo('${esc(t.dev)}')`,1):''}</div>${_s3WkH(v.wk.T[v.b+'/'+v.sel])}`
       :`<div class="row" style="gap:6px;margin-top:2px">${btn('층 도면',`bldOpenFl('${v.b}','${v.f||_s3Fl()[0].id}')`,1)}</div>`;}
-  else{const m=S._s3d.blds.find(x=>x.id===v.sel);if(m){const F=(_bld(m.bld)||{floors:[]}).floors,n=F.reduce((a,f)=>a+f.spots.filter(t=>t.on).length,0),sp=((S._sitemap||{}).spots||[]).find(t=>t.name===m.name)||{};
+  else{const m=S._s3d.blds.find(x=>x.id===v.sel);if(m){const F=(_bld(m.bld)||{floors:[]}).floors,n=_s3N(m),sp=((S._sitemap||{}).spots||[]).find(t=>t.name===m.name)||{};
     h=`<b>${esc(m.name)}</b><div class="muted">높이 ${m.h}m${m.src==='d'?'':' (추정)'}${n?' · 설비 '+n:''}</div><div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${n?btn('안으로',`s3Enter('${m.id}')`):F.length?btn('층 도면',`bldOpen('${m.bld}')`):''}${m.zone?btn('설비 목록',`findZone('${m.zone}','${esc(sp.flow||'')}')`,F.length):''}</div>${_s3WkH(v.wk.B[m.id])}`;}}
   E.innerHTML=h;
 }
@@ -11691,7 +11690,7 @@ function bldView(){
   const dev=S._bldTab==='dev'&&(b.zones||[]).length,tg=(b.zones||[]).length?`<div class="row" style="gap:6px;margin:0 0 8px"><button class="btn ${dev?'':'ghost'} grow" style="flex:1 1 0" onclick="S._bldTab='dev';render()">현장 설비</button><button class="btn ${dev?'ghost':''} grow" style="flex:1 1 0" onclick="S._bldTab='plan';render()">${b.floors.every(x=>/전기실/.test(x.name))?'전기실 도면':'층 도면'}</button></div>`:'';
   if(dev)return `<div class="row" style="gap:6px;align-items:center;margin-bottom:8px"><button class="btn ghost sm" onclick="bldBack()">‹ 뒤로</button><b class="grow">${esc(b.name)}</b></div>${tg}${bldDevHtml(b)}<div class="botpad"></div>`;
   const zc=ids=>{const L=Zs.filter(z=>(ids||[]).includes(z.id));return L.length?`<div class="chips" style="flex-wrap:wrap;margin-top:8px">${L.map(z=>`<button class="chip" onclick="findZone('${z.id}')">${esc(z.name)}</button>`).join('')}</div>`:'';};
-  const head=`<div class="row" style="gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><button class="btn ghost sm" onclick="bldBack()">‹ 뒤로</button><b class="grow">${esc(b.name)}</b>${S._s3d?`<button class="btn ghost sm" onclick="s3Show('${b.id}','${fl?fl.id:''}',-1)">3D</button>`:''}${b.floors.length>1?b.floors.slice().reverse().map(f=>`<button class="btn ${f.id===S._bldFl?'':'ghost'} sm" onclick="S._bldFl='${f.id}';S._bfZ=null;render()">${esc(f.name)}</button>`).join(''):''}</div>`;
+  const head=`<div class="row" style="gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap"><button class="btn ghost sm" onclick="bldBack()">‹ 뒤로</button><b class="grow">${esc(b.name)}</b>${S._s3d?`<button class="btn ghost sm" onclick="s3Show('${b.id}','${fl?fl.id:''}',-1)">지도</button>`:''}${b.floors.length>1?b.floors.slice().reverse().map(f=>`<button class="btn ${f.id===S._bldFl?'':'ghost'} sm" onclick="S._bldFl='${f.id}';S._bfZ=null;render()">${esc(f.name)}</button>`).join(''):''}</div>`;
   if(!fl)return head+tg+`<div class="card">${b.floors.map(f=>`<div class="tkid" onclick="S._bldFl='${f.id}';S._bfZ=null;render();scrollTo(0,0)"><span class="tkid-ic" style="font-weight:600;min-width:28px">${esc(f.id)}</span><span class="tkid-nm">${esc(f.name)}<span class="tpath-meta">${esc(f.spots.filter(s=>s.on).map(s=>s.name).join(' · '))}</span></span><span class="tkid-arr">›</span></div>`).join('')}</div>
     <div class="card"><h2>설비동</h2>${zc(b.zones)}</div><div class="botpad"></div>`;
   const z=S._bfZ||_bfFit(fl),idx=fl.spots.map((t,i)=>[t,i]);
