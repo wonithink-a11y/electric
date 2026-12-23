@@ -591,7 +591,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v338'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v339'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -6107,7 +6107,7 @@ function openCard(id){
     ['devAddPhoto',`'${k}','pic'`,'📎 사진'],['devAddDoc',`'${k}','rep'`,'📎 PDF'],['devPickDoc',`'${k}','rep'`,'📎 문서함에서']];
   openModal(`${nmHead(nr?nr.k:(load||n).id,title)}
     <div class="muted">${NODE_TYPES[n.type][1]}${n.voltage?' · '+esc(n.voltage):''}${e&&e.tagNo?' · '+esc(e.tagNo):nr&&nr.tag?' · '+esc(nr.tag):''} · ${live.has(id)?'🟢 가압':'⚪ 무전압'}</div>
-    ${cardSum(new Set([...AL,id,eid,load&&load.id].filter(Boolean)),e,S.issues.filter(i=>!i.done&&hit(i)).length)}${_ratH(e,id,load&&load.id)}${devLoc(id,eid,load,{short})}${upH}
+    ${cardSum(new Set([...AL,id,eid,load&&load.id].filter(Boolean)),e,S.issues.filter(i=>!i.done&&hit(i)).length)}${_ratH(e,id,load&&load.id,load&&load.equipId)}${devLoc(id,eid,load,{short})}${upH}
     ${fb?`<div class="path-box click" style="margin-top:6px" onclick="cardSecGo('iso')">🔒 끌 차단기 <b>${fbNm}</b> <span class="muted">${fb.normalState==='NO'?'N.O':'N.C'}</span> · ⚡ 정전 <b>${eqD.length}</b>곳${aut.length?` · <span style="color:var(--danger)">⚠️ 자동투입 ${aut.length}</span>`:''} ›</div>`:''}
     <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
       <button class="btn" onclick="cardTodo('${id}')">＋ 작업 등록</button>${n.type==='load'||n.type==='breaker'?`<button class="btn sm" onclick="startLoto('${id}')">🔒 LOTO</button>`:''}
@@ -12087,9 +12087,11 @@ const _dtOf=id=>S._dt&&S._dt.by.get(id);
 /* v338 데이터/build_dcs_link.py → dcs_twin_v2: eq 그 설비(대장·회로) · pt 딸린 것(설명만) · r {id:[정격전류,용량]} · q 추정 */
 const _dtsOf=(...ids)=>!S._dt?[]:[...new Set(ids.filter(Boolean).flatMap(i=>[_dtOf(i),...(S._dt.pt.get(i)||[])]).filter(Boolean))];
 const _dtT=(x,...ids)=>esc(x.n)+((x.q||[]).some(i=>ids.includes(i))?' (추정)':'');
-function _rated(...ids){for(const id of ids){if(!id)continue;const x=_dtOf(id),r=x&&x.r&&x.r[id];if(r)return [['정격전류',r[0]],['용량',r[1]]].filter(y=>y[1]);
-  const v=_vpOf(id),g=k=>v&&(v.s.find(y=>y[0]===k)||[])[1]||'',a=g('FLC A'),c=(g('용량').match(/[\d.,]+\s*(?:㎥|m3|㎏|kg|ton|L)\/(?:hr|h|min)/i)||[])[0];if(a||c)return [['정격전류',a&&a+' A'],['용량',c]].filter(y=>y[1]);}return [];}
-const _ratH=(e,...ids)=>{const R=_rated(e&&e.id,...ids);return R.length?`<div class="path-box" style="margin-top:6px">⚡ ${[e&&e.ratedKw&&/^[\d.]+$/.test(e.ratedKw)&&`<b>${esc(e.ratedKw)}kW</b>`,...R.map(([k,v])=>`${k} <b>${esc(v)}</b>`)].filter(Boolean).join(' · ')}</div>`:'';};
+function _rated(...ids){let o=[],k=null; // v339 VP 항목의 r [정격전류, 용량, [차단기|모선, 정격]] — 회로 카드는 전동기 값과 차단기 정격을 같이 보인다
+  for(const id of ids){if(!id)continue;const x=_dtOf(id),v=_vpOf(id),r=x&&x.r&&x.r[id]||v&&v.r;if(r){k=k||r[2];if(!o.length)o=[['정격전류',r[0]],['용량',r[1]]].filter(y=>y[1]);continue;}
+    const g=q=>v&&(v.s.find(y=>y[0]===q)||[])[1]||'',a=g('FLC A'),c=(g('용량').match(/[\d.,]+\s*(?:㎥|m3|㎏|kg|ton|L)\/(?:hr|h|min)/i)||[])[0];if(!o.length&&(a||c))o=[['정격전류',a&&a+' A'],['용량',c]].filter(y=>y[1]);}
+  return k?[...o,k]:o;}
+const _ratH=(e,...ids)=>{const R=_rated(e&&e.id,...ids);return R.length?`<div class="path-box" style="margin-top:6px;word-break:keep-all">⚡ ${[e&&e.ratedKw&&/^[\d.]+$/.test(e.ratedKw)&&`<b>${esc(e.ratedKw)}kW</b>`,...R.map(([k,v])=>`${k} <b>${esc(v)}</b>`)].filter(Boolean).join(' · ')}</div>`:'';};
 function _dtBody(x,self){
   const me=[].concat(self),eqs=[...(x.eq||[]),...(x.pt||[])].filter(i=>!me.includes(i)).map(i=>S.equipment.find(e=>e.id===i)||nodeById(i)).filter(Boolean);
   return `<div class="muted" style="margin-bottom:6px">📍 ${esc(x.l||'-')}${x.s?' · 🖥 DCS '+esc(x.s):''}</div>
