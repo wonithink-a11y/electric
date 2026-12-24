@@ -599,7 +599,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v341'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v342'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -676,7 +676,7 @@ async function loadAll(){
   try{S._vp=((await dbGet('meta','vpSpec'))||{}).items||{};}catch(e){S._vp={};}
   try{const x=await dbGet('meta','eqNames');S._nm=x&&x.items?{sys:x.sys||[],items:x.items}:null;_nmSyn(x&&x.syn);S._nmU=await dbGet('meta','eqNmU')||{id:'eqNmU',lang:'en',m:{}};}catch(e){S._nm=null;S._nmU={id:'eqNmU',lang:'en',m:{}};}
   try{S._rel=((await dbGet('meta','relayEl'))||{}).items||[];}catch(e){S._rel=[];}
-  try{S._jr=((await dbGet('meta','journal'))||{}).d||null;}catch(e){S._jr=null;}
+  try{S._jr=((await dbGet('meta','journal'))||{}).d||null;S._jrDn=((await dbGet('meta','jrDone'))||{}).v||{};}catch(e){S._jr=null;S._jrDn=S._jrDn||{};}
   try{S._trg=((await dbGet('meta','tripGuide'))||{}).d||null;S._trc=await dbGet('meta','tripChk')||null;S._trgR=((await dbGet('meta','trgRec'))||{}).v||[];}catch(e){S._trg=null;}
   try{S._shCfg=await dbGet('meta','shareCfg')||null;S._share=((await dbGet('meta','share'))||{}).v||null;}catch(e){} // v290 직원 폰 공유본
   try{const dp=await dbGet('meta','dept');S._dept=dp&&dp.v&&DEPTS[dp.v]?dp.v:'전력계통과';}catch(e){S._dept='전력계통과';}
@@ -849,7 +849,7 @@ const BACKUP_STORES=['equipment','inspections','checklists','checklogs','issues'
    - 백업 v3: schemaVersion 3 + kind·device + meta(허용 목록의 기준 데이터만). 비밀값(fbConfig·gcCfg·vaultKdf)은 허용 목록에 없어 절대 안 들어감.
    - 복원: 버전 검사(3 초과 중단) · 전부 검사한 뒤에 쓰기(앞 스토어만 덮이고 중단되는 일 방지) · 빈 스토어는 비움(도면 제외 백업의 빈 도면은 예외).
    - 교환 파일(kind 'exchange'): 도면·사진 제외, 가져올 때 mergeRec 으로 병합(없는 건 추가·더 새로 고친 쪽이 이김·삭제 표시 존중). */
-const BACKUP_META=['eqNmU','guide','zones','flows','dwgindex','lclinks','areas','driveseed','qr'];
+const BACKUP_META=['jrDone','eqNmU','guide','zones','flows','dwgindex','lclinks','areas','driveseed','qr'];
 const XCHG_STORES=['todos','issues','inspections','checklists','checklogs','measurements','faults','lotologs','spares','budget','permits','procs','notes','dwgnotes'];
 const _devName=()=>{try{return matchMedia('(pointer:coarse)').matches?'폰':'PC';}catch(e){return '';}};
 async function backupData(incDraw){
@@ -11779,7 +11779,7 @@ function vWork(){
   const tabs=_kt([['todo','할 일 '+n('todo'),'e','clipboard'],['doing','진행 '+n('doing'),'b','maintenance'],['done','완료','f','check'],['doc','문서·LOTO','d','report-text']],T,'_wkT');
   const chips=T!=='doc'&&Object.keys(kc).length>1?`<div class="chips one dvchips">${Object.keys(WK_T).filter(k=>kc[k]).map(k=>`<button class="chip${K===k?' on':''}" data-kc="${WK_T[k][1]}" onclick="S._wkK=S._wkK==='${k}'?'':'${k}';render()">${WK_T[k][0]} ${kc[k]}</button>`).join('')}</div>`:'';
   let b='';
-  if(T==='todo'){V.sort(asc);b=sec('기한 지남',V.filter(x=>x.d&&x.d<ts),'a')+sec('이번 주',V.filter(x=>x.d>=ts&&x.d<=we))+sec('이후',V.filter(x=>x.d>we))+sec('기한 없음',V.filter(x=>!x.d));}
+  if(T==='todo'){V.sort(asc);b=sec('기한 지남',V.filter(x=>x.d&&x.d<ts),'a')+sec('이번 주',V.filter(x=>x.d>=ts&&x.d<=we))+sec('이후',V.filter(x=>x.d>we))+sec('기한 없음',V.filter(x=>!x.d))+(!K||K==='fault'?_jrOpH():'');}
   else if(T==='doing')b=sec('진행 중',V.sort(asc));
   else if(T==='done'){const mx=S._wkMx||40,G={};V.sort((a,c)=>(c.d||'').localeCompare(a.d||'')).slice(0,mx).forEach(x=>{const k=(x.d||'').slice(0,7)||'날짜 없음';(G[k]=G[k]||[]).push(x);});
     b=Object.keys(G).map(k=>sec(k,G[k])).join('')+(V.length>mx?`<button class="btn ghost sm full" onclick="S._wkMx=${mx+60};render()">더 보기 (${mx}/${V.length})</button>`:'');}
@@ -12153,7 +12153,7 @@ function _relBody(x){
     <div class="muted" style="margin-top:6px">${esc(x.dwg)}</div>${x.card&&(S.logic||[]).some(c=>_normTag(c.tag)===_normTag(x.card))?`<button class="btn ghost sm" style="margin-top:6px" onclick="openLogicCard('${esc(x.card)}')">⚡ 로직 카드</button>`:''}`;
 }
 /* v341 인수인계일지 — 데이터/journal/link_app.py → 인수인계일지_v1.json → 가져오기 '인수인계일지' → meta 'journal' → S._jr
-   rows[] 날짜순 {d 날짜,k 종류,s 상태,t 내용,e 설비 표시,h 제목,w 위치,n[] 확실한 설비 키,m[] 호기를 안 적은 후보,v 1=고장 사건의 첫 기록,f 뒤에 이어진 완료 기록(추정)} */
+   rows[] 날짜순 {d 날짜,k 종류,s 상태,t 내용,e 설비 표시,h 제목,w 위치,n[] 확실한 설비 키,m[] 호기를 안 적은 후보,v 1=고장 사건의 첫 기록,f 뒤에 이어진 완료 기록(추정),o 끝 기록 없는 고장 묶음의 가장 새 줄} */
 const _jrR=()=>(S._jr&&S._jr.rows)||[];
 function _jrIx(){const j=S._jr;if(!j)return new Map();if(!j._k){j._k=new Map();const add=(k,i,s)=>{(j._k.get(k)||j._k.set(k,[]).get(k)).push([i,s]);};j.rows.forEach((r,i)=>{(r.n||[]).forEach(k=>add(k,i,1));(r.m||[]).forEach(k=>add(k,i,0));});}return j._k;}
 function _jrOf(ids){const m=new Map(),ix=_jrIx();[...new Set(ids.filter(Boolean))].forEach(k=>(ix.get(k)||[]).forEach(([i,s])=>m.set(i,m.get(i)||s)));return [...m].sort((a,b)=>b[0]-a[0]);}
@@ -12177,10 +12177,27 @@ function jrOpen(i){const R=_jrR(),r=R[i];if(!r)return;
   openModal(`<h3>📓 ${esc(r.e||'인수인계일지')}</h3>
     <div class="muted">${esc([r.d,r.w].filter(Boolean).join(' · '))} <span class="badge ${bc}">${esc(r.k)}</span>${r.s==='기록'?'':` <span class="badge ${r.s==='완료'?'b-green':'b-yellow'}">${esc(r.s)}</span>`}</div>
     <div class="path-box" style="white-space:pre-wrap;margin-top:8px">${r.h?`<b>${esc(r.h)}</b>\n`:''}${esc(r.t)}</div>
-    ${sub('뒤에 이어진 기록 (추정)',r.f!=null&&R[r.f]?[r.f]:[])}${sub('앞선 고장 (추정)',back)}
+    ${sub('뒤에 이어진 기록 (추정)',r.f!=null&&R[r.f]?[r.f]:[])}${sub('앞선 고장 (추정)',back)}${r.o!=null?sub('같은 고장 (추정)',_jrG().get(r.o).filter(j=>j!==i).reverse()):''}
     ${K.length?`<div class="muted" style="margin:12px 0 4px">설비${r.n?'':' (호기 안 적힘)'}</div><div class="row" style="flex-wrap:wrap;gap:6px">${K.slice(0,12).map(([k,,t])=>`<button class="btn ghost sm" data-kc="e" onclick="openDevice('${esc(k)}')">${esc(_kdShort(t,34))}</button>`).join('')}</div>`:''}
-    <div class="row" style="margin-top:12px">${ks?`<button class="btn ghost sm" onclick="jrList('k:${esc(ks)}')">같은 설비 기록</button>`:''}<div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);
+    <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:6px">${ks?`<button class="btn ghost sm" onclick="jrList('k:${esc(ks)}')">같은 설비 기록</button>`:''}${r.o!=null?_jrOpB(r.o):''}<div class="grow"></div><button class="btn ghost sm" onclick="closeModal()">닫기</button></div>`);
   _nvOn('jrOpen',i,r.d+' 일지');}
+/* v342 끝 기록 없는 고장: 같은 고장 묶음(o)마다 한 줄. 등록한 작업(issues.jr)이 있거나 [끝남](meta jrDone {키:날짜})이면 빠진다.
+   키는 날짜+내용 — 자료를 다시 만들면 줄 번호가 바뀌기 때문. 같은 고장이 또 적히면 새 줄에는 표시가 없어 다시 나온다 */
+const _jrKey=r=>r.d+'|'+r.t.replace(/\s/g,'').slice(0,60);
+function _jrG(){const j=S._jr;if(!j)return new Map();if(!j._o){j._o=new Map();j.rows.forEach((r,i)=>{if(r.o!=null)(j._o.get(r.o)||j._o.set(r.o,[]).get(r.o)).push(i);});}return j._o;}
+const _jrIs=o=>{const R=_jrR(),K=new Set((_jrG().get(o)||[]).map(i=>_jrKey(R[i])));return S.issues.find(x=>x.jr&&K.has(x.jr)&&(!x.done||(x.doneDate||'')>=R[o].d));};
+const _jrEnd=o=>(_jrG().get(o)||[]).every(i=>(S._jrDn||{})[_jrKey(_jrR()[i])]);
+const _jrOpB=o=>{const w=_jrIs(o);return w?`<button class="btn ghost sm" onclick="wkOpen('${esc(w.id)}')">작업 보기</button>`:_jrEnd(o)?`<button class="btn ghost sm" onclick="jrEnd(${o},1)">끝남 되돌리기</button>`:`<button class="btn sm" onclick="jrWk(${o})">＋ 작업 등록</button><button class="btn ghost sm" onclick="jrEnd(${o})">끝남</button>`;};
+function _jrOpH(){const R=_jrR(),A=[..._jrG().keys()].sort((a,b)=>b-a).filter(o=>!_jrIs(o)),E=A.filter(_jrEnd),V=S._jrOE&&E.length?E:A.filter(o=>!_jrEnd(o));if(!A.length)return '';
+  const y=_dstr(new Date(Date.now()-90*864e5)),mx=V===E?60:Math.max(V.filter(o=>R[o].d>=y).length,S._jrOM||0),n=o=>_jrG().get(o).length;
+  return `<div class="card" id="jr-op"><h2 data-kc="a">📓 일지 — ${V===E?'끝남 표시':'끝 기록 없는 고장'} <span class="cnt">${Math.min(mx,V.length)}</span></h2>${V.slice(0,mx).map(o=>`<div class="item" data-kc="a" style="flex-wrap:wrap"><div class="t click" onclick="jrOpen(${o})"><div class="n" style="white-space:normal">${esc(_jrT(R[o]))}</div><div class="d" style="white-space:normal">${esc([R[o].d,R[o].e,_jrS(R[o]),n(o)>1?n(o)+'번 적힘':''].filter(Boolean).join(' · '))}</div></div><div class="row" style="gap:6px;width:100%;margin-top:6px">${_jrOpB(o)}</div></div>`).join('')}
+    <div class="row" style="gap:6px;margin-top:8px">${V.length>mx?`<button class="btn ghost sm grow" onclick="S._jrOM=${mx+40};render()">더 보기 (${mx}/${V.length})</button>`:''}${E.length?`<button class="btn ghost sm" onclick="S._jrOE=!S._jrOE;render()">${V===E?'끝 기록 없는 고장':'끝남 '+E.length}</button>`:''}</div></div>`;}
+async function jrEnd(o,undo){const R=_jrR(),D={...S._jrDn};(_jrG().get(o)||[]).forEach(i=>{const k=_jrKey(R[i]);if(undo)delete D[k];else D[k]=todayStr();});
+  await dbPut('meta',{id:'jrDone',v:D});S._jrDn=D;closeModal();render();toast(undo?'되돌림':'끝남 — 목록 아래 [끝남]에서 되돌리기');}
+async function jrWk(o){const R=_jrR(),r=R[o];if(!r||S._jrB||_jrIs(o))return;S._jrB=1; // 두 번 눌러도 하나만. 제목·고장 이력은 직원 공유본에 실린다 → 일지 글은 메모에만
+  const i={id:uid(),date:todayStr(),done:false,kind:'fault',title:(r.e||r.w||'설비')+' 고장',note:_jrG().get(o).map(j=>'[일지 '+R[j].d+'] '+R[j].t).join('\n\n'),jr:_jrKey(r)};
+  if((r.n||[]).length===1)i.ref=r.n[0]; // 설비가 여럿이면 작업 창에서 고른다
+  try{await saveRec('issues',i);}finally{S._jrB=0;}closeModal();render();wkOpen(i.id);}
 function jrList(a,more){a=String(a);const q=a.slice(0,2)==='q:'?a.slice(2):'',R=_jrR(),L=q?_jrHits(q).map(i=>[i]):_jrOf(a.slice(2).split(',')),c={};L.forEach(([i])=>c[R[i].k]=(c[R[i].k]||0)+1);
   if(S._jrA!==a){S._jrA=a;S._jrK='';}const f=c[S._jrK]?S._jrK:'',V=f?L.filter(([i])=>R[i].k===f):L,mx=more||60,ea=esc(a.replace(/['"\\]/g,''));
   openModal(`<h3>📓 ${q?esc(q)+' ':''}일지 ${L.length}</h3><div class="dvchips">${Object.keys(c).sort((x,y)=>c[y]-c[x]).map(k=>`<button class="chip${f===k?' on':''}" onclick="S._jrK=S._jrK==='${k}'?'':'${k}';jrList('${ea}')">${k} ${c[k]}</button>`).join('')}</div>
