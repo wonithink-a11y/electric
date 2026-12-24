@@ -599,7 +599,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v342'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v343'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -6028,7 +6028,7 @@ function circH(b,n,c,more,o,G,live){
   const al2=S._trg?S._trg.items.map((x,i)=>({x,i})).filter(({x})=>_trgCir(x).some(y=>y.n.id===b.id)||[c,...more].some(q=>q&&(x.lg||[]).includes(q.tag))):[];
   return _cirSld(b,live)+(r?`${_relIed(r).map(_iedRow).join('')}${r.note?`<div class="section-note">${esc(r.note)}</div>`:''}`:'')
     +sec('1 무엇이 떨어뜨리나',tr)+(al2.length?`<details class="cir-d" data-al><summary><span class="cir-b" data-kc="r">경보</span><span class="cir-t">이 회로에 걸린 트립·경보 신호</span><span class="cir-m">${al2.length}</span></summary><div class="cir-x">${al2.map(({x,i})=>`<div class="click" data-ti="${i}" style="padding:4px 0" onclick="trgSheet(${i})">${esc(x.ko)} ›</div>`).join('')}</div></details>`:'')
-    +sec('2 떨어지면',dn)+sec('3 다시 넣으려면',re)+(c&&(c.field||[]).length?`<details class="cir-d"><summary><span class="cir-t">실무 포인트</span><span class="cir-m">${c.field.length}</span></summary><div class="cir-x">${c.field.map(f=>`<div>· ${esc(f)}</div>`).join('')}</div></details>`:'')
+    +_jrCir(b)+sec('2 떨어지면',dn)+sec('3 다시 넣으려면',re)+(c&&(c.field||[]).length?`<details class="cir-d"><summary><span class="cir-t">실무 포인트</span><span class="cir-m">${c.field.length}</span></summary><div class="cir-x">${c.field.map(f=>`<div>· ${esc(f)}</div>`).join('')}</div></details>`:'')
     +sec('4 근거 도면',`<div class="cir-r">${dg}<button class="chip" onclick="closeModal();dcsSearch2('${esc(c?c.tag:b.name)}')">🔎 도면 글자 검색</button><button class="chip" onclick="hubFav('${esc(fk)}')">${(S._fav||[]).some(x=>x.key===fk)?'★ 즐겨찾기 해제':'☆ 즐겨찾기'}</button></div>`)+(r?`<div class="muted" style="margin-top:4px">보호요소 근거 ${esc(r.dwg)}</div>`:'')+(lcB?`<div class="cir-r" style="margin-top:8px">${lcB}</div>`:'');
 }
 function openCard(id){
@@ -12198,6 +12198,22 @@ async function jrWk(o){const R=_jrR(),r=R[o];if(!r||S._jrB||_jrIs(o))return;S._j
   const i={id:uid(),date:todayStr(),done:false,kind:'fault',title:(r.e||r.w||'설비')+' 고장',note:_jrG().get(o).map(j=>'[일지 '+R[j].d+'] '+R[j].t).join('\n\n'),jr:_jrKey(r)};
   if((r.n||[]).length===1)i.ref=r.n[0]; // 설비가 여럿이면 작업 창에서 고른다
   try{await saveRec('issues',i);}finally{S._jrB=0;}closeModal();render();wkOpen(i.id);}
+/* v343 지난 사례: 신호·회로 → 같은 설비의 일지 기록. 자유롭게 쓴 글이라 almFind(느슨한 비교)는 엉뚱한 줄이 많아 안 쓰고 설비 연결·신호 유형 낱말로만 고른다 */
+const _jrFt=r=>/^(고장|출동|교체)$/.test(r.k);
+const _jrFs=r=>/^(고장|출동)$/.test(r.k)&&!/정기\s?[점정]검\s?보수|(법정|정기)\s?검사|(interlock|trip)\s?test|분해\s?점검|오버홀/i.test(r.t); // 검사·정비 때 일부러 낸 경보는 '같은 유형'에 안 넣는다
+function _jrCb(n){const l=n.type==='load'?n:nodeKids(n.id).find(k=>k.type==='load'),e=(l&&l.equipId)||n.equipId;return [n.id,n.equipId,l&&l.id,l&&l.equipId,..._dtsOf(e,n.id,l&&l.id).filter(x=>!/추정/.test(_dtT(x,n.id,l&&l.id,e))).map(x=>'DT'+x.no)].filter(Boolean);}
+function _jrFold(L,key){const h=A=>A.map(([i,s])=>_jrRow(i,s)).join('');
+  return h(L.slice(0,3))+(L.length>3?`<details class="nfold"${S._jrFo===key?' open':''} ontoggle="if(this.open)S._jrFo='${key}';else if(S._jrFo==='${key}')S._jrFo=''"><summary>나머지 ${L.length-3}건 펼치기</summary>${h(L.slice(3))}</details>`:'');}
+function _jrLn(){const j=S._jr;return j._l||(j._l=j.rows.map(r=>_jrFs(r)?r.t.split('\n').map(l=>{const n=_almN(l);return {w:new Set(_almW(n)),t:new Set(n.split(/[\s,;|()\[\]"']+/).map(_normTag))};}):[]));}
+function _jrTrg(x){const R=_jrR();if(!R.length)return null;const q=(S._trgM||'sig')==='sig'?S._trgQ:'',h=_dvHit(x,q),cb=h.length?h.map(_dvCb).filter(Boolean):_trgCir(x).map(y=>y.n); // 넣은 경보 줄에 설비가 있으면 그 설비만
+  const ids=[...cb.flatMap(_jrCb),...(h.length?h:x.dv||[]).map(d=>d[3]).filter(k=>/^TN\d/.test(k)),...(h.length?[]:x.eq||[])],E=_jrOf(ids),k=x.kd!=null&&(S._trg.kinds||[])[x.kd],re=k&&k.re?new RegExp(k.re):null;
+  let same=re?E.filter(([i])=>_jrFs(R[i])&&re.test(_almN(R[i].t))):[];
+  if(x.k!=='E'){const o=_almIdx().it[S._trg.items.indexOf(x)],P=o.ph.filter(p=>p.length>2),T=[...o.tag].filter(t=>t.length>4),has=new Set(same.map(a=>a[0]));
+    _jrLn().forEach((L,i)=>{if(!has.has(i)&&L.some(l=>P.some(p=>p.every(w=>l.w.has(w)))||T.some(t=>l.t.has(t))))same.push([i]);});same.sort((a,b)=>b[0]-a[0]);}
+  const st=new Set(same.map(a=>a[0]));return {same,dev:E.filter(([i])=>!st.has(i)).sort((a,b)=>_jrFt(R[b[0]])-_jrFt(R[a[0]])||b[0]-a[0])};}
+function _jrTrgH(x,i){const g=_jrTrg(x);if(!g||!g.same.length&&!g.dev.length)return '';const b=(t,L,k)=>L.length?`<div class="lf-h" style="margin-top:6px">${t} <span class="cnt">${L.length}</span></div>${_jrFold(L,k+i)}`:'';
+  return `<div class="lf-box" id="jr-case">${b('📓 지난 사례 — 같은 유형',g.same,'s')}${b(g.same.length?'이 설비의 다른 기록':'📓 지난 사례 — 이 설비',g.dev,'d')}</div>`;}
+const _jrCir=b=>{const L=_jrOf(_jrCb(b)).filter(([i])=>_jrFt(_jrR()[i]));return L.length?`<div class="cir-h">📓 지난 고장·교체 <span class="cnt">${L.length}</span></div>${_jrFold(L,'c'+b.id)}`:'';};
 function jrList(a,more){a=String(a);const q=a.slice(0,2)==='q:'?a.slice(2):'',R=_jrR(),L=q?_jrHits(q).map(i=>[i]):_jrOf(a.slice(2).split(',')),c={};L.forEach(([i])=>c[R[i].k]=(c[R[i].k]||0)+1);
   if(S._jrA!==a){S._jrA=a;S._jrK='';}const f=c[S._jrK]?S._jrK:'',V=f?L.filter(([i])=>R[i].k===f):L,mx=more||60,ea=esc(a.replace(/['"\\]/g,''));
   openModal(`<h3>📓 ${q?esc(q)+' ':''}일지 ${L.length}</h3><div class="dvchips">${Object.keys(c).sort((x,y)=>c[y]-c[x]).map(k=>`<button class="chip${f===k?' on':''}" onclick="S._jrK=S._jrK==='${k}'?'':'${k}';jrList('${ea}')">${k} ${c[k]}</button>`).join('')}</div>
@@ -12416,7 +12432,7 @@ function trgSheet(i){const x=S._trg.items[i];if(!x)return;const on=S._trc&&S._tr
   openModal(`<h3>${_trgA(x)&&x.u!==3?'⚠️':'🚨'} ${esc(x.ko)}</h3><div class="muted">${esc(x.en)}${x.tag?'<br>'+esc(x.tag):''}</div>
     <div style="margin:8px 0">${_trgB(x)} <span class="badge kc-b"${_kc(_trgKc(x)||'c')}>${esc(x.g)}</span>${x.s?` <b>${esc(x.s)}</b>`:''}</div>${_dvBox(x,1)||_cirRow(x,i)}
     ${x.n?`<div class="lf-box"><div class="lf-h">그대로 두면</div>${esc(x.n)}</div>`:''}${_noBox(x)}
-    <div class="lf-box"><div class="lf-h">먼저 할 일 <span class="muted">(${q})</span></div>${K.slice(0,3).map(o=>_ckRow(i,o)).join('')}${K.length>3?`<details><summary style="cursor:pointer;padding:6px 0">그다음 ${K.length-3}</summary>${K.slice(3).map(o=>_ckRow(i,o)).join('')}</details>`:''}</div>
+    <div class="lf-box"><div class="lf-h">먼저 할 일 <span class="muted">(${q})</span></div>${K.slice(0,3).map(o=>_ckRow(i,o)).join('')}${K.length>3?`<details><summary style="cursor:pointer;padding:6px 0">그다음 ${K.length-3}</summary>${K.slice(3).map(o=>_ckRow(i,o)).join('')}</details>`:''}</div>${_jrTrgH(x,i)}
     <details class="nfold"><summary>근거 · 도면 · 로직 · 같은 유형</summary>
     ${_trgA(x)?'':`<div class="path-box">${S._trg.path[x.k].map((p,n)=>n?esc(p):`<b>${esc(x.ko)}</b>`).join(' → ')}</div>`}
     ${x.w?`<div class="lf-box"><div class="lf-h">${esc(x.src||(x.k==='E'?'근거':'도면'))}</div>${esc(x.w)}</div>`:''}${_dvBox(x)}
