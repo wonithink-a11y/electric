@@ -599,7 +599,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v343'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v344'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -6442,7 +6442,9 @@ function vInspPlan(){
   const isA=g=>/^A|신품|재권선/.test(String(g||'')),py=Object.keys(E.find(e=>e.plan)?.plan||{})[0]||'';
   const plants=[...new Set(E.map(e=>e.plant||'기타'))],pl=plants.includes(S._planPlant)?S._planPlant:plants[0];
   const P=E.filter(e=>(e.plant||'기타')===pl),cats=[...new Set(P.map(e=>e.category||'기타'))],ofC=c=>P.filter(e=>(e.category||'기타')===c);
-  const seg=`<div class="row" style="gap:6px;margin-bottom:8px">${plants.map(p=>`<button class="chip ${p===pl?'on':''}" style="flex:1;padding:7px 4px" onclick="S._planPlant='${p}';S._planCat=null;render()">${esc(p)} <span class="cnt">${E.filter(e=>(e.plant||'기타')===p).length}</span></button>`).join('')}</div>`;
+  const jp=S._planPlant==='고장'&&_jrR().length;
+  const seg=`<div class="row" style="gap:6px;margin-bottom:8px">${plants.map(p=>`<button class="chip ${p===pl&&!jp?'on':''}" style="flex:1;padding:7px 4px" onclick="S._planPlant='${p}';S._planCat=null;render()">${esc(p)} <span class="cnt">${E.filter(e=>(e.plant||'기타')===p).length}</span></button>`).join('')}${_jrR().length?`<button class="chip ${jp?'on':''}" style="flex:1;padding:7px 4px" onclick="S._planPlant='고장';S._planCat=null;render()">📓 고장</button>`:''}</div>`;
+  if(jp)return _jrPlan(seg,py);
   const cat=cats.includes(S._planCat)?S._planCat:null;
   if(!cat){
     const ys=[...new Set(P.flatMap(e=>Object.keys(e.grades)))].sort().slice(-5),cols=[...ys,...(py?['plan']:[])];
@@ -6466,12 +6468,13 @@ function vInspPlan(){
   if(f==='A')L=L.filter(e=>e.plan&&e.plan[py]==='A');else if(f==='chk')L=L.filter(e=>e.planCheck);else if(f==='y'&&yy)L=L.filter(inY);else if(f==='gd')L=L.filter(e=>e.guideDiff); // v120
   const ys=[...new Set(L.flatMap(e=>Object.keys(e.grades)))].sort().slice(innerWidth<600?-5:-9); // 폰은 최근 5년(계획 열이 한 화면에)
   const chip=(v,l,o,on)=>`<button class="chip ${on?'on':''}" onclick="${o}='${v}';render()">${l}</button>`;
+  const jy=String(new Date().getFullYear()-2),jn=e=>(_jrEqM().get(e.id)||[]).filter(i=>_jrR()[i].d>=jy).length;
   const rows=L.map(e=>`<tr onclick="openEquip('${e.id}')"><th><b>${esc(e.name)}</b><div class="muted">${esc(e.tagNo||'')}${e.ratedKw?' · '+esc(e.ratedKw)+'kW':''}</div></th>
     ${ys.map(y=>{const g=e.grades[y]||'';return `<td class="${_gradeCls(g)}">${esc(g.replace(/\(경상\)/,'경').replace(/\(.*\)/,'*').replace('신품교체','신품').replace('재권선','재권'))}</td>`;}).join('')}
-    ${py?`<td class="xt-plan ${_gradeCls(e.plan&&e.plan[py])}">${esc(e.plan&&e.plan[py]||'')}${e.planCheck?'<span title="'+esc(e.planWhy||'')+'">⚠</span>':''}</td><td>${esc(e.cycle||'')}</td>`:''}</tr>`).join('');
+    ${py?`<td class="xt-plan ${_gradeCls(e.plan&&e.plan[py])}">${esc(e.plan&&e.plan[py]||'')}${e.planCheck?'<span title="'+esc(e.planWhy||'')+'">⚠</span>':''}</td><td>${esc(e.cycle||'')}</td>`:''}${_jrR().length?(n=>`<td${n?` onclick="event.stopPropagation();jrEq('e:${e.id}')" style="${_jrHeat(n)}"`:''}>${n||''}</td>`)(jn(e)):''}</tr>`).join('');
   return `<div class="card">${seg}<div class="row" style="align-items:center;gap:8px;margin-bottom:6px"><button class="btn ghost sm" onclick="S._planCat=null;render()">← 요약</button><b>${esc(pl)} ${esc(cat)}</b></div>
     <div class="chips">${chip('all','전체 '+all.length,'S._planF',f==='all')}${yy&&yy!=='plan'?chip('y',yy+' A급 '+cnt.y,'S._planF',f==='y'):''}${py?chip('A',py+' 계획 A '+cnt.A,'S._planF',f==='A'||(f==='y'&&yy==='plan')):''}${chip('chk','⚠ 확인 '+cnt.chk,'S._planF',f==='chk')}${cnt.gd?chip('gd','지침과 다름 '+cnt.gd,'S._planF',f==='gd'):''}</div>
-    <div class="xt-wrap"><table class="xt"><thead><tr><th>기기명 · Tag</th>${ys.map(y=>`<td>${y}</td>`).join('')}${py?`<td class="xt-plan">${py}<br>계획</td><td>주기</td>`:''}</tr></thead><tbody>${rows||'<tr><th>해당 없음</th></tr>'}</tbody></table></div>
+    <div class="xt-wrap"><table class="xt"><thead><tr><th>기기명 · Tag</th>${ys.map(y=>`<td>${y}</td>`).join('')}${py?`<td class="xt-plan">${py}<br>계획</td><td>주기</td>`:''}${_jrR().length?'<td>고장<br>3년</td>':''}</tr></thead><tbody>${rows||'<tr><th>해당 없음</th></tr>'}</tbody></table></div>
     <div class="section-note">칸 색: <span class="g-a xt-key">A</span> <span class="g-k xt-key">경 = A(경상)</span> <span class="g-b xt-key">B</span> C <span class="g-x xt-key">X</span> · ⚠ = 확인 필요(누르면 이유) · 행을 누르면 설비 카드.<br>
     ${py?py+' 계획은 2026년까지 시행 완료로 보고 주기로 계산한 안입니다(정비내역 엑셀 기준).':''}</div></div>`;
 }
@@ -6812,7 +6815,7 @@ new MutationObserver(()=>{if(_icxT)return;_icxT=requestAnimationFrame(()=>{_icxT
 function moreGroups(){
   const c=s=>S[s]?.length||0;
   return [['점검·업무','f',[["go('insp')",'📋','법정검사','법정검사',c('inspections')],["go('chk')",'✅','주기 체크','주기 체크리스트',c('checklists')],["go('ecms')",'🛠️','ECMS 점검','ECMS 통신 점검'],["go('notes')",'🗒️','업무 메모','업무 메모',c('notes')]]],
-    ['설비·계통','b',[["S._treeSubTab='path';go('tree')",'🔌','계통 트리','계통 트리 · 전원 경로 · 설비동'],["S._treeSubTab='diagram';S._treeAdv=true;_tdNeedFit=true;go('tree')",'▤','KEY 단선도','KEY 단선도'],["go('equip')",'🏭','설비 목록','설비 마스터 목록 · 계통도'],["go('spare')",'🧰','예비품','예비품 재고',c('spares')]]],
+    ['설비·계통','b',[["S._treeSubTab='path';go('tree')",'🔌','계통 트리','계통 트리 · 전원 경로 · 설비동'],["S._treeSubTab='diagram';S._treeAdv=true;_tdNeedFit=true;go('tree')",'▤','KEY 단선도','KEY 단선도'],["go('equip')",'🏭','설비 목록','설비 마스터 목록 · 계통도'],["go('spare')",'🧰','예비품','예비품 재고',c('spares')],...(_jrR().length?[["S._inspTab='plan';S._planPlant='고장';S._planCat=null;go('insp')",'📈','고장 표','일지 고장 표']]:[])]],
     ['보호·경보','a',[["trgOpen()",'⚠','경보·트립','터빈 트립 점검'],...((S._rel||[]).length?[["S._relQ='';go('rel')",'sh','보호요소','보호요소 전체']]:[]),["moreLogicSheet()",'⚡','로직 카드','로직 카드 목록 (투입조건·트립·회선)']]],
     ['도면·자료','d',[["go('docfind')",'📐','도면 찾기','도면 찾기 · 둘러보기'],["go('man')",'📄','매뉴얼','매뉴얼'],["driveFiles('')",'☁️','드라이브 파일','드라이브 파일'],["go('law')",'📖','법령','법령 내비게이터']]],
     ['공부·절차','g',[["go('kb')",'📚','기초 공부','기초 공부',S._kb?S._kbRead.size+'/'+S._kb.lessons.length:''],["S._quiz=null;S._qi=0;S._qok=0;S._qrv=0;go('study')",'🎴','계통 학습','계통 학습'],["go('proc')",'🕘','매뉴얼 진행','매뉴얼 진행 추적',c('procs')]]],
@@ -12214,6 +12217,43 @@ function _jrTrg(x){const R=_jrR();if(!R.length)return null;const q=(S._trgM||'si
 function _jrTrgH(x,i){const g=_jrTrg(x);if(!g||!g.same.length&&!g.dev.length)return '';const b=(t,L,k)=>L.length?`<div class="lf-h" style="margin-top:6px">${t} <span class="cnt">${L.length}</span></div>${_jrFold(L,k+i)}`:'';
   return `<div class="lf-box" id="jr-case">${b('📓 지난 사례 — 같은 유형',g.same,'s')}${b(g.same.length?'이 설비의 다른 기록':'📓 지난 사례 — 이 설비',g.dev,'d')}</div>`;}
 const _jrCir=b=>{const L=_jrOf(_jrCb(b)).filter(([i])=>_jrFt(_jrR()[i]));return L.length?`<div class="cir-h">📓 지난 고장·교체 <span class="cnt">${L.length}</span></div>${_jrFold(L,'c'+b.id)}`:'';};
+/* v344 고장 표(정비 계획): 고장 한 건 = 사건 첫 기록(v). 대장 설비 = n[] 키 → 설비 마스터 id, 모든 설비 = 설비 표시 이름(한 건이 여러 설비면 각각 센다) */
+function _jrEqM(){const j=S._jr;if(!j)return new Map();if(j._e&&j._en===S.tree.length+S.equipment.length)return j._e;const m=j._e=new Map(),E=new Set(S.equipment.map(e=>e.id)),T=new Map(S.tree.map(n=>[n.id,n.equipId]));j._en=S.tree.length+S.equipment.length;
+  j.rows.forEach((r,i)=>{if(r.v)new Set((r.n||[]).map(k=>E.has(k)?k:T.get(k)).filter(k=>E.has(k))).forEach(k=>(m.get(k)||m.set(k,[]).get(k)).push(i));});return m;}
+function _jrNmM(){const j=S._jr;if(!j)return new Map();if(!j._nm){j._nm=new Map();j.rows.forEach((r,i)=>{if(r.v)new Set((r.e||'설비 안 적힘').split(', ').map(x=>x.replace(/ #.*$/,''))).forEach(k=>(j._nm.get(k)||j._nm.set(k,[]).get(k)).push(i));});}return j._nm;}
+const _jrHeat=n=>`background:rgba(239,83,80,${Math.min(.12+n*.09,.85).toFixed(2)});font-weight:600`;
+const _jrYs=()=>{const R=_jrR();if(!R.length)return [];const L=[];for(let y=+R[0].d.slice(0,4);y<=+R[R.length-1].d.slice(0,4);y++)L.push(String(y));return L;};
+function _jrTb(t){const R=_jrR(),ys=_jrYs(),M=t==='all'?_jrNmM():_jrEqM(),E=t==='all'?null:new Map(S.equipment.map(e=>[e.id,e]));
+  return [...M].map(([k,L])=>{const c={};L.forEach(i=>{const y=R[i].d.slice(0,4);c[y]=(c[y]||0)+1;});return {k,n:L.length,c,e:E&&E.get(k),r2:ys.slice(-2).reduce((a,y)=>a+(c[y]||0),0)};});}
+function _jrPlan(seg,py){
+  const t=S._jpT==='all'?'all':'eq',R=_jrR(),Y=_jrYs(),ys=Y.slice(innerWidth<600?-4:-9),all=_jrTb(t),hot=x=>x.e&&x.r2>1&&(x.e.plan||{})[py]!=='A',nh=t==='eq'&&py?all.filter(hot).length:0,F=S._jpH&&nh?all.filter(hot):all;
+  const so=S._jpS&&(S._jpS==='n'||ys.includes(S._jpS))?S._jpS:'n',v=x=>so==='n'?x.n:x.c[so]||0,L=F.sort((a,b)=>v(b)-v(a)||b.r2-a.r2||b.n-a.n),mx=S._jpA?L.length:20,arg=x=>esc((t==='all'?'n:':'e:')+x.k.replace(/['"\\]/g,''));
+  const hd=(k,l)=>`<td onclick="S._jpS='${k}';render()" aria-sort="${so===k?'descending':'none'}" style="cursor:pointer${so===k?';color:var(--accent)':''}">${l}${so===k?' ▾':''}</td>`,ck=(on,l,o)=>`<button class="chip ${on?'on':''}" onclick="${o};render()">${l}</button>`;
+  return `<div class="card">${seg}<div class="chips">${ck(t==='eq'&&!(S._jpH&&nh),'대장 설비',"S._jpT='eq';S._jpH=0")}${nh?ck(t==='eq'&&S._jpH,`2년 2번↑ · ${py} A급 아님 ${nh}`,"S._jpT='eq';S._jpH=1"):t==='all'&&py?ck(false,`2년 2번↑ · ${py} A급 아님`,"S._jpT='eq';S._jpH=1"):''}${ck(t==='all','모든 설비',"S._jpT='all';S._jpH=0")}</div>
+    <div class="xt-wrap"><table class="xt"><thead><tr><th>설비 <span class="cnt">${L.length}</span></th>${ys.map(y=>hd(y,y)).join('')}${hd('n','전체')}${t==='eq'&&py?`<td class="xt-plan">${py}<br>다음 A</td>`:''}</tr></thead><tbody>${L.slice(0,mx).map(x=>`<tr onclick="jrEq('${arg(x)}')"><th><b>${esc(x.e?x.e.name:x.k)}</b>${x.e?`<div class="muted">${esc([x.e.plant,x.e.tagNo].filter(Boolean).join(' · '))}</div>`:''}</th>${ys.map(y=>`<td${x.c[y]?` style="${_jrHeat(x.c[y])}" onclick="event.stopPropagation();jrEq('${arg(x)}','${y}')"`:''}>${x.c[y]||''}</td>`).join('')}<td><b>${x.n}</b></td>${t==='eq'&&py?`<td class="xt-plan ${_gradeCls((x.e.plan||{})[py])}">${esc((x.e.plan||{})[py]||'')}${x.e.nextA?`<div style="font-size:10px;font-weight:400">${esc(x.e.nextA)}</div>`:''}</td>`:''}</tr>`).join('')}</tbody></table></div>
+    ${L.length>mx?`<button class="btn ghost sm full" style="margin-top:8px" onclick="S._jpA=1;render()">나머지 ${L.length-mx}개 펼치기</button>`:''}
+    <div class="section-note">일지에 적힌 고장 횟수 · ${esc(R[0].d)} ~ ${esc(R[R.length-1].d)}</div>
+    <button class="btn ghost sm full" style="margin-top:8px" onclick="jrPlanXlsx()">📤 고장 표 엑셀</button></div>`;}
+const _jrEqL=(a,y)=>{const k=a.slice(2),L=a[0]==='e'?_jrEqM().get(k):([..._jrNmM()].find(([n])=>n.replace(/['"\\]/g,'')===k)||[])[1];return (L||[]).filter(i=>!y||_jrR()[i].d.slice(0,4)===y).sort((p,q)=>q-p);};
+const _jrEqT=a=>a[0]==='e'?(S.equipment.find(e=>e.id===a.slice(2))||{}).name||'':a.slice(2);
+const _jrEnd2=r=>r.s==='완료'?'완료':r.f!=null&&_jrR()[r.f]?_jrR()[r.f].d+' 이어진 기록':'끝 기록 없음';
+function jrEq(a,y){a=String(a);y=y&&y!=='undefined'?String(y):'';const A=_jrEqL(a),L=_jrEqL(a,y),e=a[0]==='e'&&S.equipment.find(x=>x.id===a.slice(2)),R=_jrR(),c={};A.forEach(i=>{const k=R[i].d.slice(0,4);c[k]=(c[k]||0)+1;});
+  openModal(`<h3>📓 ${esc(_jrEqT(a))} 고장 ${A.length}</h3><div class="dvchips">${Object.keys(c).sort().map(k=>`<button class="chip${y===k?' on':''}" onclick="jrEq('${esc(a)}','${y===k?'':k}')">${k} ${c[k]}</button>`).join('')}</div>
+    ${e?eqPlanHtml(e):''}${_jrFold(L.map(i=>[i]),'q'+esc(a.replace(/[^\w가-힣:]/g,''))+y)}
+    <div class="row" style="margin-top:12px;gap:6px;flex-wrap:wrap">${e?`<button class="btn ghost sm" onclick="openEquip('${esc(e.id)}')">설비 카드</button>`:''}<button class="btn ghost sm" onclick="jrRep('${esc(a)}','${y}')">점검보고서로</button><div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);
+  _nvOn('jrEq',a,_jrEqT(a).slice(0,20)+' 고장');}
+function jrRep(a,y){const R=_jrR(),L=_jrEqL(a,y).reverse(),c={};if(!L.length)return;L.forEach(i=>{const k=R[i].d.slice(0,4);c[k]=(c[k]||0)+1;}); // 저장은 사람이 누른다
+  openFdoc(null,'insp',_jrEqT(a),a[0]==='e'?a.slice(2):'');const el=document.getElementById('fd-items');if(!el)return;
+  el.value=[`■ 인수인계일지에 적힌 고장 ${L.length}번 (${y?y+'년':R[0].d+' ~ '+R[R.length-1].d})`,...(y?[]:['- '+Object.keys(c).sort().map(k=>k+'년 '+c[k]+'번').join(', ')]),'■ 내역',...L.map(i=>`- ${R[i].d} ${_jrT(R[i])} [${_jrEnd2(R[i])}]`)].join('\n');el.rows=12;}
+async function jrPlanXlsx(){
+  let X;try{X=await loadExcelJS();}catch(e){toast(e.message);return;}
+  const wb=new X.Workbook(),R=_jrR(),ys=_jrYs(),py=Object.keys((S.equipment.find(e=>e.plan)||{}).plan||{})[0]||'',srt=L=>L.sort((a,b)=>b.n-a.n||b.r2-a.r2);
+  const sheet=(nm,head,rows,w)=>{const ws=wb.addWorksheet(nm);ws.addRow(head).eachCell(c=>{c.font={bold:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9E1F2'}};c.alignment={horizontal:'center',vertical:'middle',wrapText:true};});rows.forEach(r=>ws.addRow(r));ws.columns.forEach((c,i)=>c.width=w[i]||8);ws.views=[{state:'frozen',ySplit:1}];ws.autoFilter={from:{row:1,column:1},to:{row:1,column:head.length}};return ws;};
+  sheet('대장 설비별',['플랜트','분류','Tag. No.','기기명',...ys.map(Number),'전체','최근 A','다음 A',...(py?[py+' 계획']:[]),'주기(년)'],srt(_jrTb('eq')).map(x=>[x.e.plant||'',x.e.category||'',x.e.tagNo||'',x.e.name||'',...ys.map(y=>x.c[y]||null),x.n,x.e.lastA||'',x.e.nextA||'',...(py?[(x.e.plan||{})[py]||'']:[]),x.e.cycle||'']),[8,12,18,42]);
+  sheet('모든 설비별',['설비',...ys.map(Number),'전체'],srt(_jrTb('all')).map(x=>[x.k,...ys.map(y=>x.c[y]||null),x.n]),[34]);
+  sheet('고장 내역',['날짜','설비','위치','내용','끝'],R.filter(r=>r.v).map(r=>[r.d,r.e||'',r.w||'',r.t,_jrEnd2(r)]),[12,34,12,90,24]).getColumn(4).alignment={wrapText:true,vertical:'top'};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  a.download=`일지 고장 표(${todayStr().replace(/-/g,'')}).xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('고장 표 엑셀 저장');}
 function jrList(a,more){a=String(a);const q=a.slice(0,2)==='q:'?a.slice(2):'',R=_jrR(),L=q?_jrHits(q).map(i=>[i]):_jrOf(a.slice(2).split(',')),c={};L.forEach(([i])=>c[R[i].k]=(c[R[i].k]||0)+1);
   if(S._jrA!==a){S._jrA=a;S._jrK='';}const f=c[S._jrK]?S._jrK:'',V=f?L.filter(([i])=>R[i].k===f):L,mx=more||60,ea=esc(a.replace(/['"\\]/g,''));
   openModal(`<h3>📓 ${q?esc(q)+' ':''}일지 ${L.length}</h3><div class="dvchips">${Object.keys(c).sort((x,y)=>c[y]-c[x]).map(k=>`<button class="chip${f===k?' on':''}" onclick="S._jrK=S._jrK==='${k}'?'':'${k}';jrList('${ea}')">${k} ${c[k]}</button>`).join('')}</div>
