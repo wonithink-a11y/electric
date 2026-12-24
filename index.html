@@ -599,7 +599,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v344'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v345'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -1728,7 +1728,7 @@ function homeInspTab(){
   const GK=c=>c.cycle==='quarterly'?'q':c.cycle==='halfyear'?'h':(c.cycle==='yearly'||c.cycle==='biennial')?'y':'wm';
   const LAB={wm:'주간·월간',q:'분기',h:'반기',y:'연·격년'};
   const tab=S._inspTab||'wm';
-  const grp=k=>S.checklists.filter(c=>GK(c)===k);
+  const grp=k=>S.checklists.filter(c=>GK(c)===k&&!c.months); // v345: 월별 업무는 '○월 업무' 카드에만
   const chips=Object.keys(LAB).map(k=>`<button class="chip ${tab===k?'on':''}" onclick="S._inspTab='${k}';render()">${LAB[k]} ${grp(k).filter(c=>!isChkDone(c)).length}</button>`).join('')
     +`<button class="chip ${tab==='law'?'on':''}" onclick="S._inspTab='law';render()">법정검사 ${soon.length}</button>`;
   let body;
@@ -1787,22 +1787,23 @@ function setDept(){
 }
 async function pickDept(d){await dbPut('meta',{id:'dept',v:d});S._dept=d;closeModal();toast('소속 과: '+d);render();}
 function _planPk(m){return `${new Date().getFullYear()}-M${String(m).padStart(2,'0')}`;}
+const _planLg=(c,m)=>S.checklogs.find(x=>x.chkId===c.id&&(c.jr?c.months.some(k=>x.period===_planPk(k)):x.period===_planPk(m))); // v345 계절 점검은 준비 달 가운데 한 번이면 끝
 function monthPlanCard(){
-  const m=S._planMonth||new Date().getMonth()+1,pk=_planPk(m),y=new Date().getFullYear();
-  const it=planItems(m,y),lg=c=>S.checklogs.find(x=>x.chkId===c.id&&x.period===pk);
+  const m=S._planMonth||new Date().getMonth()+1,y=new Date().getFullYear();
+  const it=planItems(m,y),lg=c=>_planLg(c,m),sea=it.filter(c=>c.jr);
   const left=it.filter(c=>!lg(c)).length;
   const row=c=>{const l=lg(c);return `<div class="item"><div class="chk ${l?'done':''}" onclick="togglePlan('${c.id}',${m})">${l?'✓':''}</div>
-    <div class="t"><div class="n" style="${l?'text-decoration:line-through;color:var(--dim)':''}">${esc(c.name)}</div><div class="d">${esc(c.detail||'')}</div></div></div>`;};
+    <div class="t"><div class="n" style="${l?'text-decoration:line-through;color:var(--dim)':''}">${esc(c.name)}</div><div class="d"${c.jr?' style="white-space:normal"':''}>${esc(c.detail||'')}</div>${c.jr?_jrSeaB(c):''}</div></div>`;};
   return `<div class="card"><h2>🗓️ ${m}월 업무${DEPTS[S._dept]==='ctrl'?` · ${esc(S._dept)}`:''} <span class="cnt">남은 ${left}/${it.length}</span></h2>
     <div class="row" style="margin-bottom:6px"><button class="btn ghost sm" onclick="planMonth(-1)">◀ ${(m+10)%12+1}월</button><div class="grow"></div>
       ${S._planMonth&&S._planMonth!==new Date().getMonth()+1?`<button class="btn ghost sm" onclick="S._planMonth=0;render()">이번달</button>`:''}<div class="grow"></div>
       <button class="btn ghost sm" onclick="planMonth(1)">${m%12+1}월 ▶</button></div>
-    ${it.map(row).join('')||'<div class="empty">이 달에 정해진 업무 없음</div>'}
+    ${sea.length?`<div class="fp-h">계절 점검</div>${sea.map(row).join('')}${it.length>sea.length?'<div class="fp-h">정해진 업무</div>':''}`:''}${it.filter(c=>!c.jr).map(row).join('')||(sea.length?'':'<div class="empty">이 달에 정해진 업무 없음</div>')}
     <div class="section-note">매년 이 달에 해 온 업무 (문서등록대장 2023~2026 기준) — 발주·착공·준공 달이 모두 들어 있어요</div></div>`;
 }
 function planMonth(d){S._planMonth=((S._planMonth||new Date().getMonth()+1)-1+d+12)%12+1;render();}
 async function togglePlan(id,m){
-  const c=S.checklists.find(x=>x.id===id);if(!c)return;const pk=_planPk(m),l=S.checklogs.find(x=>x.chkId===id&&x.period===pk);
+  const c=S.checklists.find(x=>x.id===id);if(!c)return;const pk=_planPk(m),l=_planLg(c,m);
   if(l)await removeRec('checklogs',l.id);
   else{await saveRec('checklogs',{id:uid(),chkId:id,period:pk,date:todayStr(),name:c.name,cycle:c.cycle});toast(`완료: ${c.name}`);}
   render();
@@ -11762,7 +11763,7 @@ function _wkL(){
   S.issues.forEach(i=>add(i.kind||'work',i.done?'done':i.st==='doing'?'doing':'todo',{t:i.title,d:i.done?i.doneDate||i.date:i.due||'',ref:i.ref,s:i.done?i.result:i.note,oc:`wkOpen('${i.id}')`,ck:i.done?'':`wkDone('${i.id}')`}));
   S.todos.forEach(x=>add('todo',x.done?'done':'todo',{t:x.title,d:x.date,ref:x.ref,s:x.note,oc:`editTodo('${x.id}','${x.date}')`,ck:`toggleTodo('${x.id}')`}));
   S.checklists.filter(c=>!c.months&&!isChkDone(c)).forEach(c=>{const R=c.devs&&c.devs.length;add(R?'rnd':'chk',R&&Object.keys(_rndRes(c)).length?'doing':'todo',{t:c.name,d:due[c.cycle]||end(12),s:(CYCLE_KO[c.cycle]||'')+(R?' · '+roundProg(c):''),oc:R?`roundOpen('${c.id}')`:"go('chk')",ck:R?'':`toggleChk('${c.id}')`});});
-  planItems(m,y).filter(c=>!S.checklogs.some(l=>l.chkId===c.id&&l.period===_planPk(m))).forEach(c=>add('chk','todo',{t:c.name,d:end(m),s:m+'월 업무',oc:"go('chk')",ck:`togglePlan('${c.id}',${m})`}));
+  planItems(m,y).filter(c=>!_planLg(c,m)).forEach(c=>add('chk','todo',{t:c.name,d:end(m),s:c.jr?'계절 점검':m+'월 업무',oc:"go('chk')",ck:`togglePlan('${c.id}',${m})`}));
   S.checklogs.forEach(l=>add((S.checklists.find(c=>c.id===l.chkId)||{}).devs?'rnd':'chk','done',{t:l.name,d:l.date,s:l.note,oc:`openCheckResult('${l.id}')`}));
   if(S._loto)add('loto','doing',{t:S._loto.target,d:S._loto.date,s:S._loto.steps.filter(x=>x.done).length+'/'+S._loto.steps.length+' 단계',oc:'renderLoto()'});
   S.lotologs.forEach(l=>add('loto','done',{t:l.target,d:l.date,s:l.steps.filter(x=>x.done).length+'/'+l.steps.length+' 단계'}));
@@ -12254,6 +12255,14 @@ async function jrPlanXlsx(){
   sheet('고장 내역',['날짜','설비','위치','내용','끝'],R.filter(r=>r.v).map(r=>[r.d,r.e||'',r.w||'',r.t,_jrEnd2(r)]),[12,34,12,90,24]).getColumn(4).alignment={wrapText:true,vertical:'top'};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
   a.download=`일지 고장 표(${todayStr().replace(/-/g,'')}).xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);toast('고장 표 엑셀 저장');}
+/* v345 계절 점검: 점검 항목의 조건 jr로 지난 고장(사건 첫 기록)을 고른다 */
+function _jrSea(c){const q=c.jr,R=_jrR(),g=(p,s)=>!p||new RegExp(p,'i').test(s||'');return R.map((r,i)=>i).filter(i=>{const r=R[i];return r.v&&q.m.includes(+r.d.slice(5,7))&&g(q.e,r.e)&&g(q.t,r.t)&&!(q.x&&g(q.x,r.t));}).reverse();}
+const _jrSeaT=c=>`${c.jr.m[0]}~${c.jr.m[c.jr.m.length-1]}월 고장`;
+function _jrSeaB(c){const n=_jrSea(c).length;return n?`<button class="btn ghost sm" style="margin-top:4px" onclick="jrSea('${esc(c.id)}')">📓 ${_jrSeaT(c)} ${n}</button>`:'';}
+function jrSea(id){const c=S.checklists.find(x=>x.id===id);if(!c||!c.jr)return;const L=_jrSea(c),R=_jrR(),y={};L.forEach(i=>{const k=R[i].d.slice(0,4);(y[k]=y[k]||[]).push(i);});
+  openModal(`<h3>📓 ${esc(c.name)}</h3><div class="muted">${esc(c.detail||'')}</div>${Object.keys(y).sort().reverse().map(k=>`<div class="fp-h">${k} · ${y[k].length}</div>${y[k].map(i=>_jrRow(i)).join('')}`).join('')}
+    <div class="row" style="margin-top:12px"><div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);
+  _nvOn('jrSea',id,c.name);}
 function jrList(a,more){a=String(a);const q=a.slice(0,2)==='q:'?a.slice(2):'',R=_jrR(),L=q?_jrHits(q).map(i=>[i]):_jrOf(a.slice(2).split(',')),c={};L.forEach(([i])=>c[R[i].k]=(c[R[i].k]||0)+1);
   if(S._jrA!==a){S._jrA=a;S._jrK='';}const f=c[S._jrK]?S._jrK:'',V=f?L.filter(([i])=>R[i].k===f):L,mx=more||60,ea=esc(a.replace(/['"\\]/g,''));
   openModal(`<h3>📓 ${q?esc(q)+' ':''}일지 ${L.length}</h3><div class="dvchips">${Object.keys(c).sort((x,y)=>c[y]-c[x]).map(k=>`<button class="chip${f===k?' on':''}" onclick="S._jrK=S._jrK==='${k}'?'':'${k}';jrList('${ea}')">${k} ${c[k]}</button>`).join('')}</div>
@@ -12662,7 +12671,7 @@ async function localAutoSeed(){
   const cur=await dbGet('meta','localseed');
   if(cur&&cur.v===L.stamp)return false;
   if(cur)for(const c of await dbAll('logic'))await dbDel('logic',c.id); // v83: 로직 카드는 파생 데이터라 비우고 다시(중복 정리)
-  for(const f of L.files){const k=_sniffJson(f.d);if(k==='seed'&&cur)continue;if(k==='알수없음')continue;await _applyJson(k,f.d);}
+  for(const f of L.files){const k=_sniffJson(f.d);if(k==='seed'&&cur&&(f.d.equipment||[]).length)continue;if(k==='알수없음')continue;await _applyJson(k,f.d);}
   await dbPut('meta',{id:'localseed',v:L.stamp});
   await loadAll();
   return true;
