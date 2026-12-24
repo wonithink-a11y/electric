@@ -544,6 +544,7 @@ main{padding-top:2px}
 .kt{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:0 0 8px}
 .kt button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 7px;min-height:52px;border-radius:12px;background:var(--panel);color:var(--txt);font-size:12px;font-weight:600;line-height:1.25;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line)}
 .kt .ix{width:20px;height:20px;color:var(--kc)}.kt .on{background:var(--kc);color:var(--on-accent);box-shadow:none}.kt .on .ix{color:inherit}
+.mtb{position:sticky;top:-20px;z-index:1;background:var(--panel);margin:8px 0 4px;padding:6px 0}.mt-p[hidden]{display:none}.modal details[data-k]{scroll-margin-top:76px}@media(max-width:999px){html:not(.pc) .modal:has(>.mtb){min-height:88vh}}@media(min-width:1000px){html:not(.pc) .mtb{top:-12px;padding-right:38px}}
 .tkid[data-kc] .tkid-ic{color:var(--kc)}.dv-h{font-size:12px;font-weight:600;color:var(--kc);margin:10px 2px 5px}
 .find-go{border-color:color-mix(in srgb,var(--kc) 45%,transparent);border-radius:12px;background:var(--panel);margin:0 0 8px;font-weight:600}
 details.card[data-kc]>summary .ix{color:var(--kc)}
@@ -599,7 +600,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v346'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v347'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -1582,7 +1583,7 @@ function openModal(html){
   _mst.gone=null;
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal-root').firstChild&&!/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||''))closeModal();});
-function closeModal(){const pv=_mbTake();if(pv)_mst.gone=pv;_nv.sync=true;{const m=$('#modal-root .modal');if(m&&_nv.cur)_nv.cur.y=m.scrollTop;}setTimeout(()=>{_nv.sync=false;_mst.gone=null;if(!$('#modal-root').firstChild){_nv.s=[];_nv.cur=null;_mst.L=[];}},0);arcKick(3000);const fb=window._fdBack;window._fdBack=null;window._cardOpen=null;if(S._fdT)fdAutoNow();$('#modal-root').innerHTML='';if(fb)setTimeout(()=>_cardReopen(fb),0);} // v181: 설비 카드에서 연 문서 양식은 닫으면 그 카드로 돌아감 // v113: 현장 문서 자동 저장이 남았으면 칸을 지우기 전에 마저 저장(fdSave는 첫 await 전에 칸을 다 읽음)
+function closeModal(){const pv=_mbTake();if(pv)_mst.gone=pv;_nv.sync=true;{const m=$('#modal-root .modal');if(m&&_nv.cur)_nv.cur.y=m.scrollTop;}setTimeout(()=>{_nv.sync=false;_mst.gone=null;if(!$('#modal-root').firstChild){_nv.s=[];_nv.cur=null;_mst.L=[];if(!fb)_mtC={};}},0);arcKick(3000);const fb=window._fdBack;window._fdBack=null;window._cardOpen=null;if(S._fdT)fdAutoNow();$('#modal-root').innerHTML='';if(fb)setTimeout(()=>_cardReopen(fb),0);} // v181: 설비 카드에서 연 문서 양식은 닫으면 그 카드로 돌아감 // v113: 현장 문서 자동 저장이 남았으면 칸을 지우기 전에 마저 저장(fdSave는 첫 await 전에 칸을 다 읽음)
 
 /* ================= PART 5 : 홈(대시보드) ================= */
 function vHome(){
@@ -2384,11 +2385,11 @@ function openEquip(id,full){ // v94: 계통에 연결된 설비는 통합 설비
   const histRows=[...inspHistRows,...noteRows].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   const years=Object.keys(e.grades||{}).sort();
   /* v216: 현장에서 쓰는 것 먼저(＋버튼 → 위치·매뉴얼·기록 → 측정·이력), 사양·차단 경로·신호·도면은 접어서 아래로 */
-  const tn=S.tree.find(n=>n.equipId===id),pn=tn?null:_eqsNode(id),mN=S.measurements.filter(m=>m.equipId===id).length,ms=S.docs.length?matchedDocs(e):[];
+  const tn=S.tree.find(n=>n.equipId===id),pn=tn?null:_eqsNode(id),mN=S.measurements.filter(m=>m.equipId===id).length,ms=S.docs.length?matchedDocs(e):[],dfP=_dfP([id,tn&&tn.id],[e.name,tn&&tn.name],_dtsOf(id),false);
   openModal(`
     ${nmHead(e.id,e.name)}
     <div class="muted">${esc(e.tagNo||'Tag 미지정')} · <span class="badge ${e.plant==='PB'?'b-blue':'b-purple'}">${esc(e.plant)}</span> ${esc(e.category)}</div>
-    ${cardSum(new Set([id,tn&&tn.id].filter(Boolean)),e,S.issues.filter(i=>!i.done&&(i.ref===id||(tn&&i.ref===tn.id))).length)}${_ratH(e,tn&&tn.id)}
+    ${mTabs('e'+id,{base:`    ${cardSum(new Set([id,tn&&tn.id].filter(Boolean)),e,S.issues.filter(i=>!i.done&&(i.ref===id||(tn&&i.ref===tn.id))).length)}${_ratH(e,tn&&tn.id)}
     <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
       <button class="btn" onclick="cardTodo('${id}')">＋ 작업 등록</button>${cardDocBtns((e.tagNo||e.name||'').replace(/['"\\]/g,''),id)}
       <button class="btn ghost sm" onclick="addMeas('${id}')">＋ 측정</button>
@@ -2396,24 +2397,6 @@ function openEquip(id,full){ // v94: 계통에 연결된 설비는 통합 설비
       <button class="btn ghost sm" onclick="editNote('','${e.id}')">＋ 메모</button>
       ${(x=>x?`<button class="btn ghost sm" onclick="${x.node&&nodeById(x.node)?`openCard('${x.node}')`:`relSheet(${S._rel.indexOf(x)})`}">🪪 ${esc(x.tag)}</button>`:'')(_relByEq(id))}${pn?`<button class="btn ghost sm" onclick="openCard('${pn.id}')">🪪 ${esc(_kdShort((pn.name||'').replace(/\s*\(.*$/,''),24))}</button>`:''}${tn?`<button class="btn ghost sm" onclick="nodeMenu('${tn.id}')">🔬 분석</button>`:''}</div>
     ${devLoc('',id,null,{short:e.tagNo||e.name||''})}${_wkOf([id])}
-    ${_dfh([id,tn&&tn.id],[e.name,tn&&tn.name],_dtsOf(id),false)}
-    ${(x=>x&&!_relByEq(id)?sec0('🛡 보호요소 — '+esc([x.tag,...new Set(_relIed(x).map(e=>e.spec))].join(' · '))+` <span class="cnt">${x.el.length}</span>`,_relBody(x),false):'')(_relOf(tn&&tn.id)||(e.tagNo&&(S._rel||[]).find(x=>!x.node&&x.pl===e.plant&&x.tag===e.tagNo)))}
-    ${(L=>L.length?sec0(`🗄 딸린 설비 <span class="cnt">${L.length}</span>`,_eqsH(L),false):'')(_eqsOf(tn))}
-    ${_vpOf(id)?sec0('📐 설계 사양'+(_vpOf(id).l.length?' · 윤활':''),_vpBody(id),false):''}
-    ${devSec('',id,null,{short:(e.tagNo||e.name||'').replace(/['"\\]/g,''),tk:_normTag(e.tagNo||e.name||'')})}
-    ${sec0(`📊 측정 <span class="cnt">${mN}</span>`,measSummaryHtml(id),mN>0)}
-    ${sec0(`🔧 고장·조치 이력 <span class="cnt">${faults.length}</span>`,`<button class="btn ghost sm" onclick="diagnoseEquip('${e.id}')">🔍 진단</button>
-    ${faults.map(f=>`<div class="item click" onclick="editFault('${f.id}','${e.id}')">
-      <div class="t"><div class="n">${esc(f.date)} ${esc(f.content)}</div>
-      <div class="d">원인: ${esc(f.cause||'-')} / 조치: ${esc(f.action||'-')}</div></div></div>`).join('')||'<div class="empty">이력 없음</div>'}`,faults.length>0)}
-    ${sec0(`📝 점검·특이사항 이력 <span class="cnt">${histRows.length}</span>`,histRows.map(r=>r.kind==='insp'
-      ?`<div class="item click" onclick="openInsp('${r.inspId}')">
-        <div class="t"><div class="n">${esc(r.date)} ${esc(r.label)}</div>
-        <div class="d">${esc(r.note||'수검완료')}</div></div><span class="badge b-red">📋 법정검사</span></div>`
-      :`<div class="item click" onclick="editNote('${r.noteId}','${e.id}')">
-        <div class="t"><div class="n">${esc(r.date)} ${esc(r.label)}</div>
-        <div class="d">태그: ${esc(r.tag)}</div></div><span class="badge b-gray">📝 메모</span></div>`
-    ).join('')||'<div class="empty">이력 없음</div>',histRows.length>0)}
     ${sec0('🛡 사양·정비등급',`<div class="kv">
       <span class="k">그룹/전원</span><span>${esc(e.group||'-')}</span>
       <span class="k">전압/정격</span><span>${e.voltage?esc(e.voltage)+'kV':'-'} ${e.ratedKw?'/ '+esc(e.ratedKw)+'kW':''}</span>
@@ -2427,10 +2410,15 @@ function openEquip(id,full){ // v94: 계통에 연결된 설비는 통합 설비
       <span class="k">메모</span><span>${esc(e.memo||'-')}</span>
     </div>
     ${eqPlanHtml(e)}${years.length?`<div class="muted">정비등급 이력</div><div class="grades">${years.map(y=>`<span>${y}: ${esc(e.grades[y])}</span>`).join('')}</div>`:''}`,false)}
-    ${tn||pn?sec0('⚡ 차단 경로',`<div class="path-box">${blockPathText((tn||pn).id)}</div>${blockPathSvg((tn||pn).id)}`,false):''}
-    ${sec0('🧠 신호 흐름·보호계전기',`<div class="row"><div class="grow"></div><button class="btn ghost sm" onclick="editSignal('${id}')">편집</button></div>
-    ${e.signalFlow?`<div class="path-box" style="white-space:pre-wrap">${esc(e.signalFlow)}</div>`:'<div class="empty">기동/신호 흐름 노트 없음</div>'}
-    ${(e.relays&&e.relays.length)?`<div class="grades">${e.relays.map(r=>`<span>${esc(r)}</span>`).join('')}</div>`:''}`,false)}
+`,
+    fh:`${dfP.fh}
+    ${sec0(`🔧 고장·조치 이력 <span class="cnt">${faults.length}</span>`,`<button class="btn ghost sm" onclick="diagnoseEquip('${e.id}')">🔍 진단</button>
+    ${faults.map(f=>`<div class="item click" onclick="editFault('${f.id}','${e.id}')">
+      <div class="t"><div class="n">${esc(f.date)} ${esc(f.content)}</div>
+      <div class="d">원인: ${esc(f.cause||'-')} / 조치: ${esc(f.action||'-')}</div></div></div>`).join('')||'<div class="empty">이력 없음</div>'}`,faults.length>0)}
+`,
+    dsc:`${dfP.dsc}
+    ${_vpOf(id)?sec0('📐 설계 사양'+(_vpOf(id).l.length?' · 윤활':''),_vpBody(id),false):''}
     ${sec0(`📐 관련 도면 <span class="cnt">${ms.length}</span>`,`<div class="row" style="gap:6px"><div class="grow"></div>
       <button class="btn ghost sm" onclick="openDocSearch('${esc((e.tagNo||e.name||'')).replace(/'/g,'')}')">📄 찾기</button>
       <button class="btn ghost sm" onclick="openDocPicker('${id}')">＋ 연결</button></div>
@@ -2452,6 +2440,25 @@ function openEquip(id,full){ // v94: 계통에 연결된 설비는 통합 설비
               :`<button onclick="uploadDrawing('${id}','${t}')">${t} +</button>`;
     }).join('')}</div>
     ${S.drawings.filter(x=>x.equipId===id).map(d=>`<div class="item"><div class="t click" onclick="viewDrawing('${d.id}')"><div class="n">📄 ${esc(d.type)} — ${esc(d.name)}</div><div class="d">${esc(d.added)}</div></div><button class="btn danger sm" onclick="delDrawing('${d.id}','${id}')">삭제</button></div>`).join('')}`,false)}
+`,
+    cir:`    ${(x=>x&&!_relByEq(id)?sec0('🛡 보호요소 — '+esc([x.tag,...new Set(_relIed(x).map(e=>e.spec))].join(' · '))+` <span class="cnt">${x.el.length}</span>`,_relBody(x),false):'')(_relOf(tn&&tn.id)||(e.tagNo&&(S._rel||[]).find(x=>!x.node&&x.pl===e.plant&&x.tag===e.tagNo)))}
+    ${(L=>L.length?sec0(`🗄 딸린 설비 <span class="cnt">${L.length}</span>`,_eqsH(L),false):'')(_eqsOf(tn))}
+    ${tn||pn?sec0('⚡ 차단 경로',`<div class="path-box">${blockPathText((tn||pn).id)}</div>${blockPathSvg((tn||pn).id)}`,false):''}
+    ${sec0('🧠 신호 흐름·보호계전기',`<div class="row"><div class="grow"></div><button class="btn ghost sm" onclick="editSignal('${id}')">편집</button></div>
+    ${e.signalFlow?`<div class="path-box" style="white-space:pre-wrap">${esc(e.signalFlow)}</div>`:'<div class="empty">기동/신호 흐름 노트 없음</div>'}
+    ${(e.relays&&e.relays.length)?`<div class="grades">${e.relays.map(r=>`<span>${esc(r)}</span>`).join('')}</div>`:''}`,false)}
+`,
+    rec:`    ${devSec('',id,null,{short:(e.tagNo||e.name||'').replace(/['"\\]/g,''),tk:_normTag(e.tagNo||e.name||'')})}
+    ${sec0(`📊 측정 <span class="cnt">${mN}</span>`,measSummaryHtml(id),mN>0)}
+    ${sec0(`📝 점검·특이사항 이력 <span class="cnt">${histRows.length}</span>`,histRows.map(r=>r.kind==='insp'
+      ?`<div class="item click" onclick="openInsp('${r.inspId}')">
+        <div class="t"><div class="n">${esc(r.date)} ${esc(r.label)}</div>
+        <div class="d">${esc(r.note||'수검완료')}</div></div><span class="badge b-red">📋 법정검사</span></div>`
+      :`<div class="item click" onclick="editNote('${r.noteId}','${e.id}')">
+        <div class="t"><div class="n">${esc(r.date)} ${esc(r.label)}</div>
+        <div class="d">태그: ${esc(r.tag)}</div></div><span class="badge b-gray">📝 메모</span></div>`
+    ).join('')||'<div class="empty">이력 없음</div>',histRows.length>0)}
+`},{fh:dfP.n+faults.length})}
     <div class="row" style="margin-top:14px">
       <button class="btn ghost sm" onclick="editEquip('${e.id}')">정보 수정</button>
       <div class="grow"></div>
@@ -3950,10 +3957,10 @@ function ovFlowGo(fid,it){const f=S._flows.find(x=>x.id===fid);if(!f)return;clos
   const q=it&&((f.view||{}).shapes||[]).find(x=>x.it===it);if(q)setTimeout(()=>{const sv=document.getElementById('pf-svg'),c=sv&&sv.closest('.pf-cv');if(!c)return;const k=sv.getBoundingClientRect().width/+sv.dataset.w,Y=()=>sv.getBoundingClientRect().top+(q.y+q.h/2)*k;c.scrollLeft=(q.x+q.w/2)*k-c.clientWidth/2;c.scrollTop=(q.y+q.h/2)*k-c.clientHeight/2;if(Y()>innerHeight-160)scrollBy(0,Y()-innerHeight*.55);},80);} // v340 찾는 설비가 가운데 오게
 function ovOpen(id){
   const q=_ov().shapes.find(x=>x.it===id),to=S._flOv.find(o=>o.id===q.to);if(to&&!q.go.length){ovTab(q.to);return;}
-  const L=_ovGo(q),ko=nmLang()==='ko',live=energizedSet([],{normal:true}),sy=((S._nm||{}).sys||[]).find(x=>x[0]===q.sys),F=[...new Set(L.map(o=>o.f))];
+  const L=_ovGo(q),ko=nmLang()==='ko',live=energizedSet([],{normal:true}),sy=((S._nm||{}).sys||[]).find(x=>x[0]===q.sys),F=[...new Set(L.map(o=>o.f))],dfP=_dfP(L.flatMap(o=>_pfIds(o.x)),[q.en,q.ko,...L.map(o=>o.x.name)],[...new Set(L.flatMap(o=>_pfDt(o.x)))]);
   openModal(`<h3 style="margin-bottom:2px">${esc(ko?q.ko:q.en)}</h3><div style="font-size:13px;margin-bottom:8px">${esc(ko?q.en:q.ko)}</div>
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">${to?`<button class="btn sm" onclick="ovTab('${to.id}')">${esc(ko?to.ko:to.en)} 화면 ›</button>`:''}${F.map(f=>{const a=L.filter(o=>o.f===f);return `<button class="btn sm" onclick="ovFlowGo('${f.id}','${a.length===1?esc(a[0].x.id):''}')">${icx('🔀')} ${esc(f.name)}</button>`;}).join('')}${sy?`<button class="btn ghost sm" onclick="closeModal();S._findTab='sys';astPick('sys','${sy[0]}')">${esc(ko?sy[1]:sy[2])} 목록</button>`:''}</div>
-    <div class="tkid-list">${L.map(o=>{const n=o.x.node||((o.x.parts||[]).find(p=>p.node)||{}).node,b=n&&_pfBrk(n);return `<div class="tkid" onclick="flowItem('${esc(o.f.id)}',${o.si},${o.k})"><span class="tkid-ic">${_pfEl(o.x)?n?live.has(n)?'🟢':'⚪':'○':''}</span><span class="tkid-nm">${esc(o.x.name)}<span class="tpath-meta">${esc([_pfSub(o.x),b].filter(Boolean).join(' · '))}</span></span><span class="tkid-arr">›</span></div>`;}).join('')}</div>${_dfh(L.flatMap(o=>_pfIds(o.x)),[q.en,q.ko,...L.map(o=>o.x.name)],[...new Set(L.flatMap(o=>_pfDt(o.x)))])}`);
+    ${mTabs('o'+id,{base:`<div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${to?`<button class="btn sm" onclick="ovTab('${to.id}')">${esc(ko?to.ko:to.en)} 화면 ›</button>`:''}${F.map(f=>{const a=L.filter(o=>o.f===f);return `<button class="btn sm" onclick="ovFlowGo('${f.id}','${a.length===1?esc(a[0].x.id):''}')">${icx('🔀')} ${esc(f.name)}</button>`;}).join('')}${sy?`<button class="btn ghost sm" onclick="closeModal();S._findTab='sys';astPick('sys','${sy[0]}')">${esc(ko?sy[1]:sy[2])} 목록</button>`:''}</div>
+    <div class="tkid-list">${L.map(o=>{const n=o.x.node||((o.x.parts||[]).find(p=>p.node)||{}).node,b=n&&_pfBrk(n);return `<div class="tkid" onclick="flowItem('${esc(o.f.id)}',${o.si},${o.k})"><span class="tkid-ic">${_pfEl(o.x)?n?live.has(n)?'🟢':'⚪':'○':''}</span><span class="tkid-nm">${esc(o.x.name)}<span class="tpath-meta">${esc([_pfSub(o.x),b].filter(Boolean).join(' · '))}</span></span><span class="tkid-arr">›</span></div>`;}).join('')}</div>`,fh:dfP.fh,dsc:dfP.dsc},{fh:dfP.n})}`);
 }
 function pfHL(fid,k){S._pfHL=S._pfHL||{};S._pfHL[fid]=S._pfHL[fid]===k?'':k;_flRender();} // 같은 것을 다시 누르면 전체
 function _pfEqs(x){ // 이 박스의 모터들(부속 우선, 같은 id 한 번만)
@@ -3994,17 +4001,16 @@ function flowItem(fid,si,ii){
   const rows=(x.parts||[]).length?x.parts.map(p=>{const e=p.eq&&(S.equipment||[]).find(q=>q.id===p.eq);return e||p.node?eqRow(e,p.name,p.node):'';}).join('')
     :_pfEqs(x).map(e=>eqRow(e,'',(x.eq||[]).length===1?x.node:'')).join('');
   const own=(x.parts||[]).length&&(x.eq||[]).map(id=>(S.equipment||[]).find(e=>e.id===id)).filter(e=>e&&!x.parts.some(p=>p.eq===e.id));
+  const dfP=_dfP(_pfIds(x),[x.name,x.t2],_pfDt(x));
   openModal(`<h3>${esc(x.name)}</h3>
     <div class="muted">${esc(f.name)} · ${si+1}단계 ${esc(s.name)}${x.sub?' · '+esc(x.sub):''}</div>
     ${s.note?`<div class="section-note">${esc(s.note)}</div>`:''}
-    ${n?`<div class="card" style="margin:8px 0;padding:8px 12px"><div style="font-weight:600">${live.has(n.id)?'🟢':'⚪'} 급전 회선 · ${esc((n.name||'').replace(/\s*\(.*$/,'').replace(/^#\d+\s*/,''))}</div>
+    ${mTabs('f'+fid+x.id,{base:`${n?`<div class="card" style="margin:8px 0;padding:8px 12px"><div style="font-weight:600">${live.has(n.id)?'🟢':'⚪'} 급전 회선 · ${esc((n.name||'').replace(/\s*\(.*$/,'').replace(/^#\d+\s*/,''))}</div>
       <div class="muted" style="font-size:12px;margin:2px 0 4px">${esc(((pathUp(n.id).find(p=>p.type==='bus')||{}).name||'').replace(/\s*\(.*$/,''))}${n.panelNo?' · '+esc(n.panelNo):''}</div>
       <div>${seg(n).map(t=>`<span class="badge b-gray" style="margin:2px 4px 2px 0;white-space:normal">${esc(t)}</span>`).join('')}</div></div>`:''}
-    ${_dfh(_pfIds(x),[x.name,x.t2],_pfDt(x))}
-    ${flowRecHtml(f,x)}
     ${own&&own.length?own.map(e=>eqRow(e,e.name+' (본체)',x.node)).join(''):''}
     ${rows?`<div class="muted" style="margin:10px 0 4px">${(x.parts||[]).length?'부속 설비':'모터'} — 누르면 설비 상세(정비 이력), 🔌는 전원·정전 영향</div>${rows}`:`<div class="empty">${x.node||(x.eq||[]).length?'모터 정보 없음':'전기설비가 아닌 단계입니다'}</div>`}
-    ${rows?'<div class="muted" style="margin-top:8px;font-size:12px">정격전류·회전수·제조사 등 명판 사양은 모터를 눌러 설비 상세의 [정보 수정]에서 넣을 수 있습니다.</div>':''}
+    ${rows?'<div class="muted" style="margin-top:8px;font-size:12px">정격전류·회전수·제조사 등 명판 사양은 모터를 눌러 설비 상세의 [정보 수정]에서 넣을 수 있습니다.</div>':''}`,fh:dfP.fh,dsc:dfP.dsc,rec:flowRecHtml(f,x)},{fh:dfP.n})}
     <div class="row" style="margin-top:12px;gap:6px">${n?`<button class="btn" onclick="openCard('${n.id}')">🔌 전원·정전 영향</button>`:''}${document.getElementById('pf-svg')?`<button class="btn ghost" onclick="closeModal();S._pfHL=S._pfHL||{};S._pfHL['${esc(f.id)}']='@${esc(x.id)}';_flRender()">🔀 경로</button>`:''}<div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);
 }
 /* v166: 흐름 설비 점검·조치 기록 — photos 스토어(refType 'flow', refId '흐름id|설비id', kind rep 점검보고서·act 조치 매뉴얼·pic 현장 사진). 기기 로컬 저장(다른 사진과 같음) */
@@ -6124,7 +6130,7 @@ function openCard(id){
   const key=eid||(load&&load.id)||id,k=esc(key),AL=_devAlias(key,short);
   window._cardNext=id;S._cardSec=S._cardSec||{};const qrO=window._qrKey&&(window._qrKey===key||window._qrKey===id);
   const csec=(sk,t,cnt,b,def)=>{if(!b)return '';const op=sk in S._cardSec?S._cardSec[sk]:def;
-    return `<details class="card" data-k="${sk}"${_kc({circ:'b',iso:'b',dsc:'e',fh:'a',rec:'e',eqs:'e',vp:'e',same:'e',spec:'e',dcs:'f',ref:'d'}[sk])} style="margin:8px 0;padding:10px 12px"${op?' open':''}><summary style="cursor:pointer;font-weight:600;padding:4px 0" onclick="cardSecMem(this.parentNode)">${t}${cnt?` <span class="cnt">${cnt}</span>`:''}</summary><div style="margin-top:8px">${b}</div></details>`;};
+    return `<details class="card" data-k="${sk}"${_kc({circ:'b',iso:'b',eqs:'e',vp:'e',same:'e',spec:'e',dcs:'f',ref:'d'}[sk])} style="margin:8px 0;padding:10px 12px"${op?' open':''}><summary style="cursor:pointer;font-weight:600;padding:4px 0" onclick="cardSecMem(this.parentNode)">${t}${cnt?` <span class="cnt">${cnt}</span>`:''}</summary><div style="margin-top:8px">${b}</div></details>`;};
   // 급전 한 줄(↑)·하위 개수(↓) — 전체 경로는 격리 섹션에
   const upN=fb&&fb.id!==id?fb:(n.parentId&&nodeById(n.parentId));
   const upH=upN&&!cb?`<div class="item click" style="padding:6px 0" onclick="openCard('${upN.id}')"><div class="t"><div class="n" style="white-space:normal">↑ ${esc(_kdShort((upN.name||'').replace(/\s*\(.*$/,''),34))} <span class="muted">${upN.type==='breaker'?(upN.normalState==='NO'?'N.O':'N.C'):esc(upN.voltage||'')}</span></div><div class="d">${pathSub}</div></div><span class="tkid-arr">›</span></div>`:'';
@@ -6149,31 +6155,29 @@ function openCard(id){
   const dNm=[title,e&&e.name,load&&load.name,n.name];
   const more=[...(e?[['editFault',`'','${e.id}'`,'＋ 고장'],['editNote',`'','${e.id}'`,'＋ 메모']]:[]),
     ['devAddPhoto',`'${k}','pic'`,'📎 사진'],['devAddDoc',`'${k}','rep'`,'📎 PDF'],['devPickDoc',`'${k}','rep'`,'📎 문서함에서']];
+  const dfP=_dfP([id,eid,load&&load.id],dNm,_dtsOf(e&&e.id,id,load&&load.id)),recN=tl.length+ph.length+lk.length;
   openModal(`${nmHead(nr?nr.k:(load||n).id,title)}
     <div class="muted">${NODE_TYPES[n.type][1]}${n.voltage?' · '+esc(n.voltage):''}${e&&e.tagNo?' · '+esc(e.tagNo):nr&&nr.tag?' · '+esc(nr.tag):''} · ${live.has(id)?'🟢 가압':'⚪ 무전압'}</div>
-    ${cardSum(new Set([...AL,id,eid,load&&load.id].filter(Boolean)),e,S.issues.filter(i=>!i.done&&hit(i)).length)}${_ratH(e,id,load&&load.id,load&&load.equipId)}${devLoc(id,eid,load,{short})}${upH}
+    ${mTabs('c'+id,{base:`${cardSum(new Set([...AL,id,eid,load&&load.id].filter(Boolean)),e,S.issues.filter(i=>!i.done&&hit(i)).length)}${_ratH(e,id,load&&load.id,load&&load.equipId)}${devLoc(id,eid,load,{short})}${upH}
     ${fb?`<div class="path-box click" style="margin-top:6px" onclick="cardSecGo('iso')">🔒 끌 차단기 <b>${fbNm}</b> <span class="muted">${fb.normalState==='NO'?'N.O':'N.C'}</span> · ⚡ 정전 <b>${eqD.length}</b>곳${aut.length?` · <span style="color:var(--danger)">⚠️ 자동투입 ${aut.length}</span>`:''} ›</div>`:''}
     <div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">
       <button class="btn" onclick="cardTodo('${id}')">＋ 작업 등록</button>${n.type==='load'||n.type==='breaker'?`<button class="btn ghost sm" onclick="startLoto('${id}')">🔒 LOTO</button>`:''}
       ${cardDocBtns(short,key)}<button class="btn ghost sm" onclick="addMeas('${esc(mk)}')">＋ 측정</button><button class="btn ghost sm" onclick="const r=this.parentNode.nextElementSibling;r.style.display=r.style.display==='none'?'flex':'none'">＋ 기타 ▾</button></div>
     <div class="row" style="display:none;margin-top:6px;flex-wrap:wrap;gap:6px">${more.map(([f,a,l])=>`<button class="btn ghost sm" onclick="${f}(${a})">${l}</button>`).join('')}</div>
-    ${csec('dsc','📖 설명',0,_dscH(dNm,_dtsOf(e&&e.id,id,load&&load.id),[e&&e.id,id,load&&load.id]),true)}${(f=>csec('fh','📓 고장 이력'+(f.n?'':' <span class="cnt">0</span>')+reH,f.n,f.h,true))(_fhH([id,eid,load&&load.id],dNm))}
     ${qrO?specSec(true):''}${csec('now','📌 작업',nowH.length,nowH.join(''),true)}
-    ${csec('rec','📝 기록',tl.length+ph.length+lk.length,recH,false)}
-    ${csec('circ','🔀 회로',0,circH(cb||n,n,c,moreC,cb?o:null,G,live),!qrO)}
-    ${csec('iso',fb?'🔒 격리·정전':'⚡ 전원 경로',fb?eqD.length:0,impH+(fb?lab('전원 경로'):'')+pathH,false)}
-    ${(L=>csec('eqs','🗄 딸린 설비',L.length,_eqsH(L),false))(_eqsOf(n,load,fb&&fb.id!==id&&load?fb:null))}
-    ${e&&_vpOf(e.id)?csec('vp','📐 설계 사양'+(_vpOf(e.id).l.length?' · 윤활':''),0,_vpBody(e.id),false):''}
-    ${csec('ref','📚 자료',0,refH,false)}
-    ${(([h,c])=>csec('same','🔗 같은 설비',c,h,false))(eqSameHtml(id,load,kids))}
-    ${qrO?'':specSec(false)}
+    ${qrO?'':specSec(false)}${(([h,c])=>csec('same','🔗 같은 설비',c,h,false))(eqSameHtml(id,load,kids))}`,
+    fh:reH+dfP.fh,
+    dsc:dfP.dsc+(e&&_vpOf(e.id)?csec('vp','📐 설계 사양'+(_vpOf(e.id).l.length?' · 윤활':''),0,_vpBody(e.id),false):'')+csec('ref','📚 자료',0,refH,!dfP.dsc),
+    cir:csec('circ','🔀 회로',0,circH(cb||n,n,c,moreC,cb?o:null,G,live),!qrO)+csec('iso',fb?'🔒 격리·정전':'⚡ 전원 경로',fb?eqD.length:0,impH+(fb?lab('전원 경로'):'')+pathH,false)
+      +(L=>csec('eqs','🗄 딸린 설비',L.length,_eqsH(L),false))(_eqsOf(n,load,fb&&fb.id!==id&&load?fb:null)),
+    rec:recH?`<div style="margin-top:8px">${recH}</div>`:''},{fh:dfP.n,rec:recN})}
     <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:6px">
       <button class="btn ghost sm" onclick="nodeMenu('${id}')">🔬 분석·편집</button>${e?`<button class="btn ghost sm" onclick="openEquip('${e.id}',1)">설비 대장</button>`:''}
       <div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);
   _nvOn('openCard',id,_kdShort((n.name||'').replace(/\s*\(.*$/,''),24),n);
 }
 function cardSecMem(d){S._cardSec=S._cardSec||{};S._cardSec[d.dataset.k]=!d.open;dbPut('meta',{id:'cardOpen',v:S._cardSec}).catch(()=>{});} // 누른 뒤 상태(클릭 시점엔 아직 안 바뀜)
-function cardSecGo(sk){const d=document.querySelector(`#modal-root details[data-k="${sk}"]`);if(d){d.open=true;d.scrollIntoView({block:'start',behavior:'smooth'});}}
+function cardSecGo(sk){const d=document.querySelector(`#modal-root details[data-k="${sk}"]`),p=d&&d.closest('.mt-p');mTab(p?p.dataset.mt:sk);if(d){d.open=true;d.scrollIntoView({block:'start',behavior:'smooth'});}}
 /* 설비동 ④ 도면: 목록 없이 화면 안에서 PDF 쪽을 바로 그린다(pdf.js). ＋/−로 확대해 가로로 밀어 보고, 전체화면은 기존 뷰어 */
 let _zdPdf=null,_zdKey='',_zdZ=1.6,_zdBusy=false,_zdPend=false;
 async function zoneDwgDraw(){
@@ -6203,9 +6207,10 @@ function nodeMenu(id){
   const n=nodeById(id);if(!n)return;
   const e=n.equipId?S.equipment.find(x=>x.id===n.equipId):null;
   const isBrk=n.type==='breaker';
+  const dfP=_dfP([id,n.equipId],[n.name,e&&e.name],_dtsOf(n.equipId,id));
   openModal(`<h3>${NODE_TYPES[n.type][0]} ${esc(n.name)}</h3>
     <div class="muted">${NODE_TYPES[n.type][1]} ${n.panelNo?'· 판넬 '+esc(n.panelNo):''} ${n.voltage?'· '+esc(n.voltage):''} ${e?'· '+esc(e.name):''}</div>
-    ${n.type==='bus'?`<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">${cardDocBtns(_kdShort((n.name||'').replace(/\s*\(.*$/,''),30).replace(/['"\\]/g,''),id)}<button class="btn ghost sm" onclick="addMeas('${id}')">＋ 측정</button></div>`:''}
+    ${mTabs('n'+id,{base:`${n.type==='bus'?`<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px">${cardDocBtns(_kdShort((n.name||'').replace(/\s*\(.*$/,''),30).replace(/['"\\]/g,''),id)}<button class="btn ghost sm" onclick="addMeas('${id}')">＋ 측정</button></div>`:''}
     ${n.type==='bus'?devLoc(id,'',null,{short:(n.name||'').replace(/\s*\(.*$/,'')}):''}
     ${n.type==='bus'?devSec(id,'',null,{short:_kdShort((n.name||'').replace(/\s*\(.*$/,''),30).replace(/['"\\]/g,''),tk:_normTag((n.name||'').replace(/\s*\(.*$/,''))}):''}
     ${(L=>L.length?_nf('eqs',`🗄 딸린 설비 <span class="cnt">${L.length}</span>`,_eqsH(L)):'')(_eqsOf(n))}
@@ -6213,7 +6218,6 @@ function nodeMenu(id){
       ${logicByTag(n)?`<button class="btn" onclick="openLogicCard('${id}')">⚡ 로직 카드</button>`:''}${_lcMoreOf(n).map(c=>`<button class="btn ghost" onclick="openLogicCard('${c.tag}',1)">⚡ ${esc(c.tag)}</button>`).join('')}
       ${n.type==='load'||isBrk?`<button class="btn" onclick="startLoto('${id}')">🔒 LOTO 시작</button>`:''}
       ${n.parentId&&nodeById(n.parentId)?`<button class="btn ghost" onclick="nodeMenu('${n.parentId}')">↑ 상위 ${esc(_kdShort(nodeById(n.parentId).name,14))}</button>`:''}</div>
-    ${_dfh([id,n.equipId],[n.name,e&&e.name],_dtsOf(n.equipId,id))}
     ${nodeContents(n)}
     ${_nf('path',`차단 경로 <span class="cnt">${pathUp(id).filter(x=>x.type==='breaker').length}</span>`,`<div class="path-box">${blockPathText(id)}</div>${_nf('pathsvg','그림으로 보기',blockPathSvg(id))}`,true)}
     ${isBrk?(()=>{const o=outageOf(id);const lc=logicByTag(n);
@@ -6231,7 +6235,7 @@ function nodeMenu(id){
       ${stateWarnHtml()}`;})():''}
     ${n.docId&&(S.docs||[]).find(d=>d.id===n.docId)?`<div class="muted" style="margin-top:8px">연결 도면</div>
       <button class="btn ghost sm" onclick="closeModal();viewDoc('${n.docId}')">📄 ${esc(((S.docs||[]).find(d=>d.id===n.docId)||{}).title||'도면 열기')}</button>`:''}
-    ${n.details?_nf('det','도면 세부내용',`<div class="path-box">${esc(n.details).replace(/\n/g,'<br>')}</div>`):''}
+    ${n.details?_nf('det','도면 세부내용',`<div class="path-box">${esc(n.details).replace(/\n/g,'<br>')}</div>`):''}`,fh:dfP.fh,dsc:dfP.dsc},{fh:dfP.n})}
     <div class="row" style="margin-top:12px;flex-wrap:wrap">
       <button class="btn ghost sm" onclick="editNode('','${id}')">+ 하위 추가</button>
       <button class="btn ghost sm" onclick="copyPath('${id}')">📋 경로 복사</button>
@@ -12213,11 +12217,18 @@ function _fhH(ids,names,own){ // {n 이 설비 고장 수, k 같은 종류 수, 
   if(own!==false)S.faults.filter(f=>X.includes(f.equipId)).forEach(f=>F.push({d:f.date||'',h:`<div class="item click" onclick="editFault('${f.id}','${f.equipId}')"><div class="t"><div class="n" style="white-space:normal">🔧 ${esc(f.content||'')}</div><div class="d" style="white-space:normal">${esc(f.date||'')} · 원인 ${esc(f.cause||'-')} · 조치 ${esc(f.action||'-')}</div></div></div>`}));
   F.sort((a,b)=>b.d.localeCompare(a.d));
   const K=[];if(nm.size)for(let i=R.length-1;i>=0;i--)if(!has.has(i)&&(R[i].e||'').split(', ').some(e=>nm.has(e.replace(/ #.*$/,'')))&&_jrMine(R[i],N))K.push([i,1]);
-  const fold=(k,t,L)=>L.length?`<details class="nfold"${S._jrFo===key+k?' open':''} ontoggle="if(this.open)S._jrFo='${key+k}';else if(S._jrFo==='${key+k}')S._jrFo=''"><summary>${t} ${L.length}</summary>${L.map(row).join('')}</details>`:'';
-  const h=F.slice(0,3).map(x=>x.h).join('')+(F.length>3?`<details class="nfold"${S._jrFo===key?' open':''} ontoggle="if(this.open)S._jrFo='${key}';else if(S._jrFo==='${key}')S._jrFo=''"><summary>나머지 ${F.length-3}건 펼치기</summary>${F.slice(3).map(x=>x.h).join('')}</details>`:'')+fold('o','점검·조작 기록',O)+fold('k','같은 종류 고장 ('+[...nm].join('·')+')',K);
-  return {n:F.length,k:K.length,h:h||(!S._jr&&gcOn()?'<button class="btn ghost sm full" onclick="moreDataSheet()">일지 데이터 받기</button>':'')};}
-const _fhT=f=>`📓 고장 이력 <span class="cnt">${f.n}</span>`;
-const _dfh=(ids,names,dts,own)=>{const d=_dscH(names,dts,ids),f=_fhH(ids,names,own);return (d?sec0('📖 설명',d,true):'')+(f.h?sec0(_fhT(f),f.h,true):'');};
+  const fold=(k,t,L)=>L.length?`<details class="nfold"${S._jrFo===key+k||(k==='k'&&!F.length)?' open':''} ontoggle="if(this.open)S._jrFo='${key+k}';else if(S._jrFo==='${key+k}')S._jrFo=''"><summary>${t} ${L.length}</summary>${L.map(row).join('')}</details>`:'';
+  const h=F.slice(0,20).map(x=>x.h).join('')+(F.length>20?`<details class="nfold"${S._jrFo===key?' open':''} ontoggle="if(this.open)S._jrFo='${key}';else if(S._jrFo==='${key}')S._jrFo=''"><summary>나머지 ${F.length-20}건 펼치기</summary>${F.slice(20).map(x=>x.h).join('')}</details>`:'')+fold('o','점검·조작 기록',O)+fold('k','같은 종류 고장 ('+[...nm].join('·')+')',K);
+  return {n:F.length,k:K.length,h:h||(!S._jr&&gcOn()?'<button class="btn ghost sm full" onclick="moreDataSheet()">일지 데이터 받기</button>':'<div class="empty">고장 기록 없음</div>')};}
+const _dfP=(ids,names,dts,own)=>{const f=_fhH(ids,names,own);return {n:f.n,fh:f.h,dsc:_dscH(names,dts,ids)};};
+/* v347 설비 창 위쪽 탭: 아래로 내리지 않고 한 번 눌러 고장·설명·회로·기록만 본다. P={탭:html}, 빈 탭은 안 나옴.
+   고른 탭은 창이 떠 있는 동안만 기억(_mtC, closeModal에서 비움) — 다른 창에 갔다 뒤로 와도 그 탭 */
+const MT={base:['기본','e','card-layout'],fh:['고장','a','warning'],dsc:['설명','f','book'],cir:['회로','b','hierarchy'],rec:['기록','d','report-text']};
+let _mtC={};
+function mTabs(key,P,cnt){const K=Object.keys(MT).filter(k=>P[k]&&P[k].trim()),c=K.includes(_mtC[key])?_mtC[key]:K[0];
+  return `<div class="kt mtb" data-mk="${esc(key)}">${K.map(k=>`<button data-kc="${MT[k][1]}" data-mt="${k}" class="${k===c?'on':''}" aria-pressed="${k===c}" onclick="mTab('${k}')"><svg class="ix" aria-hidden="true"><use href="#ix-${MT[k][2]}"/></svg>${MT[k][0]}${cnt&&cnt[k]!=null?' '+cnt[k]:''}</button>`).join('')}</div>${K.map(k=>`<div class="mt-p" data-mt="${k}"${k===c?'':' hidden'}>${P[k]}</div>`).join('')}`;}
+function mTab(k){const m=$('#modal-root .modal'),b=m&&m.querySelector('.mtb');if(!b||!m.querySelector(`.mt-p[data-mt="${k}"]`))return;_mtC[b.dataset.mk]=k;
+  m.querySelectorAll('.mt-p').forEach(x=>x.hidden=x.dataset.mt!==k);b.querySelectorAll('button').forEach(x=>{const on=x.dataset.mt===k;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on);});m.scrollTop=0;}
 function _jrHits(q){const R=_jrR(),ts=_dvToks(q);if(!R.length||!_dvOk(q)||ts.some(t=>/^[ㄱ-ㅎ]+$/.test(t)))return [];
   const P=_dvPrep(ts),al=S._jr.al||{},out=[];
   for(let i=R.length-1;i>=0;i--){const r=R[i];
@@ -12603,9 +12614,9 @@ function vTrg(){
     +`<div id="trg-b">${trgBody()}</div><div class="botpad"></div>`;
 }
 function dtCard(no){
-  const x=S._dt.items.find(y=>y.no===no);if(!x)return false;
+  const x=S._dt.items.find(y=>y.no===no);if(!x)return false;const dfP=_dfP(['DT'+no],[x.n,(nmRec('DT'+no)||{}).ko]);
   openModal(`${nmHead('DT'+x.no,x.n)}<div class="muted">DCS 공정 설비 · 운영부서 DCS-TWIN</div>
-    <div class="card" style="margin:8px 0;padding:10px 12px">${_dtBody(x,'')}</div>${_dfh(['DT'+no],[x.n,(nmRec('DT'+no)||{}).ko])}${_wkOf(['DT'+no])}<div class="row" style="gap:6px"><button class="btn sm grow" onclick="cardTodo('DT${no}')">＋ 작업 등록</button><button class="btn ghost sm" onclick="closeModal()">닫기</button></div>`);
+    ${mTabs('d'+no,{base:`<div class="card" style="margin:8px 0;padding:10px 12px">${_dtBody(x,'')}</div>${_wkOf(['DT'+no])}`,fh:dfP.fh,dsc:dfP.dsc},{fh:dfP.n})}<div class="row" style="gap:6px"><button class="btn sm grow" onclick="cardTodo('DT${no}')">＋ 작업 등록</button><button class="btn ghost sm" onclick="closeModal()">닫기</button></div>`);
   return true;
 }
 const _kdOn=()=>S.view==='tree'&&S._treeSubTab==='diagram'&&S._kdF;
