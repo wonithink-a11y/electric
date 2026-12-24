@@ -544,6 +544,7 @@ main{padding-top:2px}
 .kt{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:0 0 8px}
 .kt button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 7px;min-height:52px;border-radius:12px;background:var(--panel);color:var(--txt);font-size:12px;font-weight:600;line-height:1.25;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line)}
 .kt .ix{width:20px;height:20px;color:var(--kc)}.kt .on{background:var(--kc);color:var(--on-accent);box-shadow:none}.kt .on .ix{color:inherit}
+.jr-d{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:var(--dim)}.jr-d b{font-size:14px;color:var(--accent);font-variant-numeric:tabular-nums}.jr-h{font-size:15.5px;font-weight:700;line-height:1.4;margin:2px 0;overflow-wrap:anywhere}.jr-h .p{color:var(--danger)}.jr-h .u{color:var(--bd-yellow-fg)}.jr-h .p.g{color:var(--k-f)}.jr-t{font-size:13.5px;line-height:1.5;color:color-mix(in srgb,var(--txt) 78%,var(--dim));white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .mtb{position:sticky;top:-20px;z-index:1;background:var(--panel);margin:8px 0 4px;padding:6px 0}.mt-p[hidden]{display:none}.modal details[data-k]{scroll-margin-top:76px}@media(max-width:999px){html:not(.pc) .modal:has(>.mtb){min-height:88vh}}@media(min-width:1000px){html:not(.pc) .mtb{top:-12px;padding-right:38px}}
 .tkid[data-kc] .tkid-ic{color:var(--kc)}.dv-h{font-size:12px;font-weight:600;color:var(--kc);margin:10px 2px 5px}
 .find-go{border-color:color-mix(in srgb,var(--kc) 45%,transparent);border-radius:12px;background:var(--panel);margin:0 0 8px;font-weight:600}
@@ -600,7 +601,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v347'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v348'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -679,7 +680,7 @@ async function loadAll(){
   try{const x=await dbGet('meta','eqNames');S._nm=x&&x.items?{sys:x.sys||[],items:x.items}:null;_nmSyn(x&&x.syn);S._nmU=await dbGet('meta','eqNmU')||{id:'eqNmU',lang:'en',m:{}};}catch(e){S._nm=null;S._nmU={id:'eqNmU',lang:'en',m:{}};}
   try{S._rel=((await dbGet('meta','relayEl'))||{}).items||[];}catch(e){S._rel=[];}
   try{S._dsc=((await dbGet('meta','eqDesc'))||{}).items||[];}catch(e){S._dsc=[];}
-  try{S._jr=((await dbGet('meta','journal'))||{}).d||null;S._jrDn=((await dbGet('meta','jrDone'))||{}).v||{};}catch(e){S._jr=null;S._jrDn=S._jrDn||{};}
+  try{S._jr=_jrSet(((await dbGet('meta','journal'))||{}).d||null);S._jrDn=((await dbGet('meta','jrDone'))||{}).v||{};}catch(e){S._jr=null;S._jrDn=S._jrDn||{};}
   try{S._trg=((await dbGet('meta','tripGuide'))||{}).d||null;S._trc=await dbGet('meta','tripChk')||null;S._trgR=((await dbGet('meta','trgRec'))||{}).v||[];}catch(e){S._trg=null;}
   try{S._shCfg=await dbGet('meta','shareCfg')||null;S._share=((await dbGet('meta','share'))||{}).v||null;}catch(e){} // v290 직원 폰 공유본
   try{const dp=await dbGet('meta','dept');S._dept=dp&&dp.v&&DEPTS[dp.v]?dp.v:'전력계통과';}catch(e){S._dept='전력계통과';}
@@ -1050,7 +1051,7 @@ async function _applyJson(kind,d){
     return `설비 이름 ${Object.keys(d.items).length}개`;
   }
   if(kind==='인수인계일지'){ // v341: 실데이터라 이 기기 meta에만
-    await dbPut('meta',{id:'journal',d,added:todayStr()});S._jr=d;
+    await dbPut('meta',{id:'journal',d,added:todayStr()});S._jr=_jrSet(d);
     return `인수인계일지 기록 ${d.rows.length}건`;
   }
   if(kind==='설비설명'){ // v346
@@ -12192,9 +12193,38 @@ const _jrR=()=>(S._jr&&S._jr.rows)||[];
 function _jrIx(){const j=S._jr;if(!j)return new Map();if(!j._k){j._k=new Map();const add=(k,i,s)=>{(j._k.get(k)||j._k.set(k,[]).get(k)).push([i,s]);};j.rows.forEach((r,i)=>{(r.n||[]).forEach(k=>add(k,i,1));(r.m||[]).forEach(k=>add(k,i,0));});}return j._k;}
 function _jrOf(ids){const m=new Map(),ix=_jrIx();[...new Set(ids.filter(Boolean))].forEach(k=>(ix.get(k)||[]).forEach(([i,s])=>m.set(i,m.get(i)||s)));return [...m].sort((a,b)=>b[0]-a[0]);}
 const _jrT=r=>{const t=r.t.replace(/\s*\n\s*/g,' / ');return t.length>90?t.slice(0,90)+'…':t;};
-const _jrS=(r,s)=>[r.k,r.s==='기록'?'':r.s,r.f!=null&&_jrR()[r.f]?'이어진 기록 '+_jrR()[r.f].d:'',s===0?'호기 안 적힘':''].filter(Boolean).join(' · ');
 const _jrF1=(ids,from)=>_jrOf(ids).filter(([i,s])=>s&&_jrR()[i].v&&_jrR()[i].d>=from).length; // 최근 고장 사건 수(호기 확실한 것만)
-const _jrRow=(i,s,tx)=>{const r=_jrR()[i];return `<div class="item click" onclick="jrOpen(${i})"><div class="t"><div class="n" style="white-space:normal">${esc(_jrT(tx?{t:tx}:r))}</div><div class="d" style="white-space:normal">${esc([r.d,r.e,_jrS(r,s)].filter(Boolean).join(' · '))}</div></div></div>`;};
+const _jrRow=(i,s,tx,N)=>{const r=_jrR()[i];return `<div class="item click" onclick="jrOpen(${i})"><div class="t">${_jrIn(r,_jrHd(r,N),tx,_jrM(r,s))}</div></div>`;};
+/* v348 일지 한 줄 = 날짜(색) → '설비 — 문제' → 내용. 문제는 글에서 낱말로 고른다(_JRP 위에서부터, 둘까지). 설비는 문제가 적힌 줄에 나온 것부터 */
+const _JRT='(?:(?:부지사장|지사장|대리|차장|과장|주임|팀장|부장|계장)님?)';
+function _jrNoT(t){ // 직급 빼기: 부서만 남긴다. 직급만 있고 조사가 붙으면 '담당자'
+  return String(t).replace(/(운영|관리|계통|설비|전기|제어|화학|기계)(과|부|팀)장님?(?!\s?비)/g,'$1$2')
+    .replace(new RegExp('(^|[^가-힣])[ \\t]*'+_JRT+'(?:[ \\t]*[,·/&.][ \\t]*'+_JRT+')*(?![가-힣]*(?:점|석|품)(?![가-힣]))(와|과|에게|께서|께|이|가|은|는|을|를|으로|로)?(?![가-힣])','g'),(m,a,j,o,s)=>{
+      const b=s.slice(0,o+a.length),dept=/(?:[과부팀소]|KPS|SRF|ST|DH|전력설비|전력계통|에너지)[)\s]*$/.test(b);return (dept&&j?a.trimEnd():a)+(j?(dept?'':(/\s$|^$|[(\n]$/.test(a)||!a?'':' ')+'담당자')+j:'');})
+    .replace(/,(\s*,)+/g,',').replace(/\([ \t]*,[ \t]*/g,'(').replace(/\([\s,·/.]*\)/g,'').replace(/[ \t]+([,)\n])/g,'$1').replace(/\([ \t]+/g,'(').replace(/[ \t]*[-–:][ \t]*(?=\n|$)/g,m=>/:/.test(m)?m:'').replace(/[ \t]{2,}/g,' ').replace(/[ \t]+$/gm,'');}
+const _JRP=[['트립',/trip(?!\s?(test|selection))|트립|떨어[져짐]/i],['기동 안 됨',/기동\s?(이|이\s?되지|되지)?\s?(불가|불능|안\s?[됨되]|않|실패|불량|못)|미\s?기동/],['투입 안 됨',/투입\s?(이|되지)?\s?(불가|안\s?[됨되]|않|실패)/],['Reset 안 됨',/(리셋|reset)\s?(이|되지)?\s?(불가|안\s?[됨되]|않|실패)/i],
+  ['오동작',/오\s?(동작|작동)/],['동작 불량',/(가동|작동|동작)\s?(이|가|은|이\s?되지|되지|하지)?\s?(불가|불능|안\s?[됨되]|않|실패|불량|못)|미\s?(동작|작동)/],['조작 안 됨',/(조작|구동|이동|인출|open|close|개방|닫힘|열림)\s?(이|되지)?\s?(불가|안\s?[됨되]|않|불량)/i],
+  ['지락',/지락|(ground|earth)\s?fault/i],['누전',/누전/],['과부하',/과\s?부하|과\s?전류|over\s?-?(load|current)|e?ocr\s?(동작|trip|트립|꺼짐)/i],['저전압',/under\s?-?volt|저전압|전압\s?(강하|저하)|순[간시]\s?정전/i],['정전',/(^|[^간시]|[^순][간시])\s?정전(?!압|기)|black\s?-?out/i],
+  ['절연 저하',/절연\s?(저하|불량|파괴)/],['단선',/단선/],['접촉 불량',/접촉\s?불량|접점\s?불량|결선\s?불량|접지\s?불량/],['소손',/소손|타서|탄화/],['파손',/파손|손상|파단|부러|끊[어긴]|균열|깨[져짐]/],['진동',/진동|vibration|\bvib\b/i],['소음',/소음|이음(?!매|새)|이상음/],['과열',/과열|고온(?!\s?수)|온도\s?(상승|높|high)|over\s?heat|temp\w*\s?hi/i],
+  ['누유',/누유/],['누수',/누수/],['누설',/누설|\bleak/i],['막힘',/막힘|막혀/],['걸림',/걸림|끼임|jam\b/i],['이탈',/이탈|탈락|벗겨|풀림/],['통신 이상',/통신\s?(이상|불량|오류|두절|안|에러|fail|문제|끊)|(device|port)?\s?connection|통신\s?포트\s?error|comm\w*\s?(fail|error|fault)/i],['지시값 이상',/지시\S*\s?(이상|불량|오류|안)|오\s?지시|헌팅|hunting/i]],
+  _JRP2=[['Fault',/fault|폴트/i],['화재 신호',/화재\s?(감지|발생|신호|알람|경보)|감지기.{0,12}(발생|동작)/],['경보',/alarm|알람|경보/i],['표시 이상',/(점등|소등|표시|display|화면|lamp)\S*\s?(이상|불량|안|불가|오류|수정)/i],['고장',/고장|불량|이상|오류|error|fail|에러|안\s?됨|문제|결함|장애/i]];
+const _jrPt=/(베어링|bearing|퓨즈|fuse|셀|cell|필터|filter|배터리|battery|축전지|모터|motor|전동기|벨트|belt|기어박스|감속기|실링|seal|센서|스위치|s\/w|릴레이|relay|접촉기|차단기|vcb|acb|mccb|eocr|pcb|보드|카드|케이블|램프|전등|조명|감지기|컨트롤러|커플링|브레이크|콘덴서|부품|포트|팬|fan)[^\n가-힣]{0,6}[가-힣]{0,2}\s?(내부|\d+\s?개소?|\d+\s?ea)?\s?교체/i,_jrPk={bearing:'베어링',fuse:'퓨즈',cell:'셀',filter:'필터',battery:'배터리',motor:'모터',belt:'벨트',seal:'실링','s/w':'스위치',relay:'릴레이',fan:'팬'};
+const _jrNeg=t=>t.replace(/(약간의\s?)?(진동|소음)(은|는|이)?\s?있(지만|으나)/g,' ').replace(/(특이\s?사항|이상\s?(유무|여부|신호)?|문제점?|누[유설수]|소음|진동|고장|fault|alarm|trip)\s*(은|는|이|가)?\s?(없|무\b|발생하지|확인\s?안)[가-힣]*/gi,' ').replace(/(정상|이상)\s?유무/g,' ').replace(/재발\s?시|발생\s?시\s?(전달|연락|통보)\S*/g,' ');
+function _jrPb(t,k){const x=_jrNeg(t),p=x.match(_jrPt),w=p&&p[1].toLowerCase(),c=p?[(_jrPk[w]||(/^[a-z]+$/.test(w)?w.toUpperCase():w))+' 교체']:[],o=k==='교체'?[...c]:[];
+  for(const [n,re] of _JRP)if(o.length<2&&re.test(x))o.push(n);if(!o.length){const y=_JRP2.find(([,re])=>re.test(x));if(y)o.push(y[0]);}return o.length?o:c;}
+function _jrHd(r,N){ // {e 설비, p 문제}
+  const j=S._jr,L=r.t.split('\n'),E=(r.e||'').split(', ').filter(Boolean),X=E.map(e=>[e,_jrRx(j).find(x=>x.n===e.replace(/ #.*$/,''))]),M=(N||[]).filter(x=>x.re),on=(M.length&&L.filter(l=>M.some(x=>x.re.test(l))))||[],C=on.length?on:L;
+  let l0=C.find(l=>_jrPb(l,r.k).length),p=l0?_jrPb(l0,r.k):[];if(!l0){l0=C[0];p=_jrPb(r.t,r.k);}
+  const at=l=>X.map(([e,x])=>[e,x,x?l.search(x.re):-1]).filter(x=>x[2]>=0),g=x=>(M.some(m=>m.n&&m.n===x[1].n)?0:/^(수배전|전동기·기동반|제어·통신)$/.test(x[1].g)?2:1);
+  let Q=at(l0).filter(x=>x[1].n!=='EOCR·과부하');if(!Q.length||Q.every(x=>g(x)===2))Q=[...Q,...at(L[0]).filter(x=>!Q.some(y=>y[0]===x[0]))];
+  let V=Q.sort((a,b)=>g(a)-g(b)||a[2]-b[2]).map(x=>x[0]);if(!V.length)V=E.filter(e=>!/^EOCR/.test(e));const T=V.length?'':_kdShort(L[0].replace(/^\([^)]*\)\s*|^\[[^\]]*\]\s*/,''),34);if(T)p=[];else if(!p.length&&r.k!=='기록')p=[r.k];
+  const nm=T||V.slice(0,2).map(e=>e.replace(/\([^)]*\)/g,'').trim()).join(', '),sd=T||/#/.test(nm)?[]:['전남측','광주측'].filter(w=>C.some(l=>l.replace(/\s(?=측)/g,'').includes(w)));
+  return {e:nm+(sd.length===1?' '+sd[0]:''),p:p.join(', ')};}
+const _jrRx=j=>j._r||(j._r=(j.rx||[]).map(([n,g,p])=>({n,g,re:new RegExp(p,'i')})));
+const _jrSet=d=>{if(d&&d.rows&&!d._c){d._c=1;d.rows.forEach(r=>{const t=_jrNoT(r.t);if(t!==r.t){r.q=_jrKey(r);r.t=t;}if(r.h)r.h=_jrNoT(r.h);});}return d;}; // 키(끝남 표시·작업 연결)는 직급 빼기 전 글로 만든 그대로
+const _jrHt=h=>esc(h.e).replace(/#\d+(?:,#\d+)*|(전남|광주)측/g,'<span class="u">$&</span>')+(h.p?` — <span class="p${/교체$/.test(h.p)?' g':''}">${esc(h.p)}</span>`:'');
+const _jrIn=(r,h,tx,m)=>`<div class="jr-d"><b>${esc(r.d)}</b>${r.s==='기록'?'':`<span class="badge ${r.s==='완료'?'b-green':'b-yellow'}">${esc(r.s)}</span>`}${/^(고장|출동|교체)$/.test(r.k)?'':`<span class="badge b-gray">${esc(r.k)}</span>`}${m?`<span>${esc(m)}</span>`:''}</div><div class="jr-h">${_jrHt(h)}</div><div class="jr-t">${esc(tx||r.t)}</div>`;
+const _jrM=(r,s)=>[r.f!=null&&_jrR()[r.f]?'이어진 기록 '+_jrR()[r.f].d:'',s===0?'호기 안 적힘':''].filter(Boolean).join(' · ');
 /* v346 설비 창 위쪽 두 칸. 📖 설명 = 종류별 설명(설비설명_v1, 이름으로 고름) + DCS 자료. 📓 고장 이력 = 이 설비의 고장·교체(일지 + 앱 고장 기록) → 점검·조작 → 같은 종류.
    한 줄에 설비가 여럿인 기록은 이 설비 말이 있는 줄만 보여 주고, 그 줄에 고장 말이 없으면 점검·조작 쪽으로 보낸다 */
 const _JRB=/이상|고장|불량|trip|트립|fault|alarm|알람|경보|파손|소손|손상|교체|안\s?됨|불가|소음|과열|고온|누유|누설|누수|누전|단선|탈락|이탈|걸림|막힘|error|fail|끊|타서|부러/i;
@@ -12208,17 +12238,34 @@ function _jrX(ids){ // 같은 설비의 다른 키까지: 대장 ↔ 회로 ↔ 
   [...X].forEach(k=>{const n=nodeById(k);if(!n)return;if(n.equipId)X.add(n.equipId);if(n.type==='bus'||n.type==='source')return;
     const p=n.type==='breaker'?null:nodeById(n.parentId);(n.type==='breaker'?nodeKids(k).filter(l=>l.type==='load'):p&&p.type==='breaker'?[p]:[]).forEach(l=>{X.add(l.id);if(l.equipId)X.add(l.equipId);});});
   [...X].forEach(k=>{const x=_dtOf(k);if(x&&!(x.q||[]).includes(k))X.add('DT'+x.no);});return [...X];}
-function _jrNm(names){const j=S._jr;if(!j||!j.rx)return [];if(!j._r)j._r=j.rx.map(([n,g,p])=>({n,g,re:new RegExp(p,'i')}));const t=names.filter(Boolean).join('\n').replace(/D\.H\b\.?/g,'DH'),H=j._r.filter(x=>x.re.test(t)),V=H.filter(x=>!/^(수배전|전동기·기동반|제어·통신)$/.test(x.g));return V.length?V:H;}
-function _jrPick(r,N){const L=r.t.split('\n'),o=[];if(L.length<2||!N.length||(r.e||'').split(', ').length<3)return '';L.forEach((l,i)=>{if(N.some(x=>x.re.test(l))){o.push(l.trim());if(/[:：]\s*$/.test(l)&&L[i+1])o.push(L[i+1].trim());}});return [...new Set(o)].join(' / ');}
+function _jrNm(names){const j=S._jr;if(!j||!j.rx)return [];_jrRx(j);const t=names.filter(Boolean).join('\n').replace(/D\.H\b\.?/g,'DH'),H=j._r.filter(x=>x.re.test(t)),V=H.filter(x=>!/^(수배전|전동기·기동반|제어·통신)$/.test(x.g));return V.length?V:H;}
+function _jrPick(r,N){const L=r.t.split('\n'),o=[];if(L.length<2||!N.length||(r.e||'').split(', ').length<3)return '';L.forEach((l,i)=>{if(N.some(x=>x.re.test(l))){o.push(l.trim());if(/[:：]\s*$/.test(l)&&L[i+1])o.push(L[i+1].trim());}});return [...new Set(o)].join('\n');}
 const _jrMine=(r,N)=>_jrFt(r)&&(_JRB.test(_jrPick(r,N)||r.t));
+/* 같은 설비 여러 대(써지빈 1~3, 컨베이어 A·B …)는 어느 것을 눌러도 한 목록 — 호기는 줄과 위 단추에. 공정 설비만(차단기·판넬·조명·공조·UPS는 []).
+   부속(_JRC: 벤트팬·로터리피더 …)은 달린 설비까지 같아야 같은 설비(써지빈 벤트팬 ≠ DR 벤트팬), 계통 이름(_JRY)만으로는 묶지 않는다 */
+const _JRC=/^(Vent Fan|Ash Silo Vent Fan|Rotary Feeder|Screw Feeder|Vibrator|Sump Pump|Transfer Pump|Circulation Pump|Air Dryer|호이스트)$/,_JRY=/^(PLB|Bed Ash 계통|Bed Material·Sand 계통|Fly Ash 계통|백필터|SNCR·SCR·암모니아|DR\(.*|활성탄.*|가성소다 Pump|DEMI·Polisher Pump|CEMS·TMS)$/;
+function _jrGs(names){const j=S._jr;if(!j||!j.rx)return [];const L=[];
+  names.filter(Boolean).map(t=>t.replace(/D\.H\b\.?/g,'DH')).forEach(t=>{let H=_jrRx(j).filter(x=>/^(연료|보일러|공기압축기|FGT|터빈|냉각수|수처리|지역난방)$/.test(x.g)&&x.re.test(t)&&!(x.n==='저장동 크레인'&&!/grab|저장|연료|반입/i.test(t)));if(H.length>1)H=H.filter(x=>x.n!=='컨베이어(기타)');
+    const C=H.filter(x=>_JRC.test(x.n)),Y=H.filter(x=>_JRY.test(x.n)),M=H.filter(x=>!C.includes(x)&&!Y.includes(x)&&!(Y.length&&x.n==='FFS Line')),o=M[0]||(C.length?Y.find(y=>y.n!=='PLB')||Y[0]:null);
+    if(C.length){if(o||C[0].n==='Rotary Feeder')L.push({H:[C[0],o].filter(Boolean),neg:!o});}else if(o)L.push({H:[o]});});
+  const has=(a,b)=>a.H.every(x=>b.H.includes(x));return L.filter((a,i)=>!L.some((b,k)=>k!==i&&has(a,b)&&(b.H.length>a.H.length||k<i)));}
+const _jrGk=G=>G.map(g=>g.H.map(x=>x.n).join('+')).sort().join('|');
+function _jrSb(G){ // 같은 설비 묶음의 계통 노드들 — 글에 설비 이름이 없어도 다른 호기에 이어진 기록까지 같은 목록에
+  const j=S._jr,n=S.tree.length+S.equipment.length;if(!j._sb||j._sbn!==n){j._sbn=n;j._sb=new Map();const E=new Map(S.equipment.map(e=>[e.id,e]));S.tree.forEach(t=>{if(t.type!=='load'&&!t.equipId)return;const k=_jrGk(_jrGs([t.name,(E.get(t.equipId)||{}).name]));if(k)(j._sb.get(k)||j._sb.set(k,[]).get(k)).push(t.id);});}
+  return j._sb.get(_jrGk(G))||[];}
+function _jrGm(r,G){const E=(r.e||'').split(', ').map(e=>e.replace(/ #.*$/,''));return G.some(({H,neg})=>E.includes(H[0].n)&&(neg?!_jrRx(S._jr).some(x=>(_JRY.test(x.n)||x.n==='Surge Bin')&&x.re.test(r.t)):H.length<2||(E.length<4?H[1].re.test(r.t):r.t.split('\n').some(l=>H.every(x=>x.re.test(l))))));}
+function _jrUn(r,G,N){const K=new Set(G.flatMap(g=>g.H).map(x=>x.n)),u=new Set();(r.e||'').split(', ').forEach(e=>{const m=e.match(/^(.*?) (#.*)$/);if(m&&K.has(m[1]))m[2].split(',').forEach(x=>/^#\d\d?$/.test(x)&&u.add(x));});
+  if(!u.size){const t=_jrPick(r,N)||r.t;['전남측','광주측'].forEach(w=>t.replace(/\s(?=측)/g,'').includes(w)&&u.add(w));}return [...u];}
+function fhU(b,u){const p=b.closest('.mt-p');b.parentNode.querySelectorAll('.chip').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b);});p.querySelectorAll('[data-u]').forEach(x=>x.style.display=!u||x.dataset.u.split(' ').includes(u)?'':'none');const m=p.querySelector('.fhm');if(m){if(u)m.open=true;m.querySelector('summary').style.display=u?'none':'';}}
 function _fhH(ids,names,own){ // {n 이 설비 고장 수, k 같은 종류 수, h}
-  const R=_jrR(),X=_jrX(ids),N=_jrNm(names),A=_jrOf(X),has=new Set(A.map(x=>x[0])),nm=new Set(N.map(x=>x.n)),no=[...new Set(X.map(k=>((nodeById(k)||{}).name||'').match(/\b(?:VCB|ACB)-(\d{3})\b/)).filter(Boolean).map(m=>m[1]))],key='fh'+X[0];if(no.length)N.push({re:new RegExp('\\b(?:VCB|ACB|LC|SC)[\\s\\-#]*(?:'+no.join('|')+')\\b','i')}); // 차단기 번호로 이어진 기록은 그 번호 줄
-  const row=([i,s])=>{const r=R[i],p=_jrPick(r,N);return _jrRow(i,s,p&&p.length>5?p:'');},F=A.filter(([i])=>_jrMine(R[i],N)).map(x=>({d:R[x[0]].d,h:row(x)})),O=A.filter(([i])=>!_jrMine(R[i],N));
-  if(own!==false)S.faults.filter(f=>X.includes(f.equipId)).forEach(f=>F.push({d:f.date||'',h:`<div class="item click" onclick="editFault('${f.id}','${f.equipId}')"><div class="t"><div class="n" style="white-space:normal">🔧 ${esc(f.content||'')}</div><div class="d" style="white-space:normal">${esc(f.date||'')} · 원인 ${esc(f.cause||'-')} · 조치 ${esc(f.action||'-')}</div></div></div>`}));
+  const R=_jrR(),G=_jrGs(names),X=_jrX(G.length?[...ids,..._jrSb(G)]:ids),N=_jrNm(names),A=_jrOf(X),has=new Set(A.map(x=>x[0])),nm=new Set(N.map(x=>x.n)),no=[...new Set(X.map(k=>((nodeById(k)||{}).name||'').match(/\b(?:VCB|ACB)-(\d{3})\b/)).filter(Boolean).map(m=>m[1]))],key='fh'+(G.length?_jrGk(G):X[0]);if(no.length)N.push({re:new RegExp('\\b(?:VCB|ACB|LC|SC)[\\s\\-#]*(?:'+no.join('|')+')\\b','i')}); // 차단기 번호로 이어진 기록은 그 번호 줄
+  const row=([i,s])=>{const r=R[i],p=_jrPick(r,N);return _jrRow(i,s,p&&p.length>5?p:'',N);},B=G.length?[...A,...R.map((r,i)=>i).filter(i=>!has.has(i)&&_jrGm(R[i],G)).map(i=>[i,1])].sort((a,b)=>b[0]-a[0]):A,F=B.filter(([i])=>_jrMine(R[i],N)).map(x=>({d:R[x[0]].d,u:G.length?_jrUn(R[x[0]],G,N):[],h:row(x)})),O=B.filter(([i])=>!_jrMine(R[i],N));
+  if(own!==false)S.faults.filter(f=>X.includes(f.equipId)).forEach(f=>F.push({d:f.date||'',u:[],h:`<div class="item click" onclick="editFault('${f.id}','${f.equipId}')"><div class="t"><div class="jr-d"><b>${esc(f.date||'')}</b><span class="badge b-gray">앱 기록</span></div><div class="jr-h">${esc(f.content||'')}</div><div class="jr-t">원인 ${esc(f.cause||'-')}\n조치 ${esc(f.action||'-')}</div></div></div>`}));
   F.sort((a,b)=>b.d.localeCompare(a.d));
-  const K=[];if(nm.size)for(let i=R.length-1;i>=0;i--)if(!has.has(i)&&(R[i].e||'').split(', ').some(e=>nm.has(e.replace(/ #.*$/,'')))&&_jrMine(R[i],N))K.push([i,1]);
+  const K=[];if(nm.size&&!G.length)for(let i=R.length-1;i>=0;i--)if(!has.has(i)&&(R[i].e||'').split(', ').some(e=>nm.has(e.replace(/ #.*$/,'')))&&_jrMine(R[i],N))K.push([i,1]);
   const fold=(k,t,L)=>L.length?`<details class="nfold"${S._jrFo===key+k||(k==='k'&&!F.length)?' open':''} ontoggle="if(this.open)S._jrFo='${key+k}';else if(S._jrFo==='${key+k}')S._jrFo=''"><summary>${t} ${L.length}</summary>${L.map(row).join('')}</details>`:'';
-  const h=F.slice(0,20).map(x=>x.h).join('')+(F.length>20?`<details class="nfold"${S._jrFo===key?' open':''} ontoggle="if(this.open)S._jrFo='${key}';else if(S._jrFo==='${key}')S._jrFo=''"><summary>나머지 ${F.length-20}건 펼치기</summary>${F.slice(20).map(x=>x.h).join('')}</details>`:'')+fold('o','점검·조작 기록',O)+fold('k','같은 종류 고장 ('+[...nm].join('·')+')',K);
+  const U={};F.forEach(x=>x.u.forEach(u=>U[u]=(U[u]||0)+1));const uk=Object.keys(U).sort((a,b)=>a.localeCompare(b,'ko',{numeric:true})),nu=F.filter(x=>!x.u.length).length,one=x=>`<div data-u="${x.u.length?x.u.join(' '):'-'}">${x.h}</div>`,ch=(u,t,n)=>`<button class="chip${u?'':' on'}" aria-pressed="${!u}" onclick="fhU(this,'${u}')">${t} ${n}</button>`;
+  const h=(uk.length>1?`<div class="dvchips fhu">${ch('','전체',F.length)}${uk.map(u=>ch(u,u,U[u])).join('')}${nu?ch('-','호기 안 적힘',nu):''}</div>`:'')+F.slice(0,20).map(one).join('')+(F.length>20?`<details class="nfold fhm"${S._jrFo===key?' open':''} ontoggle="if(this.open)S._jrFo='${key}';else if(S._jrFo==='${key}')S._jrFo=''"><summary>나머지 ${F.length-20}건 펼치기</summary>${F.slice(20).map(one).join('')}</details>`:'')+fold('o','점검·조작 기록',O)+fold('k','같은 종류 고장 ('+[...nm].join('·')+')',K);
   return {n:F.length,k:K.length,h:h||(!S._jr&&gcOn()?'<button class="btn ghost sm full" onclick="moreDataSheet()">일지 데이터 받기</button>':'<div class="empty">고장 기록 없음</div>')};}
 const _dfP=(ids,names,dts,own)=>{const f=_fhH(ids,names,own);return {n:f.n,fh:f.h,dsc:_dscH(names,dts,ids)};};
 /* v347 설비 창 위쪽 탭: 아래로 내리지 않고 한 번 눌러 고장·설명·회로·기록만 본다. P={탭:html}, 빈 탭은 안 나옴.
@@ -12239,8 +12286,8 @@ function jrOpen(i){const R=_jrR(),r=R[i];if(!r)return;
   const back=R.map((x,j)=>x.f===i?j:-1).filter(j=>j>=0),bc={'고장':'b-red','출동':'b-red','교체':'b-blue','점검·정비':'b-blue'}[r.k]||'b-gray';
   const nm=k=>{const x=nmRec(k);if(x)return nmT(x);const n=nodeById(k),e=S.equipment.find(y=>y.id===k);return n?n.name:e?e.name:'';},K=[...(r.n||[]).map(k=>[k,1]),...(r.m||[]).map(k=>[k,0])].map(([k,s])=>[k,s,nm(k)]).filter(x=>x[2]);
   const ks=(r.n||r.m||[]).join(','),sub=(t,L)=>L.length?`<div class="muted" style="margin:12px 0 2px">${t}</div>${L.map(j=>_jrRow(j)).join('')}`:'';
-  openModal(`<h3>📓 ${esc(r.e||'인수인계일지')}</h3>
-    <div class="muted">${esc([r.d,r.w].filter(Boolean).join(' · '))} <span class="badge ${bc}">${esc(r.k)}</span>${r.s==='기록'?'':` <span class="badge ${r.s==='완료'?'b-green':'b-yellow'}">${esc(r.s)}</span>`}</div>
+  openModal(`<h3 class="jr-h"><span class="jr-d"><b>${esc(r.d)}</b></span>${_jrHt(_jrHd(r))}</h3>
+    <div class="muted">${esc([r.w,(r.e||'').includes(',')?r.e:''].filter(Boolean).join(' · '))} <span class="badge ${bc}">${esc(r.k)}</span>${r.s==='기록'?'':` <span class="badge ${r.s==='완료'?'b-green':'b-yellow'}">${esc(r.s)}</span>`}</div>
     <div class="path-box" style="white-space:pre-wrap;margin-top:8px">${r.h?`<b>${esc(r.h)}</b>\n`:''}${esc(r.t)}</div>
     ${sub('뒤에 이어진 기록 (추정)',r.f!=null&&R[r.f]?[r.f]:[])}${sub('앞선 고장 (추정)',back)}${r.o!=null?sub('같은 고장 (추정)',_jrG().get(r.o).filter(j=>j!==i).reverse()):''}
     ${K.length?`<div class="muted" style="margin:12px 0 4px">설비${r.n?'':' (호기 안 적힘)'}</div><div class="row" style="flex-wrap:wrap;gap:6px">${K.slice(0,12).map(([k,,t])=>`<button class="btn ghost sm" data-kc="e" onclick="openDevice('${esc(k)}')">${esc(_kdShort(t,34))}</button>`).join('')}</div>`:''}
@@ -12248,14 +12295,14 @@ function jrOpen(i){const R=_jrR(),r=R[i];if(!r)return;
   _nvOn('jrOpen',i,r.d+' 일지');}
 /* v342 끝 기록 없는 고장: 같은 고장 묶음(o)마다 한 줄. 등록한 작업(issues.jr)이 있거나 [끝남](meta jrDone {키:날짜})이면 빠진다.
    키는 날짜+내용 — 자료를 다시 만들면 줄 번호가 바뀌기 때문. 같은 고장이 또 적히면 새 줄에는 표시가 없어 다시 나온다 */
-const _jrKey=r=>r.d+'|'+r.t.replace(/\s/g,'').slice(0,60);
+const _jrKey=r=>r.q||r.d+'|'+r.t.replace(/\s/g,'').slice(0,60);
 function _jrG(){const j=S._jr;if(!j)return new Map();if(!j._o){j._o=new Map();j.rows.forEach((r,i)=>{if(r.o!=null)(j._o.get(r.o)||j._o.set(r.o,[]).get(r.o)).push(i);});}return j._o;}
 const _jrIs=o=>{const R=_jrR(),K=new Set((_jrG().get(o)||[]).map(i=>_jrKey(R[i])));return S.issues.find(x=>x.jr&&K.has(x.jr)&&(!x.done||(x.doneDate||'')>=R[o].d));};
 const _jrEnd=o=>(_jrG().get(o)||[]).every(i=>(S._jrDn||{})[_jrKey(_jrR()[i])]);
 const _jrOpB=o=>{const w=_jrIs(o);return w?`<button class="btn ghost sm" onclick="wkOpen('${esc(w.id)}')">작업 보기</button>`:_jrEnd(o)?`<button class="btn ghost sm" onclick="jrEnd(${o},1)">끝남 되돌리기</button>`:`<button class="btn sm" onclick="jrWk(${o})">＋ 작업 등록</button><button class="btn ghost sm" onclick="jrEnd(${o})">끝남</button>`;};
 function _jrOpH(){const R=_jrR(),A=[..._jrG().keys()].sort((a,b)=>b-a).filter(o=>!_jrIs(o)),E=A.filter(_jrEnd),V=S._jrOE&&E.length?E:A.filter(o=>!_jrEnd(o));if(!A.length)return '';
   const y=_dstr(new Date(Date.now()-90*864e5)),mx=V===E?60:Math.max(V.filter(o=>R[o].d>=y).length,S._jrOM||0),n=o=>_jrG().get(o).length;
-  return `<div class="card" id="jr-op"><h2 data-kc="a">📓 일지 — ${V===E?'끝남 표시':'끝 기록 없는 고장'} <span class="cnt">${Math.min(mx,V.length)}</span></h2>${V.slice(0,mx).map(o=>`<div class="item" data-kc="a" style="flex-wrap:wrap"><div class="t click" onclick="jrOpen(${o})"><div class="n" style="white-space:normal">${esc(_jrT(R[o]))}</div><div class="d" style="white-space:normal">${esc([R[o].d,R[o].e,_jrS(R[o]),n(o)>1?n(o)+'번 적힘':''].filter(Boolean).join(' · '))}</div></div><div class="row" style="gap:6px;width:100%;margin-top:6px">${_jrOpB(o)}</div></div>`).join('')}
+  return `<div class="card" id="jr-op"><h2 data-kc="a">📓 일지 — ${V===E?'끝남 표시':'끝 기록 없는 고장'} <span class="cnt">${Math.min(mx,V.length)}</span></h2>${V.slice(0,mx).map(o=>`<div class="item" data-kc="a" style="flex-wrap:wrap"><div class="t click" onclick="jrOpen(${o})">${_jrIn(R[o],_jrHd(R[o]),'',[_jrM(R[o]),n(o)>1?n(o)+'번 적힘':''].filter(Boolean).join(' · '))}</div><div class="row" style="gap:6px;width:100%;margin-top:6px">${_jrOpB(o)}</div></div>`).join('')}
     <div class="row" style="gap:6px;margin-top:8px">${V.length>mx?`<button class="btn ghost sm grow" onclick="S._jrOM=${mx+40};render()">더 보기 (${mx}/${V.length})</button>`:''}${E.length?`<button class="btn ghost sm" onclick="S._jrOE=!S._jrOE;render()">${V===E?'끝 기록 없는 고장':'끝남 '+E.length}</button>`:''}</div></div>`;}
 async function jrEnd(o,undo){const R=_jrR(),D={...S._jrDn};(_jrG().get(o)||[]).forEach(i=>{const k=_jrKey(R[i]);if(undo)delete D[k];else D[k]=todayStr();});
   await dbPut('meta',{id:'jrDone',v:D});S._jrDn=D;closeModal();render();toast(undo?'되돌림':'끝남 — 목록 아래 [끝남]에서 되돌리기');}
