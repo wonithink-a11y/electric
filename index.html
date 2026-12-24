@@ -604,7 +604,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v350'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v351'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -12356,7 +12356,8 @@ const _dfP=(ids,names,dts,o={})=>{const f=_fhH(ids,names,o.own,o.ex);return {n:f
    _ref(키들) → {g Map(종류 → 도면 줄[]), miss Map(파일 이름 → 종류, 문서함에 없는 것), lg 로직 카드[], al 경보 순번[], B 회로[]} · 설비 창 설명·도면 탭 = _refH, 다른 창 = relBox */
 const _REF_K=['벤더프린트','단선도','로직도','루프도','스키매틱','ST 도면','설명서','붙인 문서'],_DTR={vendor:'벤더프린트',logic:'로직도',loop:'루프도'};
 const _isVp=d=>d&&/vend|^crane schem|ACB SCHEMATIC DIAGRAM/i.test(d.name||'');
-function _dtDoc(f){const m=f.match(/\d{3}-\d-[A-Z]-VP-[A-Z]-\d{3}(?:-\d{3})?(?!\d)/);return dcsDocFor(f.replace(/\.[^.]+$/,''))||(m&&dcsDocFor(m[0]))||null;} // DCS 자료 파일 이름 → 문서함(파일 이름이나 도면번호가 같으면)
+const _dtFn=f=>String(f).replace(/\.[a-z0-9]+$/i,'').replace(/[★\s]/g,'').toLowerCase(); // ★·띄어쓰기·확장자는 빼고 비교
+function _dtDoc(f){const m=f.match(/\d{3}-\d-[A-Z]-VP-[A-Z]-\d{3}(?:-\d{3})?(?!\d)/);return S.docs.find(d=>_dtFn(d.name)===_dtFn(f))||dcsDocFor(f.replace(/\.[^.]+$/,''))||(m&&dcsDocFor(m[0]))||null;} // DCS 자료 파일 이름 → 문서함(파일 이름이나 도면번호가 같으면)
 let _alC=null;
 function _alIx(){const T=S._trg&&S._trg.items||[],k=[S.tree.length,(S.logic||[]).length,T.length].join();if(_alC&&_alC.k===k)return _alC.m;const m=new Map(),add=(a,i)=>{(m.get(a)||m.set(a,new Set()).get(a)).add(i);};
   T.forEach((x,i)=>{_trgCir(x).forEach(y=>add(y.n.id,i));(x.lg||[]).forEach(t=>add('#'+t,i));(x.eq||[]).forEach(e=>add(e,i));});_alC={k,m};return m;}
@@ -12375,7 +12376,7 @@ function _ref(ids,dts,cards){
     dcsFind(t).slice(0,12).forEach(x=>{const it=_dwgItem(x.no);put(/^루프/.test(it.title)?'루프도':'로직도',it);});
     S.docs.forEach(d=>(d.pages||[]).forEach((T,i)=>{const j=T.indexOf(t);if(j>=0&&!/\d/.test(T[j+t.length]||''))put(d.kind||'붙인 문서',{d,page:i+1,no:d.docNo||'',title:d.title});}));});
   const D=new Set(dts||[]);X.forEach(k=>{const x=/^DT\d/.test(k)&&S._dt&&S._dt.items.find(y=>'DT'+y.no===k);if(x)D.add(x);});
-  D.forEach(x=>Object.entries(x.d||{}).forEach(([k,fs])=>fs.forEach(f=>{const d=_dtDoc(f),ti=d?-1:((S._trg&&S._trg.docs)||[]).findIndex(y=>y.f===f);put(_DTR[k]||'설명서',{d,trg:ti>=0?ti:null,no:f,title:d?d.title:f.replace(/\.[^.]+$/,'')});})));
+  D.forEach(x=>Object.entries(x.d||{}).forEach(([k,fs])=>fs.forEach(f=>{const d=_dtDoc(f),ti=d?-1:((S._trg&&S._trg.docs)||[]).findIndex(y=>_dtFn(y.f)===_dtFn(f));put(_DTR[k]||'설명서',{d,trg:ti>=0?ti:null,no:f,title:d?d.title:ti>=0?S._trg.docs[ti].k:f.replace(/\.[^.]+$/,'')});})));
   return {g,miss,lg:[...lg],al:[...al].sort((a,b)=>a-b),B};
 }
 const _refN=R=>[...R.g.values()].reduce((a,L)=>a+L.length,0);
