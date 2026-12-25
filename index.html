@@ -605,7 +605,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v363'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v364'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -1919,7 +1919,7 @@ function _rpNow(){const ts=todayStr(),cy=+ts.slice(0,4);return _rpL().flatMap(c=
 async function rpDone(id,y){const c=S.checklists.find(x=>x.id===id);if(!c)return;const l=_rpLg(c,y);
   if(l)await removeRec('checklogs',l.id);else await saveRec('checklogs',{id:uid(),chkId:id,period:y+'-R',date:todayStr(),name:c.name+' 시행보고',cycle:c.cycle});
   render();toast(l?'시행보고 취소':'시행보고 완료: '+c.name);}
-function rpOpen(id,y){if(!y)[id,y]=id.split('|');y=+y;const c=S.checklists.find(x=>x.id===id);if(!c||!c.rp)return;const go=_rpGo(c,y),H=Object.entries(c.rh||{}).sort().reverse(),md=v=>v?mdShort('2000-'+v):'';
+function rpOpen(id,y){if(!y)[id,y]=id.split('|');y=+y;const c=S.checklists.find(x=>x.id===id);if(!c||!c.rp)return;const go=_rpGo(c,y),H=Object.entries(c.rh||{}).sort().reverse(),md=v=>/^\d\d-\d\d$/.test(v)?mdShort('2000-'+v):v||'';
   openModal(`<h3>${esc(c.name)}</h3><div class="muted">${RP_K[c.kd]||''}${c.pr?' · '+esc(c.pr):''}${c.kd==='c'?' · 추정가격내역서 · 과업내용서(규격서) · 특수조건 · 예산 확인':''}</div>
     <label>${y}년 시행보고</label><input id="rp-d" type="date" value="${_rpD(c,y)}">
     <label>준비 시작 (몇 개월 전)</label><input id="rp-l" type="number" inputmode="numeric" min="1" max="12" value="${esc(c.ld||1)}">
@@ -6706,7 +6706,7 @@ function vInspLaw(){
     ${list.map(i=>`
       <div class="item click" onclick="openInsp('${i.id}')">
         <div class="t"><div class="n">${esc(i.name)}</div>
-        <div class="d">${esc(i.nextDue||'일정 미정')} · 주기 ${esc(i.cycle)} · ${esc(i.law||'')}</div></div>
+        <div class="d">${esc(i.nextDue||'일정 미정')}${i.cycle?' · 주기 '+esc(i.cycle):''}${i.law?' · '+esc(i.law):''}</div></div>
         ${ddayBadge(i.dd)}
       </div>`).join('')||'<div class="empty">더보기 &gt; 초기 데이터 가져오기로 일정을 불러오세요</div>'}
     <button class="btn ghost sm full" onclick="editInsp()">+ 검사 추가</button>
