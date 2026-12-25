@@ -605,7 +605,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v367'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v368'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -1626,14 +1626,14 @@ const _FAB='<button class="fab" onclick="fabMenu()" aria-label="새로 작성">�
 function vHome(){
   const tab=!S.homeTab||S.homeTab==='cal'?'all':S.homeTab;
   const chip=(v,l)=>`<button class="chip ${tab===v?'on':''}" onclick="S.homeTab='${v}';S._selDay=null;render()">${l}</button>`;
-  const body=S._selDay?homeDayHtml(S._selDay):tab==='all'?homeAllHtml():tab==='issue'?homeIssuesCard():tab==='todo'?homeTodoTab():tab==='hist'?homeHistHtml():homeInspTab();
+  const body=S._selDay?homeDayHtml(S._selDay):tab==='all'?homeAllHtml():tab==='issue'?homeIssuesCard():tab==='todo'?homeTodoTab():tab==='hist'?homeHistHtml():tab==='prep'?prepCard():tab==='bud'?budCard():homeInspTab();
   return `
   ${_FAB}
   ${emptyStateCard()}
   ${homeSumHtml()}
   ${quickBarHtml()}
   <div class="pc-2"><div>${S._calFull?calHtml():S._calMonth?weekCalHtml():twoWeekHtml()}</div><div><div class="chips subtab">
-    ${chip('all','전체')}${chip('todo','할일')}${chip('issue','작업')}${chip('week','점검·검사')}
+    ${chip('all','전체')}${chip('todo','할일')}${chip('issue','작업')}${chip('week','점검·검사')}${chip('prep','준비'+_cnB(_prepL().c))}${_budOn()||tab==='bud'?chip('bud','예산'+_cnB(_budN())):''}
   </div>
   ${body}
   ${tab==='hist'||S._selDay?'':`<button class="btn ghost sm full" style="margin-top:8px" onclick="S.homeTab='hist';render()">✓ 완료한 일 보기 ›</button>`}</div></div>
@@ -1756,7 +1756,7 @@ function homeAllHtml(){
     +sec('📋 이번주 점검·검사',wkInsp.length+wkChk.length,wkInsp.map(_inspRow).join('')+wkChk.map(_chkRow).join(''))
     +sec(soon.some(i=>i.dd<0)?'🗓️ 법정검사 — 기한 초과·30일 이내':'🗓️ 다가오는 법정검사 (D-30)',soon.length,soon.map(i=>`<div class="item click" onclick="go('insp')">
       <div class="t"><div class="n">${esc(i.name)}</div><div class="d">${esc(i.nextDue)} · ${esc(i.cycle||'')}</div></div>${ddayBadge(i.dd)}</div>`).join(''));
-  return (out||'<div class="card"><div class="empty">오늘·이번주 일정 없음 👍</div></div>')+smCard()+prepCard()+budCard()
+  return (out||'<div class="card"><div class="empty">오늘·이번주 일정 없음 👍</div></div>')+smCard()
     +`<div class="row" style="gap:8px"><button class="btn ghost sm grow" onclick="openDay('${ts}')">＋ 할 일</button><button class="btn ghost sm grow" onclick="editIssue()">＋ 작업</button></div>`;
 }
 const _issCmp=(a,b)=>(a.due||'9999').localeCompare(b.due||'9999');
@@ -1904,8 +1904,11 @@ const _budRow=(x,y)=>{const v=_budS(x.id,y),b=(k,l)=>`<button class="chip${v===k
 async function budSet(id,y,v){const B=_yp().bud,k=id+'|'+y;if(B[k]===v)delete B[k];else B[k]=v;await _ypS();const m=$('#modal-root .modal');render();if(m&&_nv.cur&&_nv.cur.f==='budOpen')budOpen(y);}
 function budOpen(y){const L=_budL(y);openModal(`<h3>💰 ${y}년 예산에 넣을 것 <span class="cnt">${L.filter(x=>_budS(x.id,y)).length}/${L.length}</span></h3>${L.map(x=>_budRow(x,y)).join('')||'<div class="empty">없음</div>'}
     <div class="row" style="margin-top:12px"><button class="btn ghost sm" onclick="editInsp()">＋ 추가</button><div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);_nvOn('budOpen',y,y+'년 예산');}
-function budCard(){const n=new Date(),y=n.getFullYear()+1;if(n.getMonth()+1<BUD_M)return '';const L=_budL(y).filter(x=>!_budS(x.id,y)),no=!_yp().oh[y];
-  return L.length||no?`<div class="card"><h2>💰 ${y}년 예산에 넣을 것 <span class="cnt">${L.length}건</span></h2>${no?`<button class="btn sm full" onclick="ohOpen(${y})">🔧 ${y}년 오버홀 기간 정하기</button>`:''}${L.map(x=>_budRow(x,y)).join('')}<button class="btn ghost sm full" onclick="budOpen(${y})">전체 보기</button></div>`:'';}
+const _budY=()=>new Date().getFullYear()+1,_budOn=()=>new Date().getMonth()+1>=BUD_M,_budN=()=>_budL(_budY()).filter(x=>!_budS(x.id,_budY())).length,_cnB=n=>n?` <b>${n}</b>`:''; // v368: 첫 화면 탭 '예산'(9~12월)·'준비'
+function budCard(){const y=_budY(),A=_budL(y),L=A.filter(x=>!_budS(x.id,y)),D=A.filter(x=>_budS(x.id,y));
+  return `<div class="card"><h2>💰 ${y}년 예산에 넣을 것 <span class="cnt">${L.length}건</span></h2>${_yp().oh[y]?'':`<button class="btn sm full" onclick="ohOpen(${y})">🔧 ${y}년 오버홀 기간 정하기</button>`}${L.map(x=>_budRow(x,y)).join('')||`<div class="empty">${A.length?'모두 정함':'없음'}</div>`}
+    ${D.length?`<details${S._budO?' open':''} ontoggle="S._budO=this.open?1:0"><summary style="cursor:pointer;padding:8px 0;font-weight:600">정한 것 ${D.length}</summary>${D.map(x=>_budRow(x,y)).join('')}</details>`:''}
+    <button class="btn ghost sm full" onclick="editInsp()">＋ 추가</button></div>`;}
 const _ldD=i=>(+i.lead||2)*30.5; // 검사별 미리 알림(개월, 비우면 2)
 /* v359 준비할 작업: 업무 rp = 시행보고 때 {md:'월-일'} | {oh:오버홀 시작 며칠 전(음수), md:그 해 오버홀이 없을 때}, ld 준비 개월, kd 'c' 공사·용역 | 's' 시험·점검·계획,
    rh 지난 실적 {연도:[시행보고,계약,착공,끝]}(문서대장). 시행보고 ld개월 전부터 120일 지날 때까지 오늘 화면에, 시행보고를 하면(checklogs 'YYYY-R') 또는 rh에 그 해 시행보고가 있으면 빠진다. 자료 준비시기_v1 */
@@ -1928,14 +1931,15 @@ function rpOpen(id,y){if(!y)[id,y]=id.split('|');y=+y;const c=S.checklists.find(
     <div class="row" style="margin-top:12px"><button class="btn ghost sm" onclick="closeModal();rpDone('${esc(id)}',${y})">${_rpLg(c,y)?'시행보고 취소':'✓ 시행보고 함'}</button><div class="grow"></div><button class="btn ghost sm" onclick="closeModal()">닫기</button><button class="btn sm" onclick="rpSave('${esc(id)}',${y})">저장</button></div>`);_nvOn('rpOpen',id+'|'+y,c.name);}
 async function rpSave(id,y){const c=S.checklists.find(x=>x.id===id),d=$('#rp-d').value,s=c.rp.oh!==undefined&&_yp().oh[y];if(!d||(!s&&+d.slice(0,4)!==y)){toast(y+'년 날짜를 고르세요');return;}
   c.rp=s?{...c.rp,oh:_dGap(s,d)}:{...c.rp,md:d.slice(5)};c.ld=Math.min(12,Math.max(1,Math.round(+$('#rp-l').value||1)));await saveRec('checklists',c);closeModal();render();toast('저장 완료');}
-function prepCard(){ // 다음 달·다다음 달에 시작하는 업무(지난달부터 이어진 것은 뺌) + 미리 알림에 든 검사
+function _prepL(){ // 다음 달·다다음 달에 시작하는 업무(지난달부터 이어진 것은 뺌) + 미리 알림에 든 검사
   const n=new Date(),M=[1,2].map(k=>{const d=new Date(n.getFullYear(),n.getMonth()+k,1),m=d.getMonth()+1,y=d.getFullYear();return [m,planItems(m,y).filter(c=>!c.rp&&!_chM(c,m===1?y-1:y).includes((m+10)%12+1)),y];}),
     O=[n.getFullYear(),n.getFullYear()+1].map(y=>[y,dday(_yp().oh[y]||'')]).filter(([y,d])=>d!==null&&d>0&&d<=183);
-  const I=S.inspections.map(i=>({...i,dd:dday(i.nextDue)})).filter(i=>i.dd!==null&&i.dd>30&&i.dd<=_ldD(i)).sort((a,b)=>a.dd-b.dd),P=_rpNow(),c=O.length+I.length+P.length+M.reduce((s,x)=>s+x[1].length,0);if(!c)return '';
+  const I=S.inspections.map(i=>({...i,dd:dday(i.nextDue)})).filter(i=>i.dd!==null&&i.dd>30&&i.dd<=_ldD(i)).sort((a,b)=>a.dd-b.dd),P=_rpNow(),c=O.length+I.length+P.length+M.reduce((s,x)=>s+x[1].length,0);return {M,O,I,P,c};}
+function prepCard(){const {M,O,I,P,c}=_prepL();
   return `<div class="card"><h2>🔔 미리 준비 <span class="cnt">${c}건</span></h2>${O.map(([y,d])=>`<div class="item click" onclick="ohOpen(${y})"><div class="t"><div class="n">🔧 ${y}년 오버홀</div><div class="d">${_ohT(y)}</div></div>${ddayBadge(d)}</div>`).join('')}${I.map(i=>`<div class="item click" onclick="openInsp('${i.id}')"><div class="t"><div class="n" style="white-space:normal">${esc(i.name)}</div><div class="d">${esc(i.nextDue)}${i.cycle?' · '+esc(i.cycle):''}${_budS(i.id,+i.nextDue.slice(0,4))==='miss'?' · <b style="color:var(--danger)">예산 빠짐</b>':''}</div></div>${ddayBadge(i.dd)}</div>`).join('')}
     ${['c','s'].map(k=>{const L=P.filter(x=>x.c.kd===k);return L.length?`<div class="fp-h">${RP_K[k]} 준비 ${L.length}</div>${L.map(({c,y,d})=>{const go=_rpGo(c,y);return `<div class="item"><div class="chk" role="button" aria-label="시행보고 함" onclick="rpDone('${esc(c.id)}',${y})"></div><div class="t click" onclick="rpOpen('${esc(c.id)}',${y})"><div class="n" style="white-space:normal">${esc(c.name)}</div><div class="d">시행보고 ${mdShort(d)} · 준비 ${+c.ld||1}달${go?' · 착공 '+mdShort(go)+'쯤':''}</div></div>${ddayBadge(dday(d))}</div>`;}).join('')}`:'';}).join('')}
     ${M.map(([m,L,y],k)=>L.length?`<details${k?'':' open'}><summary style="cursor:pointer;padding:8px 0;font-weight:600">${m}월 시작 ${L.length}</summary>${L.map(c=>`<div class="item click" onclick="S._planMonth=${m};go('chk')"><div class="t"><div class="n" style="white-space:normal">${esc(c.name)}</div><div class="d" style="white-space:normal">${esc(_chD(c,m,y))}</div></div></div>`).join('')}</details>`:'').join('')}
-    <button class="btn ghost sm full" onclick="ypOpen()">📅 한 해 보기</button></div>`;}
+    ${c?'':'<div class="empty">없음</div>'}<button class="btn ghost sm full" onclick="ypOpen()">📅 한 해 보기</button></div>`;}
 function ypOpen(y){
   const n=new Date(),cy=n.getFullYear(),cm=y&&y!==cy?0:n.getMonth()+1;y=y||cy;const oh=_yp().oh[y]||'',om=+oh.slice(5,7),oe=_yp().ohe[y]||oh,oz=oe.slice(0,4)>String(y)?12:+oe.slice(5,7),mm=[...Array(12)].map((_,i)=>i+1),g=DEPTS[S._dept]||'elec';
   const row=(t,sub,f,oc)=>`<tr${oc?` onclick="${oc}"`:''}><th><b>${esc(t)}</b>${sub||''}</th>${mm.map(m=>{const v=f(m);return `<td class="${v?v===2?'yp-ok':v===3?'yp-pre':'yp-on':''}${m===cm?' yp-now':''}">${v===2?'✓':''}</td>`;}).join('')}</tr>`,
