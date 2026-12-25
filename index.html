@@ -404,7 +404,7 @@ mark{background:var(--warn);color:#111;border-radius:3px;padding:0 1px}
 .pw-b{flex:none;width:9px;height:9px;background:var(--ok);border:1.5px solid var(--ok);display:inline-block}.pw-b.no{background:none;border:1.5px dashed var(--danger)}.pw-t{flex:none;width:16px;height:10px;margin:0 1px;background:radial-gradient(circle at 5px 5px,transparent 3px,var(--dim) 3.4px,var(--dim) 4.8px,transparent 5.2px),radial-gradient(circle at 11px 5px,transparent 3px,var(--dim) 3.4px,var(--dim) 4.8px,transparent 5.2px)}
 .pw-l{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--dim);margin:0 0 6px}.pw-l span{display:inline-flex;align-items:center;gap:4px}.pw-p{align-items:center;margin-top:8px}.pw-p>*{flex:none}.pw-a{color:var(--dim);font-style:normal}.pw-c{font-weight:600}.pw-alt{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--dim);margin-top:6px}
 .pw-n{flex:none;min-width:34px;font-size:12.5px;font-weight:600;color:var(--ok)}.pw-n.off{color:var(--dim)}.ast-h{grid-column:1/-1}.kd-c .tdia-box{height:min(68vh,760px)}
-.pf-cv svg{display:block;height:auto}.ov-c{padding:8px}.ov-c .pf-cv{max-height:none}.ov-g{display:flex;flex-wrap:wrap;gap:0 12px;align-items:flex-start}.ov-g>.ov-c{flex:1.6 1 520px;min-width:0}.ov-g>div:last-child{flex:1 1 300px;min-width:0}.ov-c .pf-cv svg{max-width:680px;margin:0 auto}.ov-t{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;margin-bottom:8px}.ov-t button{min-height:46px;padding:4px 2px;border-radius:10px;font-size:13.5px;font-weight:700;line-height:1.15;background:var(--panel2,transparent);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line),inset 0 -4px 0 var(--oc)}.ov-t button[aria-pressed=true]{background:var(--oc);color:#fff;box-shadow:none;text-shadow:0 1px 2px rgba(0,0,0,.45)}.pf-sh{cursor:pointer}
+.pf-cv svg{display:block;height:auto}.ov-c{padding:8px}.ov-c .pf-cv{max-height:none}.ov-g{display:flex;flex-wrap:wrap;gap:0 12px;align-items:flex-start}.ov-g>.ov-c{flex:1.6 1 520px;min-width:0}.ov-g>div:last-child{flex:1 1 300px;min-width:0}.ov-c .pf-cv svg{max-width:680px;margin:0 auto}.ov-t{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}.ov-t button{min-height:46px;padding:4px 2px;border-radius:10px;font-size:13.5px;font-weight:700;line-height:1.15;background:var(--panel2,transparent);color:var(--txt);box-shadow:inset 0 0 0 1px var(--line),inset 0 -4px 0 var(--oc)}.ov-t button[aria-pressed=true]{background:var(--oc);color:#fff;box-shadow:none;text-shadow:0 1px 2px rgba(0,0,0,.45)}.pf-sh{cursor:pointer}
 @keyframes pfflow{to{stroke-dashoffset:-28}}@keyframes pfspin{to{transform:rotate(360deg)}}@keyframes pffl{0%,100%{transform:scaleY(1);opacity:1}50%{transform:scaleY(.8);opacity:.75}}
 .pf-fl{stroke-dasharray:2 12;animation:pfflow 1.2s linear infinite}.pf-spin{transform-box:fill-box;transform-origin:center;animation:pfspin 2.6s linear infinite}.pf-flame{transform-box:fill-box;transform-origin:50% 100%;animation:pffl .9s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.pf-fl,.pf-spin,.pf-flame{animation:none}}.pf-sh:hover{filter:drop-shadow(0 0 4px rgba(37,99,201,.55))}
@@ -604,7 +604,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v353'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v354'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -3943,7 +3943,7 @@ const PF_SYM={
 };
 /* 공정선 [색, 굵기, 이름] — 범례에 쓴 것만 나온다 */
 const PF_LC={solid:['#8a6a46',3,'고체'],fuel:['#8a5a2b',3.2,'연료(SRF)'],air:['#2f9e6a',2.4,'공기'],gas:['#8b95a1',7,'연소가스'],chem:['#a24a9a',2,'약품'],water:['#1d4fd0',2.6,'급수·물'],
-  hsteam:['#d92b2b',3.2,'주증기(고온)'],steam:['#f08a00',2.8,'스팀'],xsteam:['#cfa81c',2.8,'배기 증기'],cond:['#2ba6ec',2.6,'복수'],dh:['#0f9d7a',2.6,'지역난방수'],gash:['#d9593b',7,'고온 가스'],oil:['#b7791f',2.4,'윤활유'],ash:['#6f7782',2.8,'재'],cw:['#178a9c',2.4,'냉각수'],ng:['#d48a00',2.2,'천연가스'],elec:['#5b4bc4',2,'전기']};
+  hsteam:['#d92b2b',3.2,'주증기(고온)'],steam:['#f08a00',2.8,'스팀'],xsteam:['#cfa81c',2.8,'배기 증기'],cond:['#2ba6ec',2.6,'복수'],dh:['#0f9d7a',2.6,'지역난방수'],dhs:['#d92b2b',2.8,'지역난방 공급'],ww:['#8a6a46',2.6,'폐수'],gash:['#d9593b',7,'고온 가스'],oil:['#b7791f',2.4,'윤활유'],ash:['#6f7782',2.8,'재'],cw:['#178a9c',2.4,'냉각수'],ng:['#d48a00',2.2,'천연가스'],elec:['#5b4bc4',2,'전기']};
 const _pfW={gas:['#5d6672','#d5dbe1'],gash:['#b8432a','#f59a80']}; // 두꺼운 가스 통로 [테두리, 속]
 /* v337 설비 색 — 무엇이 지나가는 설비인지. [어두운 쪽, 밝은 쪽, 그늘] 또는 {v:[위→아래 색]} */
 const PF_TN={red:['#dd6a60','#ffe6e2','#c8493f'],ora:['#f0a24a','#fff1dc','#de8420'],blu:['#5b87e2','#e4edff','#3a64c6'],sky:['#58b6ec','#e4f5ff','#3496d2'],grn:['#5cbc90','#e5f8ee','#3a9a6f'],brn:['#bd8c5d','#f7eadb','#9d6b40'],yel:['#e6c24a','#fff8da','#cda424'],pur:['#9a8ae0','#eeeaff','#7a69c8'],gry:['#a3adb8','#f4f6f8','#8e99a5'],dk:['#5d6771','#c9d0d7','#474f58'],
@@ -4006,10 +4006,10 @@ function ovFlowGo(fid,it){const f=S._flows.find(x=>x.id===fid);if(!f)return;clos
   const q=it&&((f.view||{}).shapes||[]).find(x=>x.it===it);if(q)setTimeout(()=>{const sv=document.getElementById('pf-svg'),c=sv&&sv.closest('.pf-cv');if(!c)return;const k=sv.getBoundingClientRect().width/+sv.dataset.w,Y=()=>sv.getBoundingClientRect().top+(q.y+q.h/2)*k;c.scrollLeft=(q.x+q.w/2)*k-c.clientWidth/2;c.scrollTop=(q.y+q.h/2)*k-c.clientHeight/2;if(Y()>innerHeight-160)scrollBy(0,Y()-innerHeight*.55);},80);} // v340 찾는 설비가 가운데 오게
 function ovOpen(id){
   const q=_ov().shapes.find(x=>x.it===id),to=S._flOv.find(o=>o.id===q.to);if(to&&!q.go.length){ovTab(q.to);return;}
-  const L=_ovGo(q),ko=nmLang()==='ko',live=energizedSet([],{normal:true}),sy=((S._nm||{}).sys||[]).find(x=>x[0]===q.sys),F=[...new Set(L.map(o=>o.f))],dfP=_dfP(L.flatMap(o=>_pfIds(o.x)),[q.en,q.ko,...L.map(o=>o.x.name)],[...new Set(L.flatMap(o=>_pfDt(o.x)))],{sub:L.flatMap(o=>o.x.parts||(o.x.node||(o.x.eq||[]).length?[{name:o.x.name,node:o.x.node,eq:(o.x.eq||[])[0]}]:[]))});
+  const L=_ovGo(q),ko=nmLang()==='ko',live=energizedSet([],{normal:true}),sy=((S._nm||{}).sys||[]).find(x=>x[0]===q.sys),F=[...new Set(L.map(o=>o.f))],dfP=_dfP(L.flatMap(o=>_pfIds(o.x)),[q.en,q.ko,...L.map(o=>o.x.name)],[...new Set(L.flatMap(o=>_pfDt(o.x)))],{jn:_pfJn(L.map(o=>o.x)),sub:L.flatMap(o=>o.x.parts||(o.x.node||(o.x.eq||[]).length?[{name:o.x.name,node:o.x.node,eq:(o.x.eq||[])[0]}]:[]))});
   openModal(`<h3 style="margin-bottom:2px">${esc(ko?q.ko:q.en)}</h3><div style="font-size:13px;margin-bottom:8px">${esc(ko?q.en:q.ko)}</div>
     ${mTabs('o'+id,{base:`<div class="row" style="gap:6px;flex-wrap:wrap;margin:8px 0">${to?`<button class="btn sm" onclick="ovTab('${to.id}')">${esc(ko?to.ko:to.en)} 화면 ›</button>`:''}${F.map(f=>{const a=L.filter(o=>o.f===f);return `<button class="btn sm" onclick="ovFlowGo('${f.id}','${a.length===1?esc(a[0].x.id):''}')">${icx('🔀')} ${esc(f.name)}</button>`;}).join('')}${sy?`<button class="btn ghost sm" onclick="closeModal();S._findTab='sys';astPick('sys','${sy[0]}')">${esc(ko?sy[1]:sy[2])} 목록</button>`:''}</div>
-    <div class="tkid-list">${L.map(o=>{const n=o.x.node||((o.x.parts||[]).find(p=>p.node)||{}).node,b=n&&_pfBrk(n);return `<div class="tkid" onclick="flowItem('${esc(o.f.id)}',${o.si},${o.k})"><span class="tkid-ic">${_pfEl(o.x)?n?live.has(n)?'🟢':'⚪':'○':''}</span><span class="tkid-nm"><span>${esc(o.x.name)}${_ptB(_ptN(_pfIds(o.x),[o.x.name,o.x.t2,...(o.x.parts||[]).flatMap(p=>[p.name,_ptE(p).name])]))}</span><span class="tpath-meta">${esc([_pfSub(o.x),b].filter(Boolean).join(' · '))}</span></span><span class="tkid-arr">›</span></div>`;}).join('')}</div>`,fh:dfP.fh,rec:dfP.ins,dsc:dfP.dsc},{fh:dfP.n,rec:dfP.m},L.flatMap(o=>_pfIds(o.x)),()=>ovOpen(id))}`);
+    <div class="tkid-list">${L.map(o=>{const n=o.x.node||((o.x.parts||[]).find(p=>p.node)||{}).node,b=n&&_pfBrk(n);return `<div class="tkid" onclick="flowItem('${esc(o.f.id)}',${o.si},${o.k})"><span class="tkid-ic">${_pfEl(o.x)?n?live.has(n)?'🟢':'⚪':'○':''}</span><span class="tkid-nm"><span>${esc(o.x.name)}${_ptB(_ptN(_pfIds(o.x),o.x.jn||[o.x.name,o.x.t2,...(o.x.parts||[]).flatMap(p=>[p.name,_ptE(p).name])]))}</span><span class="tpath-meta">${esc([_pfSub(o.x),b].filter(Boolean).join(' · '))}</span></span><span class="tkid-arr">›</span></div>`;}).join('')}</div>`,fh:dfP.fh,rec:dfP.ins,dsc:dfP.dsc},{fh:dfP.n,rec:dfP.m},L.flatMap(o=>_pfIds(o.x)),()=>ovOpen(id))}`);
 }
 function pfHL(fid,k){S._pfHL=S._pfHL||{};S._pfHL[fid]=S._pfHL[fid]===k?'':k;_flRender();} // 같은 것을 다시 누르면 전체
 function _pfEqs(x){ // 이 박스의 모터들(부속 우선, 같은 id 한 번만)
@@ -4036,6 +4036,7 @@ function flowHtml(f,zid){
   });
   return h+(f.src?`<div class="muted" style="margin-top:12px">순서 근거: ${esc(f.src)}</div>`:'');
 }
+const _pfJn=(L,nm)=>L.some(x=>x.jn)?[...new Set(L.flatMap(x=>x.jn||[x.name,x.t2]))]:nm; // v354 일지에서 찾을 이름(자료의 jn). [] = 번호로 이어진 기록만
 const _pfIds=x=>[x.node,...(x.eq||[]),...(x.parts||[]).flatMap(p=>[p.eq,p.node]),x.dcs!=null&&'DT'+x.dcs].filter(Boolean);
 const _pfDt=x=>[...new Set([..._dtsOf(x.node,...(x.eq||[])),...(S._dt?S._dt.items.filter(y=>y.no===x.dcs):[])])];
 function flowItem(fid,si,ii){
@@ -4050,7 +4051,7 @@ function flowItem(fid,si,ii){
   const rows=(x.parts||[]).length?x.parts.map(p=>{const e=p.eq&&(S.equipment||[]).find(q=>q.id===p.eq);return e||p.node?eqRow(e,p.name,p.node):'';}).join('')
     :_pfEqs(x).map(e=>eqRow(e,'',(x.eq||[]).length===1?x.node:'')).join('');
   const own=(x.parts||[]).length&&(x.eq||[]).map(id=>(S.equipment||[]).find(e=>e.id===id)).filter(e=>e&&!x.parts.some(p=>p.eq===e.id));
-  const dfP=_dfP(_pfIds(x),[x.name,x.t2],_pfDt(x),{sub:x.parts||[]});
+  const dfP=_dfP(_pfIds(x),[x.name,x.t2],_pfDt(x),{jn:x.jn,sub:x.parts||[]});
   openModal(`<h3>${esc(x.name)}</h3>
     <div class="muted">${esc(f.name)} · ${si+1}단계 ${esc(s.name)}${x.sub?' · '+esc(x.sub):''}</div>
     ${s.note?`<div class="section-note">${esc(s.note)}</div>`:''}
@@ -12372,7 +12373,7 @@ const _ptE=p=>S.equipment.find(e=>e.id===p.eq)||{};
 function _subOf(ids){for(const f of S._flows||[])for(const s of f.steps)for(const x of s.items)if((x.parts||[]).length>1&&(ids.includes(x.node)||(x.eq||[]).some(k=>ids.includes(k))))return x.parts;return [];} // 카드로 열어도 흐름 상자의 부속을 쓴다
 function _subH(P,self){const V=[...new Map(P.filter(p=>(p.eq||p.node)&&!(self.length<4&&(self.includes(p.eq)||self.includes(p.node)))).map(p=>[p.eq||p.node,p])).values()];
   return V.length?`<div class="ref-g"><div class="ref-h">하부설비 ${V.length}</div>${V.map(p=>{const e=_ptE(p),nd=p.node&&nodeById(p.node),d=_dscOf([p.name,e.name,nd&&nd.name]);return `<details class="nfold"><summary>${esc(p.name)}${_ptB(_ptN([p.eq,p.node],[p.name,e.name,nd&&nd.name]))}</summary>${d?`<div style="font-size:14px;line-height:1.6">${esc(d.w)}${d.x?`<div style="margin-top:4px"><b>멈추면</b> ${esc(d.x)}</div>`:''}${d.c?`<div style="margin-top:4px"><b>볼 곳</b> ${esc(d.c)}</div>`:''}</div>`:''}<button class="btn ghost sm" style="margin:6px 0" onclick="${p.eq?`openEquip('${esc(p.eq)}')`:`openCard('${esc(p.node)}')`}">설비 카드 ›</button></details>`;}).join('')}</div>`:'';}
-const _dfP=(ids,names,dts,o={})=>{const f=_fhH(ids,names,o.own,o.ex,o.sub);return {n:f.n,fh:f.h,m:f.m,ins:f.ins,dsc:_dscH(names,dts,ids,{...o,sub:_subH(o.sub||_subOf(ids),ids.filter(Boolean))})};}; // o {own,ex,nc 제 창에 사양·매뉴얼 칸이 있음}
+const _dfP=(ids,names,dts,o={})=>{const f=_fhH(ids,o.jn||names,o.own,o.ex,o.jn?[]:o.sub);return {n:f.n,fh:f.h,m:f.m,ins:f.ins,dsc:_dscH(names,dts,ids,{...o,sub:_subH(o.sub||_subOf(ids),ids.filter(Boolean))})};}; // o {own,ex,nc 제 창에 사양·매뉴얼 칸이 있음}
 /* v350 관련 자료 — 도면·로직·경보·일지를 서로 직접 잇지 않고 모두 설비 키(계통 노드·대장 id·DT번호)를 거친다. 키만 주면 어느 창에서든 같은 묶음이 나온다.
    _ref(키들) → {g Map(종류 → 도면 줄[]), miss Map(파일 이름 → 종류, 문서함에 없는 것), lg 로직 카드[], al 경보 순번[], B 회로[]} · 설비 창 설명·도면 탭 = _refH, 다른 창 = relBox */
 const _REF_K=['벤더프린트','단선도','로직도','루프도','스키매틱','ST 도면','설명서','붙인 문서'],_DTR={vendor:'벤더프린트',logic:'로직도',loop:'루프도'};
