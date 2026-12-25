@@ -605,7 +605,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v368'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v369'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -628,12 +628,25 @@ function dbAll(store){return new Promise((res,rej)=>{const r=tx(store).getAll();
 function dbGet(store,id){return new Promise((res,rej)=>{const r=tx(store).get(id);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 function _dbPutRaw(store,obj){return new Promise((res,rej)=>{const r=tx(store,'readwrite').put(obj);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
 /* v207(v2 순위 12 경량판): 동기화 안 가는 9개 스토어는 저장할 때마다 한 곳(여기)에서 updatedAt 을 찍는다 → 교환 파일 병합(mergeRec)이
-   '더 최근에 고친 쪽'을 알 수 있음. 저장 함수 수십 곳을 saveRec 으로 바꾸지 않아도 되고, 화면 코드는 그대로. 삭제 표시는 아직 안 씀(교환 파일로는 삭제가 안 퍼짐).
+   '더 최근에 고친 쪽'을 알 수 있음. 저장 함수 수십 곳을 saveRec 으로 바꾸지 않아도 되고, 화면 코드는 그대로.
    교환 파일 병합·복원은 받은 updatedAt 을 지키려고 _dbPutRaw·dbBulkPut 을 직접 쓴다. */
 const _TS_STORES=new Set(['measurements','faults','lotologs','spares','budget','permits','procs','notes','dwgnotes']);
 function dbPut(store,obj){if(store!=='meta'){const m=document.querySelector('#modal-root .modal');if(m)m.dataset.saved=1;} // v346
-  if(_TS_STORES.has(store)&&obj&&typeof obj==='object'&&!obj.deleted)obj.updatedAt=Date.now();return _dbPutRaw(store,obj);}
-function dbDel(store,id){return new Promise((res,rej)=>{const r=tx(store,'readwrite').delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
+  if(_TS_STORES.has(store)&&obj&&typeof obj==='object'&&!obj.deleted)obj.updatedAt=Date.now();
+  if(_UAT.has(store)&&obj&&!obj.lz)obj.uAt=Date.now();
+  return store==='equipment'||(store==='meta'&&X_META.includes(obj.id))?_tPut(store,obj):_dbPutRaw(store,obj);}
+/* v369 회사 PC·폰·동료 사이 합치기에 쓰는 시각: 계통 노드·법령·사진·문서는 uAt, 설비 카드와 설정(meta)은 고친 칸마다 _t{칸: 시각}, 지운 것은 meta 'gone'{스토어:id: 시각}.
+   시드 주입은 _dbPutRaw·dbBulkPut 이라 시각이 안 찍힌다 = 사람이 고친 것만 시각이 있다 */
+const _UAT=new Set(['tree','laws','drawings','photos','docs']),X_META=['yplan','jrDone','eqNmU','qr','devlinks','eqLink','fdcats','trgRec','kbRead','kbWrong'];
+const EQ_U=['location','feeder','spare','memo','voltLine','usage','maintLog','docRefs'],EQ_N=['name','tagNo','plant','category','group','voltage'];
+const _tKeys=(store,o)=>{const r={};if(store==='equipment'){[...EQ_U,...EQ_N].forEach(k=>{if(o[k]!==undefined&&o[k]!==''&&!(Array.isArray(o[k])&&!o[k].length))r[k]=o[k];});return r;}
+  for(const [k,v] of Object.entries(o)){if(k==='id'||k==='_t')continue;if(v&&typeof v==='object'&&!Array.isArray(v))for(const [j,x] of Object.entries(v))r[k+'\u0001'+j]=x;else r[k]=v;}return r;};
+let _tQ=Promise.resolve();
+function _tPut(store,obj){const n=JSON.parse(JSON.stringify(obj)),now=Date.now();return _tQ=_tQ.catch(()=>{}).then(async()=>{
+  const p=(await dbGet(store,n.id))||{},a=_tKeys(store,p),b=_tKeys(store,n),t={...p._t};for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(_sj(a[k])!==_sj(b[k]))t[k]=now;
+  await _dbPutRaw(store,{...n,_t:t});});}
+function dbDel(store,id,user){if(user||(user!==0&&(_TS_STORES.has(store)||store==='photos'))){const g=S._gone||(S._gone={});g[store+':'+id]=Date.now();_dbPutRaw('meta',{id:'gone',v:g}).catch(()=>{});}
+  return new Promise((res,rej)=>{const r=tx(store,'readwrite').delete(id);r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
 function dbClear(store){return new Promise((res,rej)=>{const r=tx(store,'readwrite').clear();r.onsuccess=()=>res();r.onerror=()=>rej(r.error)})}
 function dbBulkPut(store,arr){
   return new Promise((res,rej)=>{
@@ -651,6 +664,7 @@ async function loadAll(){
     ['equipment','inspections','checklists','checklogs','issues','faults','tree','laws','lotologs','drawings'].map(dbAll));
   /* v314: 대장 설비(EQ)로 바뀐 옛 계통 seed 설비(SE)는 화면에서만 뺀다(DB·백업에는 그대로). 바뀐 짝 = 계통트리 v27이 남긴 meta 'eqMoved' */
   try{const mv=(await dbGet('meta','eqMoved'))||{},has=new Set(S.equipment.map(e=>e.id)),use=new Set(S.tree.map(n=>n.equipId));S.equipment=S.equipment.filter(e=>!(mv.v&&has.has(mv.v[e.id])&&!use.has(e.id)));}catch(e){}
+  try{S._gone=((await dbGet('meta','gone'))||{}).v||{};}catch(e){S._gone={};}
   try{S._hwpxTpl=await dbGet('meta','hwpxTpl');}catch(e){S._hwpxTpl=null;}
   try{S.docs=(await dbAll('docs')).map(d=>{const{blob,...m}=d;return m;});}catch(e){S.docs=[];}
   try{[S.photos,S.spares,S.budget,S.todos,S.measurements,S.permits,S.procs]=await Promise.all(['photos','spares','budget','todos','measurements','permits','procs'].map(dbAll));}catch(e){}
@@ -873,7 +887,7 @@ async function restoreData(data){ // 던지는 오류 문구가 곧 사용자 �
   if(!data||data.app!=='pwr_work')throw new Error('이 앱의 백업 파일이 아닙니다 (app 필드: '+((data&&data.app)||'없음')+')');
   const sv=Number(data.schemaVersion)||2;
   if(sv>3)throw new Error('더 새로운 버전(v'+sv+')의 백업입니다 — 앱을 먼저 업데이트하세요');
-  if(data.kind==='exchange')throw new Error('교환 파일입니다 — [교환 파일 가져오기]로 넣으세요(백업 복원은 통째로 덮어씁니다)');
+  if(data.kind==='exchange')throw new Error('교환 파일입니다 — [기록 합치기]로 넣으세요(백업 복원은 통째로 덮어씁니다)');
   const plan=[],skip=[];
   for(const s of BACKUP_STORES){
     if(!Array.isArray(data[s]))continue;
@@ -892,40 +906,101 @@ async function restoreData(data){ // 던지는 오류 문구가 곧 사용자 �
   toast('복원 완료 ('+n+'건'+(meta.length?' · 기준 데이터 '+meta.length+'개':'')+(skip.length?' · 건너뜀 '+skip.length:'')+')');
 }
 const _sj=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(x=>[x,v[x]])):v); // 키 순서와 상관없는 비교용
-async function exportExchange(){
-  const data={app:'pwr_work',schemaVersion:3,kind:'exchange',device:_devName(),exported:new Date().toISOString()};
-  for(const s of XCHG_STORES)data[s]=await dbAll(s); // 삭제 표시 포함 — 받는 쪽도 삭제를 알아야 함
-  const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);a.download='업무앱_교환_'+todayStr()+(data.device?'_'+data.device:'')+'.json';a.click();URL.revokeObjectURL(a.href);
-  toast('교환 파일 다운로드 완료 (도면·사진 제외)');
-}
-async function mergeExchange(d){ // 반환 {add,upd,same,bad}
-  const r={add:0,upd:0,same:0,bad:0};
+/* v369 기록 주고받기 = 교환 파일 v4(kind 'exchange'). 내 기기(전부) / 동료(내 할 일·예산·업무 목록·설정 빼고, 사람이 쓴 기록만). 받는 쪽은 미리 보고 합친다.
+   zip(안에 txt 하나) 또는 'PWR1:' 글(gzip+base64, 메신저 붙여넣기). 사내망판은 같은 자료를 html 옆 파일로 저장한다(사내망빌드/pc/keep.js). 시험 = 데이터/xchg_test.mjs */
+const X_NM={todos:'할 일',issues:'작업·현안',inspections:'검사',checklists:'주기업무',checklogs:'업무 실적',measurements:'측정',faults:'고장',lotologs:'LOTO',spares:'예비품',budget:'예산',permits:'작업허가',procs:'절차서',notes:'점검·메모',dwgnotes:'도면 메모',equipment:'설비 카드',tree:'계통',laws:'법령',photos:'사진',drawings:'도면 그림',docs:'문서',meta:'설정',gone:'지움'};
+const X_MATE=['issues','inspections','checklogs','measurements','faults','lotologs','spares','permits','procs','notes','dwgnotes'];
+function _eqGr(e){const L=Array.isArray(e.maintLog)?e.maintLog:[];if(!L.length)return e;e.grades={...e.grades};L.forEach(m=>{e.grades[m.year]=m.grade;});
+  const ay=Object.keys(e.grades).filter(k=>/^A|신품|재권선/.test(e.grades[k])).sort();if(ay.length)e.lastA=+ay[ay.length-1];if(e.lastA&&e.cycle)e.nextA=e.lastA+e.cycle;return e;}
+async function xchgData(o){o=o||{};
+  const d={app:'pwr_work',schemaVersion:4,kind:'exchange',device:_devName(),exported:new Date().toISOString()},from=o.days?Date.now()-o.days*864e5:0,at=x=>Math.max(Number(x.updatedAt)||0,Number(x.uAt)||0,...Object.values(x._t||{})),ok=x=>(!o.mate||at(x)>0)&&at(x)>=from;
+  for(const s of XCHG_STORES)d[s]=o.mate&&!X_MATE.includes(s)?[]:(await dbAll(s)).filter(ok); // 삭제 표시 포함 — 받는 쪽도 삭제를 알아야 함
+  d.equipment=[];for(const e of await dbAll('equipment')){const f=_tKeys('equipment',e);if(String(e.id)[0]!=='U'){EQ_N.forEach(k=>{if(!(e._t&&e._t[k]))delete f[k];});if(!Object.keys(f).length&&!e._t)continue;}
+    if(ok(e))d.equipment.push(String(e.id)[0]==='U'?e:{id:e.id,...f,_t:e._t||{}});}
+  for(const s of ['tree','laws'])d[s]=(await dbAll(s)).filter(x=>x.uAt&&ok(x));
+  d.meta=[];d.gone={};if(!o.mate){for(const k of X_META){const m=await dbGet('meta',k);if(m)d.meta.push(m);}d.gone=S._gone||{};}
+  if(o.ph)await xchgFiles(d,x=>ok(x)&&(!o.mate||x.refType!=='todo'));
+  return d;}
+async function xchgFiles(d,ok){ok=ok||(()=>true);d.photos=(await dbAll('photos')).filter(ok);d.drawings=(await dbAll('drawings')).filter(ok);d.docs=[];
+  for(const x of S.docs.filter(x=>!x.lz&&ok(x))){const r=await dbGet('docs',x.id);if(r&&r.blob)d.docs.push({...r,blob:undefined,b64:await _b64(r.blob),mime:r.blob.type});}return d;}
+const _xBad=x=>!x||typeof x!=='object'||x.id===undefined||x.id===null||x.id===''||/[<>"'`\\\n]/.test(String(x.id)); // 화면이 id를 단추에 그대로 쓰므로 이상한 id는 받지 않는다
+const _xT=x=>String(x.text||x.title||x.content||x.name||x.work||x.memo||x.caption||x.note||x.id).split('\n')[0].slice(0,60);
+function _tMerge(store,l,r){ // 칸마다 나중에 고친 쪽. 시각이 없으면 빈 칸만 채움
+  const a=_tKeys(store,l),b=_tKeys(store,r),ta=l._t||{},tb=r._t||{},o=JSON.parse(JSON.stringify(l)),t={...ta};
+  for(const k of new Set([...Object.keys(b),...Object.keys(tb)])){const x=tb[k]||0,y=ta[k]||0;if(!(x>y||(!y&&!x&&!(k in a)&&k in b))||/__proto__|constructor|prototype/.test(k))continue;if(x)t[k]=x;const [p,q]=k.split('\u0001');
+    if(q===undefined){if(k in b)o[p]=b[k];else if(Array.isArray(o[p]))o[p]=[];else if(store==='equipment')o[p]='';else delete o[p];}
+    else{if(!o[p]||typeof o[p]!=='object')o[p]={};if(k in b)o[p][q]=b[k];else delete o[p][q];}}
+  if(store==='equipment'){if((l.maintLog||[]).length&&(r.maintLog||[]).length){const m=new Map();[...l.maintLog,...r.maintLog].forEach(x=>{const c=m.get(x.year);if(!c||(x.at||'')>(c.at||''))m.set(x.year,x);});o.maintLog=[...m.values()].sort((x,y)=>String(x.year).localeCompare(String(y.year)));}_eqGr(o);} // 정비 실적은 해마다 합침
+  if(Object.keys(t).length)o._t=t;return o;}
+async function mergeExchange(d,opt){ // 반환 {add,upd,same,bad,del,L:[{s,t,n}]} · opt.dry 세기만 · opt.pre 시드 넣기 전(설비가 아직 없음)
+  opt=opt||{};const r={add:0,upd:0,same:0,bad:0,del:0,L:[]},G={...(S._gone||{})},hit=(s,x,mine)=>{mine?r.upd++:r.add++;r.L.push({s,t:_xT(x),n:!mine});},put=async(s,x)=>{if(!opt.dry)await _dbPutRaw(s,x);};
+  const arr=s=>(Array.isArray(d[s])?d[s]:[]).filter(x=>{if(_xBad(x)){r.bad++;return false;}return true;}),gone=(s,x,u)=>(G[s+':'+x.id]||0)>=Math.max(u||0,1);
   for(const s of XCHG_STORES){
-    if(!Array.isArray(d[s]))continue;
     const loc=new Map((await dbAll(s)).map(x=>[x.id,x]));
-    for(const r0 of d[s]){
+    for(const r0 of arr(s)){
       let x;try{x=normalizeRec(s,r0);}catch(e){r.bad++;continue;}
+      if(gone(s,x,x.updatedAt)){r.same++;continue;}
       const mine=loc.get(x.id),win=mergeRec(mine,x,s);
-      if(!mine&&win.deleted&&_v2Old(win)){r.same++;continue;}
+      if(!mine&&win.deleted&&(opt.dry||_v2Old(win))){r.same++;continue;}
       if(mine&&_sj(win)===_sj(mine)){r.same++;continue;}
-      mine?r.upd++:r.add++;
-      await _dbPutRaw(s,win);loc.set(win.id,win);
-      if(V2_SYNC.includes(s))fbPush(s,win,true);
+      hit(s,win,mine);await put(s,win);loc.set(win.id,win);
+      if(!opt.dry&&V2_SYNC.includes(s))fbPush(s,win,true);
     }
   }
+  const eq=new Map((await dbAll('equipment')).map(x=>[x.id,x]));
+  for(const x of arr('equipment')){const mine=eq.get(x.id);if(!mine&&String(x.id)[0]!=='U'&&!opt.pre){r.same++;continue;}
+    const o=mine?_tMerge('equipment',mine,x):x;if(mine&&_sj(o)===_sj(mine)){r.same++;continue;}hit('equipment',{...o,memo:'',text:o.name||x.id},mine);await put('equipment',o);}
+  for(const s of ['tree','laws','photos','drawings','docs']){const L=arr(s);if(!L.length)continue;const loc=new Map((s==='docs'?S.docs:await dbAll(s)).map(x=>[x.id,x]));
+    for(const x of L){const u=Number(x.uAt)||0,mine=loc.get(x.id);if(gone(s,x,u)||(mine&&u<=(Number(mine.uAt)||0))){r.same++;continue;}
+      if((s==='photos'||s==='drawings')&&x.dataUrl&&!/^data:image\/[\w.+-]+;base64,[A-Za-z0-9+/=]+$/.test(x.dataUrl)){r.bad++;continue;}
+      hit(s,x,mine);if(s==='docs'){if(!opt.dry){const {b64,mime,...o}=x;o.blob=_b64blob(b64||'',mime);await put(s,o);}}else await put(s,x);}}
+  for(const x of arr('meta')){if(!X_META.includes(x.id))continue;const mine=await dbGet('meta',x.id),o=_tMerge('meta',mine||{id:x.id},x);if(mine&&_sj(o)===_sj(mine)){r.same++;continue;}r.upd++;r.L.push({s:'meta',t:({yplan:'오버홀·예산',jrDone:'끝난 고장 표시',eqNmU:'설비 이름',qr:'QR',devlinks:'문서 연결',eqLink:'설비 연결',fdcats:'문서 분류',trgRec:'트립 점검',kbRead:'공부',kbWrong:'공부'})[x.id],n:!mine});await put('meta',o);}
+  if(d.gone&&typeof d.gone==='object'){const M={};for(const [k,v] of Object.entries(d.gone)){const u=Number(v)||0,i=k.indexOf(':'),s=k.slice(0,i),id=k.slice(i+1);if(!(_TS_STORES.has(s)||_UAT.has(s))||u<=(G[k]||0)||u>Date.now()+864e5)continue;G[k]=u;
+      const m=M[s]||(M[s]=new Map((s==='docs'?S.docs:await dbAll(s)).map(x=>[x.id,x]))),mine=m.get(id);if(!mine||u<Math.max(Number(mine.updatedAt)||0,Number(mine.uAt)||0))continue;r.del++;r.L.push({s:'gone',t:_xT(mine)});if(!opt.dry)await dbDel(s,id,0);}
+    if(!opt.dry){S._gone=G;await _dbPutRaw('meta',{id:'gone',v:G});}}
+  if(!opt.dry)invalidateAdj();
   return r;
 }
-function importExchange(){
-  pickFile(async d=>{
-    try{
-      if(!d||d.app!=='pwr_work'||d.kind!=='exchange'){toast('교환 파일이 아닙니다 — 백업 파일이면 [백업 복원]');return;}
-      if((Number(d.schemaVersion)||2)>3){toast('더 새로운 버전의 파일입니다 — 앱을 먼저 업데이트하세요');return;}
-      const r=await mergeExchange(d);await loadAll();render();
-      toast('교환 파일 — 추가 '+r.add+' · 갱신 '+r.upd+' · 그대로 '+r.same+(r.bad?' · 건너뜀 '+r.bad:''));
-    }catch(e){console.error('importExchange',e);toast('가져오기 실패: '+e.message);}
-  });
-}
+const _xSum=L=>{const c={};L.forEach(x=>{c[x.s]=(c[x.s]||0)+1;});return Object.entries(c).map(([k,n])=>X_NM[k]+' '+n).join(' · ');};
+async function exportExchange(k,v){
+  const o=S._xo||(S._xo={mate:0,days:0,ph:0});if(k){o[k]=v;if(k==='mate')o.days=v?7:0;}
+  const ch=(k,v,t)=>`<button class="chip ${o[k]===v?'on':''}" onclick="exportExchange('${k}',${v})">${t}</button>`,d=await xchgData(o),L=[];
+  for(const s of Object.keys(X_NM))if(s!=='meta'&&Array.isArray(d[s]))d[s].forEach(x=>{if(!x.deleted)L.push({s,t:s==='equipment'?((S.equipment.find(e=>e.id===x.id)||{}).name||x.id):_xT(x)});});
+  S._xd=d;openModal(`<h3>📤 기록 내보내기</h3>
+    <div class="chips">${ch('mate',0,'내 기기로')}${ch('mate',1,'동료에게')}</div>
+    <div class="chips" style="margin-top:6px">${ch('days',0,'전부')}${ch('days',1,'오늘')}${ch('days',7,'7일')}${ch('days',30,'30일')}<button class="chip ${o.ph?'on':''}" onclick="exportExchange('ph',${o.ph?0:1})">📷 사진</button></div>
+    ${L.length?`<details class="nfold" style="margin-top:8px"><summary>${_xSum(L)}</summary>${_xList(L)}</details>
+    <button class="btn full" style="margin-top:8px" onclick="xchgSave()">파일로 저장</button>
+    <button class="btn ghost full" onclick="xchgCopy()">글로 복사 (메신저)</button>`:'<div class="empty">내보낼 기록 없음</div>'}
+    <button class="btn ghost sm full" style="margin-top:8px" onclick="closeModal()">닫기</button>`);}
+const _xList=L=>L.map(x=>`<div class="ref-m"><b>${X_NM[x.s]}</b> ${esc(x.t)}${x.n===false?' <span class="muted">고침</span>':''}</div>`).join('');
+function _dl(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000);}
+async function xchgSave(){const n='전력앱_기록_'+todayStr()+(S._xd.device?'_'+S._xd.device:'')+(S._xo.mate?'_동료':''),s=JSON.stringify(S._xd);
+  try{await loadJSZip();const z=new JSZip();z.file('기록.txt',s);_dl(await z.generateAsync({type:'blob',compression:'DEFLATE'}),n+'.zip');}catch(e){_dl(new Blob([s],{type:'text/plain'}),n+'.txt');} // 인터넷이 없어 zip을 못 만들면 글 파일
+  toast('저장함 — 다운로드 폴더');}
+async function xchgCopy(){
+  const g=await new Response(new Blob([JSON.stringify(S._xd)]).stream().pipeThrough(new CompressionStream('gzip'))).blob(),s='PWR1:'+await _b64(g)+':';
+  let ok=0;try{await navigator.clipboard.writeText(s);ok=1;}catch(e){const a=document.createElement('textarea');a.value=s;document.body.appendChild(a);a.select();ok=document.execCommand('copy');a.remove();}
+  toast(ok?`복사함 (${s.length.toLocaleString()}자)`:'복사 실패 — 파일로 저장하세요');}
+function importExchange(){S._xi=null;openModal(`<h3>📥 기록 합치기</h3>
+    <button class="btn full" onclick="xchgPick()">파일 고르기</button>
+    <textarea id="x-t" rows="4" style="margin-top:8px" placeholder="메신저로 받은 글 붙여넣기"></textarea>
+    <button class="btn ghost full" onclick="xchgIn(document.getElementById('x-t').value)">붙여넣은 글 보기</button>
+    <button class="btn ghost sm full" style="margin-top:8px" onclick="closeModal()">닫기</button>`);}
+function xchgPick(){const i=document.createElement('input');i.type='file';i.onchange=async()=>{const f=i.files[0];if(!f)return;
+    try{let s;if((await f.slice(0,2).text())==='PK'){await loadJSZip();const z=await JSZip.loadAsync(f),e=Object.values(z.files).find(x=>!x.dir);s=await e.async('string');}else s=await f.text();await xchgIn(s);}catch(e){toast('읽기 실패: '+e.message);}};i.click();}
+async function xchgParse(s){const m=/PWR1:([A-Za-z0-9+/=\s]+):/.exec(s);if(/PWR1:/.test(s)&&!m)throw new Error('글이 중간에 잘렸습니다');
+  if(m)s=await new Response(_b64blob(m[1].replace(/\s/g,'')).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  const d=JSON.parse(s.slice(s.indexOf('{'),s.lastIndexOf('}')+1));
+  if(!d||d.app!=='pwr_work'||d.kind!=='exchange')throw new Error('기록 파일이 아닙니다 (백업 파일이면 백업 복원)');
+  if((Number(d.schemaVersion)||2)>4)throw new Error('더 새로운 버전의 파일입니다 — 앱을 먼저 업데이트하세요');return d;}
+async function xchgIn(s){let d,r;try{d=await xchgParse(String(s||''));r=await mergeExchange(d,{dry:1});}catch(e){toast('읽기 실패: '+(e instanceof SyntaxError?'기록이 아니거나 중간에 잘림':e.message));return;}
+  S._xi=d;const A=r.L.filter(x=>x.s!=='gone'),D=r.L.filter(x=>x.s==='gone');
+  openModal(`<h3>📥 기록 합치기</h3><div class="muted">${esc(String(d.device||''))} · ${esc(new Date(d.exported).toLocaleString('sv').slice(0,16))}</div>
+    ${A.length?`<details class="nfold" style="margin-top:8px" ${A.length<12?'open':''}><summary>새로 ${r.add} · 고침 ${r.upd}</summary>${_xList(A)}</details>`:''}${D.length?`<details class="nfold" open><summary>지울 것 ${D.length}</summary>${_xList(D)}</details>`:''}${r.bad?`<div class="muted">건너뜀 ${r.bad}</div>`:''}
+    ${r.L.length?'<button class="btn full" style="margin-top:8px" onclick="xchgMerge()">합치기</button>':'<div class="empty">이미 다 들어 있음</div>'}
+    <button class="btn ghost sm full" style="margin-top:8px" onclick="closeModal()">닫기</button>`);}
+async function xchgMerge(){const d=S._xi;if(!d)return;S._xi=null;try{const r=await mergeExchange(d);await loadAll();closeModal();render();toast('합침 — 새로 '+r.add+' · 고침 '+r.upd+(r.del?' · 지움 '+r.del:''));}catch(e){console.error('xchgMerge',e);toast('합치기 실패: '+e.message);}}
 async function exportJSON(){
   const incDraw=S.drawings.length?await confirmModal('도면 이미지를 백업에 포함할까요?\n(확인=포함 / 취소=도면 제외)'):false;
   const data=await backupData(incDraw);
@@ -1000,7 +1075,7 @@ async function _applyJson(kind,d){
        검사는 기기에서 쌓은 이력을 합치고(같은 날·결과는 하나) 다음 기한은 더 늦은 쪽(기기에서 수검 완료한 게 이김). */
     const exE=new Map((await dbAll('equipment')).map(x=>[x.id,x])),exI=new Map((await dbAll('inspections')).map(x=>[x.id,x]));
     const keep=['location','feeder','spare','memo','voltLine','usage'];
-    const eq=(d.equipment||[]).map(e=>{const x=exE.get(e.id)||{},o={...x,...e};keep.forEach(k=>{o[k]=x[k]||e[k]||'';});return o;});
+    const eq=(d.equipment||[]).map(e=>{const x=exE.get(e.id)||{},o={...x,...e};[...keep,...EQ_N.filter(k=>x._t&&x._t[k])].forEach(k=>{o[k]=x[k]||e[k]||'';});return _eqGr(o);});
     const ins=(d.inspections||[]).map(i=>{const x=exI.get(i.id);if(!x)return {...i,history:i.history||[]};
       if(x.deleted||i.once)return x; // once = 처음 한 번만 넣고 기기에서 고친 것을 지킨다(v356)
       // v134: 이 기기에서 지운 검사는 되살리지 않는다(체크리스트·현안·할 일은 아래 has()가 같은 일을 함)
@@ -1024,7 +1099,7 @@ async function _applyJson(kind,d){
       const x=await dbGet(s,id);if(!x||x.deleted||x.oh!==undefined)continue;
       Object.assign(x,k);if(k.ohLim&&(x.nextDue||'')>k.ohLim)x.ohLim=x.nextDue;await dbPut(s,x);}
     for(const [id,k] of Object.entries(d.prep||{})){const x=await dbGet('checklists',id);if(!x||x.deleted)continue;const b=x.ldB||(x.ld1||k.kd!=='c'?1:2);Object.assign(x,{kd:k.kd,rh:k.rh,pr:k.pr||''},x.rp===undefined?{rp:k.rp,ld:k.ld}:x.ld===b?{ld:k.ld}:{},{ldB:k.ld});await dbPut('checklists',x);} // v359 지난 실적은 새로, 때·준비 기간은 기기에서 고친 것 지킴(ldB = 자료가 준 준비 기간, 지금 값이 이것과 같을 때만 새 자료로 바꿈 v362)
-    if(d.yplan){const y=(await dbGet('meta','yplan'))||{};await dbPut('meta',{id:'yplan',oh:{...d.yplan.oh,...y.oh},ohe:{...d.yplan.ohe,...y.ohe},bud:{...d.yplan.bud,...y.bud}});}
+    if(d.yplan){const y=(await dbGet('meta','yplan'))||{};await _dbPutRaw('meta',{...y,id:'yplan',oh:{...d.yplan.oh,...y.oh},ohe:{...d.yplan.ohe,...y.ohe},bud:{...d.yplan.bud,...y.bud}});}
     if(d.responsibleAreas)await dbPut('meta',{id:'areas',value:d.responsibleAreas});
     /* v269: seed_data_v4 — 같은 설비 중복 줄(저압전동기)의 기록을 남는 줄로 옮기고(moveRecs) 그 줄을 지운다(dropEquip). 다시 받아도 0건 */
     const mv=await _moveRecs(d.moveRecs),dr=Array.isArray(d.dropEquip)?d.dropEquip:[];for(const id of dr)await dbDel('equipment',id);
@@ -1159,7 +1234,7 @@ function importAll(){
     const usable=jobs.filter(j=>j.data&&j.kind!=='알수없음'&&j.kind!=='백업'&&j.kind!=='교환'&&j.kind!=='읽기실패');
     const skipped=jobs.filter(j=>!usable.includes(j));
     const listHtml=jobs.map(j=>`<div class="item"><div class="t"><div class="n">${esc(j.name)}</div>
-      <div class="d">${j.kind==='백업'?'전체 백업 — [백업 복원]으로 따로 넣으세요':j.kind==='교환'?'교환 파일 — [교환 파일 가져오기]로 따로 넣으세요':esc(j.kind)}</div></div>
+      <div class="d">${j.kind==='백업'?'전체 백업 — [백업 복원]으로 따로 넣으세요':j.kind==='교환'?'교환 파일 — [기록 합치기]로 따로 넣으세요':esc(j.kind)}</div></div>
       <span class="badge ${usable.includes(j)?'b-green':'b-gray'}">${usable.includes(j)?'주입':'건너뜀'}</span></div>`).join('');
     if(!(await confirmModal(`${files.length}개 파일 중 ${usable.length}개를 이 기기(로컬)에 넣습니다.\n같은 id·태그는 덮어쓰기됩니다. 계속할까요?`))){render();return;}
     const done=[],fail=[];
@@ -6503,7 +6578,7 @@ async function delNode(id){
   const kids=nodeKids(id);
   if(kids.length){toast(`하위 노드 ${kids.length}개를 먼저 삭제/이동하세요`);return}
   if(!(await confirmModal('이 노드를 삭제할까요?')))return;
-  await dbDel('tree',id);S.tree=S.tree.filter(n=>n.id!==id);invalidateAdj();
+  await dbDel('tree',id,1);S.tree=S.tree.filter(n=>n.id!==id);invalidateAdj();
   closeModal();render();
 }
 /* LOTO 체크리스트 — 산안법 안전보건규칙 §318~320 정전작업 절차 */
@@ -6592,7 +6667,7 @@ async function uploadDrawing(equipId,type){
 }
 async function delDrawing(id,equipId){
   if(!(await confirmModal('이 도면을 삭제할까요?')))return;
-  await dbDel('drawings',id);S.drawings=S.drawings.filter(d=>d.id!==id);
+  await dbDel('drawings',id,1);S.drawings=S.drawings.filter(d=>d.id!==id);
   openEquip(equipId);
 }
 /* 핀치줌 + 휠줌 + 드래그 뷰어 */
@@ -7162,14 +7237,14 @@ function moreFaultSheet(){
     <button class="btn ghost sm full" style="margin-top:8px" onclick="closeModal()">닫기</button>`);
 }
 function moreDataSheet(){
-  openModal(`<h3>💾 백업</h3>
-    <button class="btn full" onclick="closeModal();exportJSON()">📤 백업 내보내기</button>
+  openModal(`<h3>💾 백업·주고받기</h3>
+    <button class="btn full" onclick="exportExchange()">📤 기록 내보내기</button>
+    <button class="btn full" onclick="importExchange()">📥 기록 합치기</button>
+    <button class="btn ghost full" onclick="closeModal();exportJSON()">💾 백업 내보내기</button>
     <button class="btn ghost full" onclick="closeModal();importBackup()">📂 백업 복원</button>
     <button class="btn ghost full" onclick="closeModal();arcRestore()">☁️ 사진·현장 문서 되받기</button>
     ${_fold('그 밖',`<button class="btn ghost full" onclick="closeModal();exportEncrypted()">🔐 암호화 백업 내보내기</button>
-      <button class="btn ghost full" onclick="closeModal();importEncrypted()">🔓 암호화 백업 복원</button>
-      <button class="btn ghost full" onclick="closeModal();exportExchange()">🔁 교환 파일 내보내기</button>
-      <button class="btn ghost full" onclick="closeModal();importExchange()">📥 교환 파일 가져오기</button>`)}
+      <button class="btn ghost full" onclick="closeModal();importEncrypted()">🔓 암호화 백업 복원</button>`)}
     <button class="btn ghost sm full" style="margin-top:8px" onclick="closeModal()">닫기</button>`);
 }
 function moreGcSheet(){ // v302: 백업 창에서 꺼냄. 스크립트는 PC가 clasp으로 배포 → 코드 복사 버튼 없앰
@@ -7263,7 +7338,7 @@ async function saveLaw(id){
 }
 async function delLaw(id){
   if(!(await confirmModal('이 카드를 삭제할까요?')))return;
-  await dbDel('laws',id);S.laws=S.laws.filter(x=>x.id!==id);
+  await dbDel('laws',id,1);S.laws=S.laws.filter(x=>x.id!==id);
   closeModal();render();
 }
 /* 카테고리별 그룹 렌더링 (더보기 화면) */
@@ -8220,7 +8295,7 @@ function docCountSummary(){
 }
 async function delDoc(id){
   if(!(await confirmModal('이 도면을 문서함에서 삭제할까요? (연결도 해제됨)')))return;
-  await dbDel('docs',id);
+  await dbDel('docs',id,1);
   for(const e of S.equipment){if(e.docRefs&&e.docRefs.includes(id)){e.docRefs=e.docRefs.filter(x=>x!==id);await dbPut('equipment',e);}}
   await loadAll();renderDocLib();toast('삭제됨');
 }
