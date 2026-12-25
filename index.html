@@ -605,7 +605,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v365'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v366'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -1019,7 +1019,7 @@ async function _applyJson(kind,d){
     if(iss.length)await dbBulkPut('issues',iss);
     if(tds.length)await dbBulkPut('todos',tds);
     if(trn.length){await dbBulkPut('tree',trn);invalidateAdj();}
-    for(const f of d.dueFix||[]){const x=(await dbAll('inspections')).find(i=>i.id===f.id);if(f.drop&&x&&!x.deleted&&(x.history||[]).some(h=>h.date===f.drop&&(h.note||'').includes('정확한 날짜 모름'))){x.history=x.history.filter(h=>!(h.date===f.drop&&(h.note||'').includes('정확한 날짜 모름')));await dbPut('inspections',x);} /* v365: 날짜를 모르고 넣은 수검 기록만 뺌 */ if(x&&!x.deleted&&x.nextDue===f.from){x.nextDue=f.to;await dbPut('inspections',x);if(x.gcalId)gcSync('inspections',x);}} // v357: 기한 당기기 — 위 병합은 늦은 쪽을 남기므로 옛 날짜 그대로일 때만 바꾼다
+    for(const f of d.dueFix||[]){const x=(await dbAll('inspections')).find(i=>i.id===f.id);if(f.drop&&x&&!x.deleted&&(x.history||[]).some(h=>h.date===f.drop&&(h.note||'').includes('정확한 날짜 모름'))){x.history=x.history.filter(h=>!(h.date===f.drop&&(h.note||'').includes('정확한 날짜 모름')));await dbPut('inspections',x);} /* v365: 날짜를 모르고 넣은 수검 기록만 뺌 */ if(x&&!x.deleted&&f.was&&x.note===f.was){x.note=f.note;x.law=x.law||f.law||'';await dbPut('inspections',x);} /* v366: 안 고친 비고만 새 글로 */ if(x&&!x.deleted&&x.oh&&f.from&&x.ohLim===f.from){x.ohLim=f.to;x.nextDue=_ohAt(x,f.to);await dbPut('inspections',x);if(x.gcalId)gcSync('inspections',x);} /* v366: 오버홀에 맞추는 검사는 법정 기한(ohLim)을 고침 */ else if(x&&!x.deleted&&f.from&&x.nextDue===f.from){x.nextDue=f.to;await dbPut('inspections',x);if(x.gcalId)gcSync('inspections',x);}} // v357: 기한 당기기 — 위 병합은 늦은 쪽을 남기므로 옛 날짜 그대로일 때만 바꾼다
     for(const [id,k] of Object.entries(d.ohLink||{}))for(const s of ['inspections','checklists']){ // v358: 오버홀에 맞출 검사·업무 표시 — 기기에서 정한 것(oh가 이미 있음)은 안 건드림
       const x=await dbGet(s,id);if(!x||x.deleted||x.oh!==undefined)continue;
       Object.assign(x,k);if(k.ohLim&&(x.nextDue||'')>k.ohLim)x.ohLim=x.nextDue;await dbPut(s,x);}
