@@ -605,7 +605,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v360'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v361'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -1023,7 +1023,7 @@ async function _applyJson(kind,d){
     for(const [id,k] of Object.entries(d.ohLink||{}))for(const s of ['inspections','checklists']){ // v358: 오버홀에 맞출 검사·업무 표시 — 기기에서 정한 것(oh가 이미 있음)은 안 건드림
       const x=await dbGet(s,id);if(!x||x.deleted||x.oh!==undefined)continue;
       Object.assign(x,k);if(k.ohLim&&(x.nextDue||'')>k.ohLim)x.ohLim=x.nextDue;await dbPut(s,x);}
-    for(const [id,k] of Object.entries(d.prep||{})){const x=await dbGet('checklists',id);if(!x||x.deleted)continue;Object.assign(x,{kd:k.kd,rh:k.rh},x.rp===undefined?{rp:k.rp,ld:k.ld}:{});await dbPut('checklists',x);} // v359 지난 실적은 새로, 때·준비 기간은 기기에서 고친 것 지킴
+    for(const [id,k] of Object.entries(d.prep||{})){const x=await dbGet('checklists',id);if(!x||x.deleted)continue;Object.assign(x,{kd:k.kd,rh:k.rh},x.rp===undefined?{rp:k.rp,ld:k.ld}:!x.ld1&&x.ld===2?{ld:k.ld}:{},{ld1:1});await dbPut('checklists',x);} // v359 지난 실적은 새로, 때·준비 기간은 기기에서 고친 것 지킴(ld1 = v361 처음 값 2달→1달로 한 번 바꿈)
     if(d.yplan){const y=(await dbGet('meta','yplan'))||{};await dbPut('meta',{id:'yplan',oh:{...d.yplan.oh,...y.oh},ohe:{...d.yplan.ohe,...y.ohe},bud:{...d.yplan.bud,...y.bud}});}
     if(d.responsibleAreas)await dbPut('meta',{id:'areas',value:d.responsibleAreas});
     /* v269: seed_data_v4 — 같은 설비 중복 줄(저압전동기)의 기록을 남는 줄로 옮기고(moveRecs) 그 줄을 지운다(dropEquip). 다시 받아도 0건 */
