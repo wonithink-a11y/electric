@@ -606,7 +606,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v374'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v375'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -703,7 +703,7 @@ async function loadAll(){
   try{const x=await dbGet('meta','eqNames');S._nm=x&&x.items?{sys:x.sys||[],items:x.items}:null;_nmSyn(x&&x.syn);S._nmU=await dbGet('meta','eqNmU')||{id:'eqNmU',lang:'en',m:{}};}catch(e){S._nm=null;S._nmU={id:'eqNmU',lang:'en',m:{}};}
   try{S._rel=((await dbGet('meta','relayEl'))||{}).items||[];}catch(e){S._rel=[];}
   try{S._dsc=((await dbGet('meta','eqDesc'))||{}).items||[];}catch(e){S._dsc=[];}
-  try{S._jr=_jrSet(((await dbGet('meta','journal'))||{}).d||null);S._jrDn=((await dbGet('meta','jrDone'))||{}).v||{};}catch(e){S._jr=null;S._jrDn=S._jrDn||{};}
+  try{S._jr=_jrSet(((await dbGet('meta','journal'))||{}).d||null);}catch(e){S._jr=null;}
   try{S._trg=((await dbGet('meta','tripGuide'))||{}).d||null;S._trc=await dbGet('meta','tripChk')||null;S._trgR=((await dbGet('meta','trgRec'))||{}).v||[];}catch(e){S._trg=null;}
   try{S._shCfg=await dbGet('meta','shareCfg')||null;S._share=((await dbGet('meta','share'))||{}).v||null;}catch(e){} // v290 직원 폰 공유본
   try{const dp=await dbGet('meta','dept');S._dept=dp&&dp.v&&DEPTS[dp.v]?dp.v:'전력계통과';}catch(e){S._dept='전력계통과';}
@@ -715,6 +715,7 @@ async function loadAll(){
     for(const x of (S[s]||[]).filter(x=>x.deleted&&_v2Old(x))){try{await dbDel(s,x.id);fbRemove(s,x.id);}catch(e){}}
     S[s]=(S[s]||[]).filter(x=>!x.deleted);
   }
+  S._ckOff=S.checklists.filter(c=>c.off);S.checklists=S.checklists.filter(c=>!c.off); // v375 지운 업무(되살릴 수 있게 표시만)
 }
 const $=s=>document.querySelector(s);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -1424,7 +1425,7 @@ function fbStartSync(){
           // 로컬이 더 새것(또는 합쳐진 새 객체)이면 서버로 되올림. 같으면 올리지 않아 서로 주고받는 고리가 안 된다.
           if(!_fbNoUp&&mine&&win!==remote&&JSON.stringify(win)!==JSON.stringify(remote))fbPush(store,win,true);
           S[store]=S[store].filter(x=>x.id!==id);
-          if(!win.deleted)S[store].push(win);
+          if(!win.deleted&&!win.off&&!win.hid)S[store].push(win);
         }));
         // v138: 로그인 직후 첫 스냅샷 — 서버에 없는 로컬 기록(로그아웃 상태에서 만든 것 포함)을 올린다(S-01)
         if(isFirst&&!_fbNoUp){
@@ -1932,7 +1933,7 @@ function monthPlanCard(){
   const it=planItems(m,y),lg=c=>_planLg(c,m),sea=it.filter(c=>c.jr);
   const left=it.filter(c=>!lg(c)).length;
   const row=c=>{const l=lg(c);return `<div class="item"><div class="chk ${l?'done':''}" onclick="togglePlan('${c.id}',${m})">${l?'✓':''}</div>
-    <div class="t"><div class="n" style="${l?'text-decoration:line-through;color:var(--dim)':''}">${esc(c.name)}</div><div class="d"${c.jr?' style="white-space:normal"':''}>${esc(_chD(c,m,y))}</div>${c.jr?_jrSeaB(c):''}</div></div>`;};
+    <div class="t"><div class="n click" onclick="editChk('${c.id}')" style="${l?'text-decoration:line-through;color:var(--dim)':''}">${esc(c.name)}</div><div class="d"${c.jr?' style="white-space:normal"':''}>${esc(_chD(c,m,y))}</div>${c.jr?_jrSeaB(c):''}</div></div>`;};
   return `<div class="card"><button class="btn ghost sm" style="float:right" onclick="ypOpen()">📅 한 해</button><h2>🗓️ ${m}월 업무${DEPTS[S._dept]==='ctrl'?` · ${esc(S._dept)}`:''} <span class="cnt">남은 ${left}/${it.length}</span></h2>
     <div class="row" style="margin-bottom:6px"><button class="btn ghost sm" onclick="planMonth(-1)">◀ ${(m+10)%12+1}월</button><div class="grow"></div>
       ${S._planMonth&&S._planMonth!==new Date().getMonth()+1?`<button class="btn ghost sm" onclick="S._planMonth=0;render()">이번달</button>`:''}<div class="grow"></div>
@@ -6981,7 +6982,7 @@ function vChk(){
         const done=isChkDone(c);
         return `<div class="item">
           <div class="chk ${done?'done':''}" onclick="${done?`undoChk('${c.id}')`:`toggleChk('${c.id}')`}">✓</div>
-          <div class="t${c.devs?' click':''}"${c.devs?` onclick="roundOpen('${c.id}')"`:''}><div class="n" style="${done?'text-decoration:line-through;color:var(--dim)':''}">${c.devs?'🚶 ':''}${esc(c.name)}</div>
+          <div class="t${c.devs?' click':''}"${c.devs?` onclick="roundOpen('${c.id}')"`:''}><div class="n${c.devs?'':' click'}"${c.devs?'':` onclick="editChk('${c.id}')"`} style="${done?'text-decoration:line-through;color:var(--dim)':''}">${c.devs?'🚶 ':''}${esc(c.name)}</div>
           <div class="d">${c.devs?'순회 '+roundProg(c)+' · ':''}${esc(c.detail||'')} ${lawLinkHtml(c)}</div></div>
         </div>`}).join('')}
     </div>`;
@@ -6990,7 +6991,7 @@ function vChk(){
     ${recent.map(l=>`<div class="item"><div class="t"><div class="n">${esc(l.name)}</div><div class="d">${esc(l.date)} · ${esc(l.period)}</div></div></div>`).join('')||'<div class="empty">이력 없음</div>'}
     <div class="section-note">완료 이력은 연말 실적·차년도 계획 작성 시 백업 JSON에서 재활용</div>
   </div>
-  <div class="card"><button class="btn ghost sm full" onclick="editChk()">+ 주기 업무 추가</button><button class="btn ghost sm full" style="margin-top:6px" onclick="roundEdit()">🚶 + 순회 경로 만들기</button></div>`;
+  <div class="card"><button class="btn ghost sm full" onclick="editChk()">+ 주기 업무 추가</button><button class="btn ghost sm full" style="margin-top:6px" onclick="roundEdit()">🚶 + 순회 경로 만들기</button>${(S._ckOff||[]).length?`<details class="nfold"><summary>지운 업무 ${S._ckOff.length}</summary>${S._ckOff.map(c=>`<div class="item"><div class="t"><div class="n" style="white-space:normal">${esc(c.name)}</div><div class="d">${esc(c.off)} 지움</div></div><button class="btn ghost sm" onclick="ckBack('${c.id}')">되살리기</button></div>`).join('')}</details>`:''}</div>`;
 }
 /* ===== v220 순회점검 =====
    경로 = checklists 기록에 devs(설비 키 배열: 계통 노드 id)·items(확인 항목 글) 추가. 동기화·주기·오늘 화면은 주기 업무 그대로.
@@ -7118,27 +7119,35 @@ async function undoChk(id){
   const log=S.checklogs.find(l=>l.chkId===id&&l.period===pk);
   if(log){await removeRec('checklogs',log.id);render()}
 }
-function editChk(){
-  openModal(`<h3>주기 업무 추가</h3>
-    <label>업무명 *</label><input id="ck-name">
-    <label>주기</label><select id="ck-cycle" onchange="$('#ck-n').style.display=this.value==='n'?'':'none'">
-      <option value="daily">일간</option><option value="weekly">주간</option><option value="monthly">월간</option>
-      <option value="quarterly">분기</option><option value="halfyear">반기</option>
-      <option value="yearly">연간</option><option value="biennial">격년</option><option value="n">여러 해마다 (3.5년·10년 …)</option></select>
-    <div id="ck-n" style="display:none"><label>몇 년마다 *</label><input id="ck-yr" type="number" inputmode="decimal" step="0.5" min="0.5" max="50" placeholder="3.5"><label>다음 날짜 *</label><input id="ck-due" type="date"><label>미리 알림 (몇 개월 전)</label><input id="ck-lead" type="number" inputmode="numeric" min="1" max="36" placeholder="2"></div>
-    <label>설명</label><input id="ck-detail">
-    ${lawInputHtml('ck',null)}
-    <div class="row" style="margin-top:14px"><div class="grow"></div>
+/* v375 주기 업무 추가 + 고치기·지우기(id). 'm' = 정해진 달(months). 오버홀·계절 점검에 딸린 업무(oh·jr)는 달이 자료로 정해져 이름·설명만 고친다.
+   지우기 = off 날짜 표시만: 삭제 표시(removeRec)는 90일 뒤 없어져서, 자료를 다시 받으면 업무가 되살아난다 */
+function editChk(id){
+  const c=id?S.checklists.find(x=>x.id===id):null;if(id&&!c)return;const fx=c&&(c.oh||c.jr),cy=c?(c.months?'m':c.cycle):'daily',M=new Set((c&&c.months)||[]);
+  const op=[['daily','일간'],['weekly','주간'],['monthly','월간'],['quarterly','분기'],['halfyear','반기'],['yearly','연간'],['biennial','격년'],['m','정해진 달 (해마다)'],...(c?[]:[['n','여러 해마다 (3.5년·10년 …)']])];
+  openModal(`<h3>주기 업무 ${c?'고치기':'추가'}</h3>
+    <label>업무명 *</label><input id="ck-name" value="${esc(c?c.name:'')}">
+    ${fx?'':`<label>주기</label><select id="ck-cycle" onchange="$('#ck-n').style.display=this.value==='n'?'':'none';$('#ck-m').style.display=this.value==='m'?'':'none'">${op.map(([v,l])=>`<option value="${v}"${v===cy?' selected':''}>${l}</option>`).join('')}</select>
+    <div id="ck-m" class="chips" style="flex-wrap:wrap;margin-top:8px${cy==='m'?'':';display:none'}">${[...Array(12)].map((_,k)=>`<button type="button" class="chip${M.has(k+1)?' on':''}" data-m="${k+1}" aria-pressed="${M.has(k+1)}" onclick="this.setAttribute('aria-pressed',this.classList.toggle('on'))">${k+1}월</button>`).join('')}</div>
+    <div id="ck-n" style="display:none"><label>몇 년마다 *</label><input id="ck-yr" type="number" inputmode="decimal" step="0.5" min="0.5" max="50" placeholder="3.5"><label>다음 날짜 *</label><input id="ck-due" type="date"><label>미리 알림 (몇 개월 전)</label><input id="ck-lead" type="number" inputmode="numeric" min="1" max="36" placeholder="2"></div>`}
+    <label>설명</label><input id="ck-detail" value="${esc(c?c.detail||'':'')}">
+    ${lawInputHtml('ck',c)}
+    <div class="row" style="margin-top:14px">${c?`<button class="btn danger sm" onclick="ckDel('${esc(id)}')">삭제</button>`:''}<div class="grow"></div>
       <button class="btn ghost sm" onclick="closeModal()">취소</button>
-      <button class="btn sm" onclick="saveChk()">저장</button></div>`);
+      <button class="btn sm" onclick="saveChk('${esc(id||'')}')">저장</button></div>`);
 }
-async function saveChk(){
-  const name=$('#ck-name').value.trim();if(!name){toast('업무명을 입력하세요');return}
-  if($('#ck-cycle').value==='n'){ // 여러 해마다 하는 것은 검사·시험 목록에(다음 날짜·이력이 있는 곳)
+async function ckDel(id){const c=S.checklists.find(x=>x.id===id);if(!c||!(await confirmModal(`'${c.name}' 업무를 지울까요?\n지난 완료 기록은 남습니다.`)))return;
+  c.off=todayStr();await saveRec('checklists',c);S.checklists=S.checklists.filter(x=>x!==c);S._ckOff.push(c);closeModal();render();toast('지움 — 주기 체크 맨 아래 [지운 업무]에서 되살리기');}
+async function ckBack(id){const c=S._ckOff.find(x=>x.id===id);if(!c)return;delete c.off;S._ckOff=S._ckOff.filter(x=>x!==c);await saveRec('checklists',c);render();toast('되살림: '+c.name);}
+async function saveChk(id){
+  const name=$('#ck-name').value.trim(),cy=($('#ck-cycle')||{}).value;if(!name){toast('업무명을 입력하세요');return}
+  if(cy==='n'){ // 여러 해마다 하는 것은 검사·시험 목록에(다음 날짜·이력이 있는 곳)
     const yr=+$('#ck-yr').value,due=$('#ck-due').value;if(!(yr>=.5&&yr<=50)||!due){toast('몇 년마다와 다음 날짜를 넣으세요');return;}
     const o={id:'UI'+uid(),history:[],name,cycle:yr+'년',nextDue:due,lead:Math.min(36,Math.max(0,Math.round(+$('#ck-lead').value||0)))||'',note:$('#ck-detail').value.trim()};lawRead('ck',o);await saveRec('inspections',o);
     closeModal();render();toast('검사·시험 목록에 저장');return;}
-  const obj={id:'UC'+uid(),name,cycle:$('#ck-cycle').value,detail:$('#ck-detail').value.trim()};
+  const M=cy==='m'?[...document.querySelectorAll('#ck-m .on')].map(b=>+b.dataset.m):null;if(M&&!M.length){toast('달을 고르세요');return;}
+  const obj=(id&&S.checklists.find(x=>x.id===id))||{id:'UC'+uid(),...(DEPTS[S._dept]==='ctrl'?{depts:['ctrl']}:{})};
+  obj.name=name;obj.detail=$('#ck-detail').value.trim();
+  if(M){if(!obj.months)obj.cycle='yearly';obj.months=M;}else if(cy){obj.cycle=cy;delete obj.months;delete obj.evenOdd;}
   lawRead('ck',obj);
   await saveRec('checklists',obj);
   closeModal();render();
@@ -12147,10 +12156,10 @@ function wkDev(ref){if(!ref)return '';const x=_wkRes(ref),q=(x&&x.n&&nmN(x.n))||
 function _wkL(){
   const L=[],now=new Date(),m=now.getMonth()+1,y=now.getFullYear(),add=(k,st,o)=>L.push({k,st,...o}),end=n=>_dstr(new Date(y,n,0)),
     due={daily:todayStr(),weekly:_weekRange()[1],monthly:end(m),quarterly:end(Math.ceil(m/3)*3),halfyear:end(m<7?6:12),yearly:end(12)};
-  S.issues.forEach(i=>add(i.kind||'work',i.done?'done':i.st==='doing'?'doing':'todo',{t:i.title,d:i.done?i.doneDate||i.date:i.due||'',ref:i.ref,s:i.done?i.result:i.note,oc:i.kind==='todo'&&!i.done?`smEdit('${i.id}')`:`wkOpen('${i.id}')`,ck:i.done?'':i.kind==='todo'?`smDone('${i.id}')`:`wkDone('${i.id}')`}));
-  S.todos.forEach(x=>add('todo',x.done?'done':'todo',{t:x.title,d:x.date,ref:x.ref,s:x.note,oc:`editTodo('${x.id}','${x.date}')`,ck:`toggleTodo('${x.id}')`}));
-  S.checklists.filter(c=>!c.months&&!isChkDone(c)).forEach(c=>{const R=c.devs&&c.devs.length;add(R?'rnd':'chk',R&&Object.keys(_rndRes(c)).length?'doing':'todo',{t:c.name,d:due[c.cycle]||end(12),s:(CYCLE_KO[c.cycle]||'')+(R?' · '+roundProg(c):''),oc:R?`roundOpen('${c.id}')`:"go('chk')",ck:R?'':`toggleChk('${c.id}')`});});
-  planItems(m,y).filter(c=>!_planLg(c,m)).forEach(c=>add('chk','todo',{t:c.name,d:end(m),s:c.jr?'계절 점검':m+'월 업무',oc:"go('chk')",ck:`togglePlan('${c.id}',${m})`}));
+  S.issues.forEach(i=>add(i.kind||'work',i.done?'done':i.st==='doing'?'doing':'todo',{t:i.title,d:i.done?i.doneDate||i.date:i.due||'',ref:i.ref,s:i.done?i.result:i.note,oc:i.kind==='todo'&&!i.done?`smEdit('${i.id}')`:`wkOpen('${i.id}')`,ck:i.done?'':i.kind==='todo'?`smDone('${i.id}')`:`wkDone('${i.id}')`,bd:i.done?null:()=>_wkBd(i)}));
+  S.todos.forEach(x=>add('todo',x.done?'done':'todo',{t:x.title,d:x.date,ref:x.ref,s:x.note,oc:`editTodo('${x.id}','${x.date}')`,ck:`toggleTodo('${x.id}')`,bd:x.done?null:()=>{x.done=true;return saveRec('todos',x);}}));
+  S.checklists.filter(c=>!c.months&&!isChkDone(c)).forEach(c=>{const R=c.devs&&c.devs.length;add(R?'rnd':'chk',R&&Object.keys(_rndRes(c)).length?'doing':'todo',{t:c.name,d:due[c.cycle]||end(12),s:(CYCLE_KO[c.cycle]||'')+(R?' · '+roundProg(c):''),oc:R?`roundOpen('${c.id}')`:`editChk('${c.id}')`,ck:R?'':`toggleChk('${c.id}')`,bd:R?null:()=>_ckLog(c,periodKey(c.cycle))});});
+  planItems(m,y).filter(c=>!_planLg(c,m)).forEach(c=>add('chk','todo',{t:c.name,d:end(m),s:c.jr?'계절 점검':m+'월 업무',oc:`editChk('${c.id}')`,ck:`togglePlan('${c.id}',${m})`,bd:()=>_ckLog(c,_planPk(m))}));
   S.checklogs.forEach(l=>add((S.checklists.find(c=>c.id===l.chkId)||{}).devs?'rnd':'chk','done',{t:l.name,d:l.date,s:l.note,oc:`openCheckResult('${l.id}')`}));
   if(S._loto)add('loto','doing',{t:S._loto.target,d:S._loto.date,s:S._loto.steps.filter(x=>x.done).length+'/'+S._loto.steps.length+' 단계',oc:'renderLoto()'});
   S.lotologs.forEach(l=>add('loto','done',{t:l.target,d:l.date,s:l.steps.filter(x=>x.done).length+'/'+l.steps.length+' 단계'}));
@@ -12159,21 +12168,36 @@ function _wkL(){
   S.notes.filter(n=>n.kind==='fdoc'&&n.v).forEach(n=>add('doc','done',{t:n.content||(FDOC_TYPES[n.type]||{}).name,d:n.date,ref:n.devKey,s:n.tag,oc:`openFdoc('${n.id}')`}));
   return L;
 }
-function wkRow(x){
+/* v375 할 일 묶음(기한 지남·이번 주 …)마다 전체 선택 → 뺄 것은 빼고 한 번에 완료. bd = 창 없이 끝내는 함수(순회·법정검사는 결과를 적어야 해서 없음).
+   고장 작업은 하나씩 끝낼 때(wkFin)의 기본값과 같이 고장 이력에도 남긴다 */
+const _ckLog=(c,pk)=>saveRec('checklogs',{id:uid(),chkId:c.id,period:pk,date:todayStr(),name:c.name,cycle:c.cycle});
+async function _wkBd(i){const e=i.kind==='fault'&&!i.promotedFaultId?_wkEq(i):null;
+  if(e){const f={id:uid(),equipId:e.id,equipName:e.name||'',date:todayStr(),content:i.title,cause:'',action:i.result||'',blockRange:'',cost:'',note:'',fromIssue:i.id};await dbPut('faults',f);S.faults.push(f);i.promotedFaultId=f.id;}
+  i.done=true;i.doneDate=todayStr();await saveRec('issues',i);}
+function wkSel(h){S._wkS=h?{h,off:new Set()}:null;render();}
+function wkSelT(i){const o=S._wkS.off,k=window._wkB[i].ck;o.has(k)?o.delete(k):o.add(k);render();}
+function wkSelA(){const o=S._wkS.off,B=window._wkB;if(B.some(x=>o.has(x.ck)))o.clear();else B.forEach(x=>o.add(x.ck));render();}
+async function wkSelGo(){const o=S._wkS&&S._wkS.off,L=o?window._wkB.filter(x=>!o.has(x.ck)):[];if(!L.length||S._wkGo)return;
+  if(!(await confirmModal(`${S._wkS.h} ${L.length}건을 오늘 날짜로 완료할까요?`)))return;
+  S._wkGo=1;let n=0;try{for(const x of L){await x.bd();n++;}}catch(e){toast('저장 실패: '+e.message);}finally{S._wkGo=0;}
+  S._wkS=null;render();if(n===L.length)toast(`${n}건 완료`);}
+function wkRow(x,i,W){
   const [l,kc]=WK_T[x.k]||WK_T.work,dv=wkDev(x.ref),done=x.st==='done';
-  return `<div class="item" data-kc="${kc}">${x.ck?`<div class="chk" role="button" aria-label="완료" onclick="${x.ck}"></div>`:''}<div class="t${x.oc?' click':''}"${x.oc?` onclick="${x.oc}"`:''}><div class="n" style="white-space:normal">${esc(x.t||'')}</div>${dv?`<div style="font-size:12.5px">${esc(dv)}</div>`:''}<div class="d"><b style="color:var(--kc)">${l}</b>${[x.d&&(done?x.d:mdShort(x.d)),x.s].filter(Boolean).map(v=>' · '+esc(String(v).slice(0,60))).join('')}</div></div>${!done&&x.d?ddayBadge(dday(x.d)):''}</div>`;
+  return `<div class="item" data-kc="${kc}">${W?x.bd?(on=>`<div class="chk ${on?'done':''}" role="checkbox" aria-checked="${on}" aria-label="선택" onclick="wkSelT(${window._wkB.indexOf(x)})">${on?'✓':''}</div>`)(!W.off.has(x.ck)):'':x.ck?`<div class="chk" role="button" aria-label="완료" onclick="${x.ck}"></div>`:''}<div class="t${x.oc?' click':''}"${x.oc?` onclick="${x.oc}"`:''}><div class="n" style="white-space:normal">${esc(x.t||'')}</div>${dv?`<div style="font-size:12.5px">${esc(dv)}</div>`:''}<div class="d"><b style="color:var(--kc)">${l}</b>${[x.d&&(done?x.d:mdShort(x.d)),x.s].filter(Boolean).map(v=>' · '+esc(String(v).slice(0,60))).join('')}</div></div>${!done&&x.d?ddayBadge(dday(x.d)):''}</div>`;
 }
 function vWork(){
   const T=S._wkT||'todo',L=_wkL(),n=st=>L.filter(x=>x.st===st).length,all=L.filter(x=>x.st===T),kc={};all.forEach(x=>kc[x.k]=(kc[x.k]||0)+1);
   const K=kc[S._wkK]?S._wkK:'',V=all.filter(x=>!K||x.k===K),we=_weekRange()[1],ts=todayStr(),asc=(a,b)=>(a.d||'9999').localeCompare(b.d||'9999');
-  const sec=(h,R,c)=>R.length?`<div class="card"><h2${c?` data-kc="${c}"`:''}>${h} <span class="cnt">${R.length}</span></h2>${R.map(wkRow).join('')}</div>`:'';
+  const sec=(h,R,c)=>{if(!R.length)return '';const P=T==='todo'?R.filter(x=>x.bd):[],W=P.length&&S._wkS&&S._wkS.h===h?S._wkS:null,n=W?P.filter(x=>!W.off.has(x.ck)).length:0;if(W)window._wkB=P;
+    return `<div class="card"><div class="row" style="align-items:center;margin-bottom:6px"><h2 class="grow" style="margin:0"${c?` data-kc="${c}"`:''}>${h} <span class="cnt">${R.length}</span></h2>${P.length&&!W?`<button class="btn ghost sm" onclick="wkSel('${h}')">전체 선택</button>`:''}</div>
+      ${W?`<div class="row" style="gap:6px;position:sticky;top:56px;z-index:2;background:var(--panel);padding:6px 0"><button class="btn sm grow" ${n?'':'disabled'} onclick="wkSelGo()">✓ ${n}건 완료</button><button class="btn ghost sm" onclick="wkSelA()">${n<P.length?'모두 선택':'모두 빼기'}</button><button class="btn ghost sm" onclick="wkSel()">취소</button></div>`:''}${R.map((x,i)=>wkRow(x,i,W)).join('')}</div>`;};
   const tabs=_kt([['todo','할 일 '+n('todo'),'e','clipboard'],['doing','진행 '+n('doing'),'b','maintenance'],['done','완료','f','check'],['doc','보고서·LOTO','d','report-text']],T,'_wkT');
   const chips=T!=='doc'&&Object.keys(kc).length>1?`<div class="chips one dvchips">${Object.keys(WK_T).filter(k=>kc[k]).map(k=>`<button class="chip${K===k?' on':''}" data-kc="${WK_T[k][1]}" onclick="S._wkK=S._wkK==='${k}'?'':'${k}';render()">${WK_T[k][0]} ${kc[k]}</button>`).join('')}</div>`:'';
   let b='';
-  if(T==='todo'){V.sort(asc);b=sec('기한 지남',V.filter(x=>x.d&&x.d<ts),'a')+sec('이번 주',V.filter(x=>x.d>=ts&&x.d<=we))+sec('이후',V.filter(x=>x.d>we))+sec('기한 없음',V.filter(x=>!x.d))+(!K||K==='fault'?_jrOpH():'');}
+  if(T==='todo'){V.sort(asc);b=sec('기한 지남',V.filter(x=>x.d&&x.d<ts),'a')+sec('이번 주',V.filter(x=>x.d>=ts&&x.d<=we))+sec('이후',V.filter(x=>x.d>we))+sec('기한 없음',V.filter(x=>!x.d));}
   else if(T==='doing')b=sec('진행 중',V.sort(asc));
   else if(T==='done'){const mx=S._wkMx||40,G={};V.sort((a,c)=>(c.d||'').localeCompare(a.d||'')).slice(0,mx).forEach(x=>{const k=(x.d||'').slice(0,7)||'날짜 없음';(G[k]=G[k]||[]).push(x);});
-    b=Object.keys(G).map(k=>sec(k,G[k])).join('')+(V.length>mx?`<button class="btn ghost sm full" onclick="S._wkMx=${mx+60};render()">더 보기 (${mx}/${V.length})</button>`:'');}
+    b=(!K||K==='fault'?_jrPastH():'')+Object.keys(G).map(k=>sec(k,G[k])).join('')+(V.length>mx?`<button class="btn ghost sm full" onclick="S._wkMx=${mx+60};render()">더 보기 (${mx}/${V.length})</button>`:'');}
   else b=`<div class="card"><h2>🔒 LOTO 시작</h2>${devSearchBox('work-sr','loto','작업할 설비 이름·태그')}</div>${fdocCard()}
     <div class="card"><h2>🪪 작업 서류</h2>
     <button class="btn ghost full" onclick="openPermit()">🪪 작업허가서 (JSA 위험성평가)</button>
@@ -12729,19 +12753,14 @@ function jrOpen(i){const R=_jrR(),r=R[i];if(!r)return;
     ${relBox(r.n||r.m)}
     <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:6px">${ks?`<button class="btn ghost sm" onclick="jrList('k:${esc(ks)}')">같은 설비 기록</button>`:''}${r.o!=null?_jrOpB(r.o):''}<div class="grow"></div><button class="btn ghost sm" onclick="closeModal()">닫기</button></div>`);
   _nvOn('jrOpen',i,r.d+' 일지');}
-/* v342 끝 기록 없는 고장: 같은 고장 묶음(o)마다 한 줄. 등록한 작업(issues.jr)이 있거나 [끝남](meta jrDone {키:날짜})이면 빠진다.
-   키는 날짜+내용 — 자료를 다시 만들면 줄 번호가 바뀌기 때문. 같은 고장이 또 적히면 새 줄에는 표시가 없어 다시 나온다 */
+/* v375 일지의 지난 고장은 할 일이 아니라 참고 — 작업 › 완료 맨 위에 접어서 내용만(v342 '끝 기록 없는 고장' 칸·[끝남] 표시는 없앰). 지금 할 일로 만들 것만 일지 창 [＋ 작업 등록].
+   키는 날짜+내용 — 자료를 다시 만들면 줄 번호가 바뀌기 때문 */
 const _jrKey=r=>r.q||r.d+'|'+r.t.replace(/\s/g,'').slice(0,60);
 function _jrG(){const j=S._jr;if(!j)return new Map();if(!j._o){j._o=new Map();j.rows.forEach((r,i)=>{if(r.o!=null)(j._o.get(r.o)||j._o.set(r.o,[]).get(r.o)).push(i);});}return j._o;}
 const _jrIs=o=>{const R=_jrR(),K=new Set((_jrG().get(o)||[]).map(i=>_jrKey(R[i])));return S.issues.find(x=>x.jr&&K.has(x.jr)&&(!x.done||(x.doneDate||'')>=R[o].d));};
-const _jrEnd=o=>(_jrG().get(o)||[]).every(i=>(S._jrDn||{})[_jrKey(_jrR()[i])]);
-const _jrOpB=o=>{const w=_jrIs(o);return w?`<button class="btn ghost sm" onclick="wkOpen('${esc(w.id)}')">작업 보기</button>`:_jrEnd(o)?`<button class="btn ghost sm" onclick="jrEnd(${o},1)">끝남 되돌리기</button>`:`<button class="btn sm" onclick="jrWk(${o})">＋ 작업 등록</button><button class="btn ghost sm" onclick="jrEnd(${o})">끝남</button>`;};
-function _jrOpH(){const R=_jrR(),A=[..._jrG().keys()].sort((a,b)=>b-a).filter(o=>!_jrIs(o)),E=A.filter(_jrEnd),V=S._jrOE&&E.length?E:A.filter(o=>!_jrEnd(o));if(!A.length)return '';
-  const y=_dstr(new Date(Date.now()-90*864e5)),mx=V===E?60:Math.max(V.filter(o=>R[o].d>=y).length,S._jrOM||0),n=o=>_jrG().get(o).length;
-  return `<div class="card" id="jr-op"><h2 data-kc="a">📓 일지 — ${V===E?'끝남 표시':'끝 기록 없는 고장'} <span class="cnt">${Math.min(mx,V.length)}</span></h2>${V.slice(0,mx).map(o=>`<div class="item" data-kc="a" style="flex-wrap:wrap"><div class="t click" onclick="jrOpen(${o})">${_jrIn(R[o],_jrHd(R[o]),'',[_jrM(R[o]),n(o)>1?n(o)+'번 적힘':''].filter(Boolean).join(' · '))}</div><div class="row" style="gap:6px;width:100%;margin-top:6px">${_jrOpB(o)}</div></div>`).join('')}
-    <div class="row" style="gap:6px;margin-top:8px">${V.length>mx?`<button class="btn ghost sm grow" onclick="S._jrOM=${mx+40};render()">더 보기 (${mx}/${V.length})</button>`:''}${E.length?`<button class="btn ghost sm" onclick="S._jrOE=!S._jrOE;render()">${V===E?'끝 기록 없는 고장':'끝남 '+E.length}</button>`:''}</div></div>`;}
-async function jrEnd(o,undo){const R=_jrR(),D={...S._jrDn};(_jrG().get(o)||[]).forEach(i=>{const k=_jrKey(R[i]);if(undo)delete D[k];else D[k]=todayStr();});
-  await dbPut('meta',{id:'jrDone',v:D});S._jrDn=D;closeModal();render();toast(undo?'되돌림':'끝남 — 목록 아래 [끝남]에서 되돌리기');}
+const _jrOpB=o=>{const w=_jrIs(o);return w?`<button class="btn ghost sm" onclick="wkOpen('${esc(w.id)}')">작업 보기</button>`:`<button class="btn ghost sm" onclick="jrWk(${o})">＋ 작업 등록</button>`;};
+function _jrPastH(){const R=_jrR(),L=R.map((r,i)=>i).filter(i=>_jrFt(R[i])).sort((a,b)=>R[b].d.localeCompare(R[a].d)),mx=S._jrOM||30;if(!L.length)return '';
+  return `<details class="card issuebox" id="jr-op"${S._jrPO?' open':''} ontoggle="if(this.open!==!!S._jrPO){S._jrPO=this.open?1:0;if(this.open)render();}"><summary><span>📓 지난 고장 — 일지</span><span class="cnt">${L.length}건</span></summary>${S._jrPO?L.slice(0,mx).map(i=>_jrRow(i)).join('')+(L.length>mx?`<button class="btn ghost sm full" onclick="S._jrOM=${mx+40};render()">더 보기 (${mx}/${L.length})</button>`:''):''}</details>`;}
 async function jrWk(o){const R=_jrR(),r=R[o];if(!r||S._jrB||_jrIs(o))return;S._jrB=1; // 두 번 눌러도 하나만. 제목·고장 이력은 직원 공유본에 실린다 → 일지 글은 메모에만
   const i={id:uid(),date:todayStr(),done:false,kind:'fault',title:(r.e||r.w||'설비')+' 고장',note:_jrG().get(o).map(j=>'[일지 '+R[j].d+'] '+R[j].t).join('\n\n'),jr:_jrKey(r)};
   if((r.n||[]).length===1)i.ref=r.n[0]; // 설비가 여럿이면 작업 창에서 고른다
