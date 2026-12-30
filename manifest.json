@@ -46,17 +46,6 @@
       ]
     },
     {
-      "name": "조치매뉴얼 작성",
-      "short_name": "조치매뉴얼",
-      "url": "./index.html?do=man",
-      "icons": [
-        {
-          "src": "icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
-    {
       "name": "현장 문서",
       "short_name": "현장 문서",
       "url": "./index.html?do=fdoc",

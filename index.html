@@ -606,7 +606,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v372'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v373'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -1733,11 +1733,11 @@ function homeSumHtml(){
   return `<div class="hs">${p(todo,'오늘 할일','todo','t-todo','📌')}${p(issue,'진행 작업','issue','t-iss','🔧')}${p(wk,'이번주 점검','week','t-wk','✅')}${tile("go('insp')",'t-insp','📋',mon,mw?'법정검사':'이달 법정검사',sub)}${mw?tile('measWarnSheet()','t-warn','⚠',mw,'측정 이상'):''}</div>`;
 }
 const _dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-/* v132 홈 바로가기 — 현장 문서(점검보고서·조치매뉴얼·사진대장)를 첫 화면에서 한 번에 연다. 종류 목록은 FDOC_TYPES 그대로 */
+/* v132 홈 바로가기 — 현장 문서(점검보고서·사진대장)를 첫 화면에서 한 번에 연다. 종류 목록은 FDOC_TYPES 그대로 */
 function quickBarHtml(){
-  const b=k=>FDOC_TYPES[k]?`<button class="btn ghost" data-kc="${{insp:'r',man:'d',photo:'e'}[k]}" onclick="openFdoc(null,'${k}')">${icx(FDOC_TYPES[k].ic)}<span>${FDOC_TYPES[k].short}</span></button>`:'';
+  const b=k=>FDOC_TYPES[k]?`<button class="btn ghost" data-kc="${{insp:'r',photo:'e'}[k]}" onclick="openFdoc(null,'${k}')">${icx(FDOC_TYPES[k].ic)}<span>${FDOC_TYPES[k].short}</span></button>`:'';
   const R=(S.checklists||[]).filter(c=>c.devs&&c.devs.length),A=R.filter(c=>!_rndLog(c)); // v223: '문서 목록'(작업 탭과 같음) 자리에 순회
-  return `<div class="qk"${S._trg?' style="grid-template-columns:repeat(5,minmax(0,1fr))"':''}>${S._trg?`<button class="btn ghost" data-kc="a" onclick="trgOpen()">${icx('⚠')}<span>경보·트립</span></button>`:''}${b('insp')}${b('man')}${b('photo')}<button class="btn ghost" data-kc="f" onclick="roundQuick()">${icx('✅')}<span>순회${A.length===1?' '+roundProg(A[0]).split(' ')[0]:''}</span></button></div>`;
+  return `<div class="qk"${S._trg?' style="grid-template-columns:repeat(4,minmax(0,1fr))"':' style="grid-template-columns:repeat(3,minmax(0,1fr))"'}>${S._trg?`<button class="btn ghost" data-kc="a" onclick="trgOpen()">${icx('⚠')}<span>경보·트립</span></button>`:''}${b('insp')}${b('photo')}<button class="btn ghost" data-kc="f" onclick="roundQuick()">${icx('✅')}<span>순회${A.length===1?' '+roundProg(A[0]).split(' ')[0]:''}</span></button></div>`;
 }
 function roundQuick(){
   const R=(S.checklists||[]).filter(c=>c.devs&&c.devs.length);
@@ -4309,12 +4309,13 @@ function flowItem(fid,si,ii){
     ${rows?'<div class="muted" style="margin-top:8px;font-size:12px">정격전류·회전수·제조사 등 명판 사양은 모터를 눌러 설비 상세의 [정보 수정]에서 넣을 수 있습니다.</div>':''}`,fh:dfP.fh,dsc:dfP.dsc,rec:dfP.ins+flowRecHtml(f,x)},{fh:dfP.n,rec:dfP.m},_pfIds(x),()=>flowItem(fid,si,ii))}
     <div class="row" style="margin-top:12px;gap:6px">${n?`<button class="btn" onclick="openCard('${n.id}')">🔌 전원·정전 영향</button>`:''}${document.getElementById('pf-svg')?`<button class="btn ghost" onclick="closeModal();S._pfHL=S._pfHL||{};S._pfHL['${esc(f.id)}']='@${esc(x.id)}';_flRender()">🔀 경로</button>`:''}<div class="grow"></div><button class="btn sm" onclick="closeModal()">닫기</button></div>`);
 }
-/* v166: 흐름 설비 점검·조치 기록 — photos 스토어(refType 'flow', refId '흐름id|설비id', kind rep 점검보고서·act 조치 매뉴얼·pic 현장 사진). 기기 로컬 저장(다른 사진과 같음) */
-const FLOW_KINDS=[['rep','점검보고서'],['act','조치 매뉴얼'],['pic','현장 사진']];
+/* v166: 흐름 설비 점검·조치 기록 — photos 스토어(refType 'flow', refId '흐름id|설비id', kind rep 점검보고서·pic 현장 사진, 옛 act 조치 매뉴얼은 rep에 함께 보임). 기기 로컬 저장(다른 사진과 같음) */
+const _recK=k=>k==='act'?'rep':k||'pic';
+const FLOW_KINDS=[['rep','점검보고서'],['pic','현장 사진']];
 const _flKey=(f,x)=>f.id+'|'+x.id,_flPh=k=>S.photos.filter(p=>p.refType==='flow'&&p.refId===k),_flCnt=(f,x)=>_flPh(_flKey(f,x)).length;
 function flowRecHtml(f,x){
   const k=_flKey(f,x),all=_flPh(k),cur=S._flTab||'rep',cnt={};
-  const panels=FLOW_KINDS.map(([c,l])=>{const ph=all.filter(p=>(p.kind||'pic')===c);cnt[c]=ph.length;
+  const panels=FLOW_KINDS.map(([c,l])=>{const ph=all.filter(p=>_recK(p.kind)===c);cnt[c]=ph.length;
     return `<div class="fl-p" data-k="${c}" style="${c===cur?'':'display:none'}"><div class="photostrip" style="margin:4px 0 6px">${ph.map(p=>`<div style="width:76px"><div class="thumb"><img src="${p.dataUrl}" onclick="viewPhoto('${p.id}')"><button class="thx" onclick="delPhoto('${p.id}')">✕</button><button class="thx" style="top:auto;bottom:2px" onclick="photoEdit('${p.id}')">✏️</button></div><div class="muted" style="font-size:11px;text-align:center">${esc((p.added||'').slice(2))}</div></div>`).join('')}<button class="addph" onclick="flowAddPhoto('${esc(k)}','${c}')">＋<br>사진</button></div></div>`;}).join('');
   const tabs=FLOW_KINDS.map(([c,l])=>`<button class="btn ${c===cur?'':'ghost'} sm grow fl-t" data-k="${c}" onclick="flowRecTab('${c}')">${l}${cnt[c]?' '+cnt[c]:''}</button>`).join('');
   return `<div class="muted" style="margin:12px 0 4px">점검·조치 기록</div><div class="row" style="gap:6px">${tabs}</div><div style="margin-top:6px">${panels}</div>`;
@@ -4466,7 +4467,7 @@ function _cardZone(n){
 /* v175: 설비 카드 '기록' — 한 설비의 사진·점검보고서·조치 매뉴얼을 카드 한 곳에. 키 = 연결된 설비 마스터 id, 없으면 노드 id.
    사진 = photos(refType 'dev'; 예전 설비 상세(equip)·흐름 설비 창(flow) 사진도 합쳐 보임), PDF·hwp = 문서함(docs) 파일 + meta 'devlinks' 연결({key:[{id,kind}]}).
    사진·연결은 이 기기에만 저장(백업 제외). 문서함에 이미 있는 매뉴얼은 [문서함]으로 연결. */
-const DEV_KINDS=[['rep','점검보고서'],['act','조치 매뉴얼'],['pic','사진']];
+const DEV_KINDS=[['rep','점검보고서'],['pic','사진']];
 const _devLk=()=>((S._devLinks||{}).map)||{};
 async function _devLkSave(m){S._devLinks={id:'devlinks',map:m};await dbPut('meta',S._devLinks);}
 const _cardReopen=c=>c&&c.startsWith('wk:')?wkOpen(c.slice(3)):c&&c[0]==='@'?openEquip(c.slice(1),1):openCard(c);
@@ -4522,7 +4523,7 @@ function _zoneFb(n,d){
 function _nodeZone(n){const zp=n&&_cardZone(n);return zp?zp.z.id:(n?_zoneFb(n,0):'');}
 function cardDocBtns(short,key){ // v192: 카드 맨 위 — 이 설비로 채운 문서를 바로 작성(쓰고 닫으면 카드로 돌아옴)
   const k=esc(key),sh=esc(short||'');
-  return ['insp','man','photo'].map(t=>`<button class="btn ghost sm" onclick="openFdoc('','${t}','${sh}','${k}')">＋ ${FDOC_TYPES[t].short}</button>`).join('');
+  return ['insp','photo'].map(t=>`<button class="btn ghost sm" onclick="openFdoc('','${t}','${sh}','${k}')">＋ ${FDOC_TYPES[t].short}</button>`).join('');
 }
 /* v340 이 설비·회로가 나오는 공정 흐름도 칸 */
 const _flOf=ids=>{const I=new Set(ids.filter(Boolean)),seen=new Set();return _flItems().filter(({f,x})=>[x.node,...(x.eq||[]),...(x.parts||[]).flatMap(p=>[p.node,p.eq])].some(k=>k&&I.has(k))&&!seen.has(f.id)&&seen.add(f.id));};
@@ -4644,11 +4645,11 @@ function manOpenAt(file,page){const i=(S._manFiles||[]).findIndex(f=>f.name===fi
 function devSec(id,eid,load,opt){ // opt={short 표시 이름, tk 정규화 이름} — 이 설비로 채운 현장 문서 작성·목록에 씀
   window._cardNext=id||('@'+eid); // 이어서 openModal 이 열린 카드로 기억
   const key=eid||(load&&load.id)||id,nids=[id,load&&load.id].filter(Boolean),ph=devPhotos(key,nids,eid),lk=_devLk()[key]||[],o=opt||{};
-  const docs=k=>lk.filter(x=>x.kind===k).map(x=>({...x,d:S.docs.find(y=>y.id===x.id)})).filter(x=>x.d);
-  const k=esc(key),cur=S._devTab||'rep',cnt={},FT={rep:'insp',act:'man',pic:'photo'},AL=_devAlias(key,o.short);
+  const docs=k=>lk.filter(x=>_recK(x.kind)===k).map(x=>({...x,d:S.docs.find(y=>y.id===x.id)})).filter(x=>x.d);
+  const k=esc(key),cur=S._devTab||'rep',cnt={},FT={rep:'insp',pic:'photo'},AL=_devAlias(key,o.short);
   const panel=([c,l])=>{
-    const P=ph.filter(p=>(p.kind||'pic')===c),D=c==='pic'?[]:docs(c),T=FT[c],nm=(FDOC_TYPES[T]||{}).short||l;
-    const fds=S.notes.filter(x=>x.kind==='fdoc'&&x.type===T&&x.v&&(x.devKey?AL.has(x.devKey):(o.tk&&o.tk.length>=4&&_normTag((x.v.place||'')+' '+(x.v.equip||'')).includes(o.tk)))).sort((a,b)=>(b.date||'').localeCompare(a.date||''))
+    const P=ph.filter(p=>_recK(p.kind)===c),D=c==='pic'?[]:docs(c),T=FT[c],nm=(FDOC_TYPES[T]||{}).short||l;
+    const fds=S.notes.filter(x=>x.kind==='fdoc'&&fdGrp(x.type)===T&&x.v&&(x.devKey?AL.has(x.devKey):(o.tk&&o.tk.length>=4&&_normTag((x.v.place||'')+' '+(x.v.equip||'')).includes(o.tk)))).sort((a,b)=>(b.date||'').localeCompare(a.date||''))
     cnt[c]=fds.length+P.length+D.length;
     const att=`<details style="margin-top:10px"${P.length+D.length?' open':''}><summary class="muted" style="cursor:pointer">첨부 사진·PDF ${P.length+D.length||''}</summary>
       ${D.map(x=>`<div class="item"><div class="t click" onclick="viewDoc('${x.id}')"><div class="n" style="white-space:normal">📄 ${esc(x.d.title||x.d.name)}</div><div class="d">${esc((x.d.ext||'').toUpperCase())}${x.d.size?' · '+Math.round(x.d.size/1024)+'KB':''}</div></div><button class="btn ghost sm" onclick="devUnlink('${k}','${x.id}')">✕</button></div>`).join('')}
@@ -4659,7 +4660,7 @@ function devSec(id,eid,load,opt){ // opt={short 표시 이름, tk 정규화 이�
       ${att}</div>`;};
   const panels=DEV_KINDS.map(panel).join('');
   const tabs=DEV_KINDS.map(([c,l])=>`<button class="btn ${c===cur?'':'ghost'} sm grow dv-t" data-k="${c}" onclick="devTab('${c}')">${l}${cnt[c]?' '+cnt[c]:''}</button>`).join('');
-  const n=cnt.rep+cnt.act+cnt.pic;
+  const n=cnt.rep+cnt.pic;
   setTimeout(manFill,60);
   const mansec=`<details class="card" data-kc="d" style="margin:8px 0;padding:8px 12px" open><summary style="cursor:pointer;font-weight:600">📖 관련 매뉴얼</summary><div style="margin-top:8px"><div id="man-rec" data-k="${k}" data-nm="${esc(o.short||'')}" data-re="${esc(_manRe(o.short))}"></div><button class="btn ghost sm" style="margin-top:4px" onclick="manPick('${k}')">＋ 매뉴얼 직접 연결</button></div></details>`;
   return mansec+kbSec(id,o.short)+sec0('📷 기록 <span class="cnt">'+n+'</span>',`<div class="row" style="gap:6px">${tabs}</div><div id="dev-rec" style="margin-top:8px">${panels}</div>`,n>0); // v218: 0건이면 접음 — 맨 위 ＋작성 버튼과 같은 이름 탭이 나란히 보이지 않게
@@ -8672,7 +8673,7 @@ function fabMenu(){
   openModal(`<h3>＋ 새로 작성</h3>
     ${S.tree.length?'<button class="btn full" style="margin:4px 0 8px;min-height:52px;font-size:16px" onclick="qkRec()">📝 기록 <span style="font-weight:400">고장·조치·점검</span></button>':''}
     ${b(`editTodo(null,S._selDay||todayStr())`,'📌 할 일')}${b('editIssue()','🔧 작업')}
-    <details class="nfold"><summary>문서 ${Object.keys(FDOC_TYPES).length}</summary>${Object.entries(FDOC_TYPES).map(([k,T])=>b(`openFdoc(null,'${k}')`,`${T.ic} ${T.name}`)).join('')}</details>
+    <details class="nfold"><summary>문서 ${fdNew().length}</summary>${fdNew().map(([k,T])=>b(`openFdoc(null,'${k}')`,`${T.ic} ${T.name}`)).join('')}</details>
     <button class="btn ghost sm full" onclick="closeModal()">닫기</button>`);
 }
 /* v109 칸 종류 'c' = 목록 선택 + 옆 수기(ph가 ''이면 선택만). [키,이름,'c',수기 안내,목록] — 목록 'zones'는 설비동 데이터(S._zones) 이름(코드에 실제 건물명 안 넣음).
@@ -8681,13 +8682,15 @@ function fabMenu(){
 const FD_EQ_KINDS=[['회전기',['전동기','펌프','팬·송풍기']],['차단기',['VCB','ACB','MCCB·배선차단기','ELB(누전차단기)']],
   ['반·판넬',['MCC','배전반(SWGR)','분전반','현장 조작반(LCP)']],['전원·제어',['변압기','UPS','축전지·충전기','비상발전기','계장·제어전원']],
   ['배선·조명',['케이블·트레이','조명','접지·피뢰']],['크레인·소방',['크레인·호이스트','소방설비']],'기타'];
+/* v373 old:1 = 더 쓰지 않는 종류 — 작성 메뉴에서 빠지고, 이미 쓴 문서는 그대로 열림(목록에서는 점검보고서와 함께) */
+const fdNew=()=>Object.entries(FDOC_TYPES).filter(([,T])=>!T.old),fdGrp=t=>t==='man'?'insp':t;
 const FDOC_TYPES={
   insp:{name:'현장 점검보고서',short:'점검보고서',ic:'🔎',f:[['date','점검일','d',,,1],['writer','점검자','c','',Object.keys(DEPTS),1],
     ['kind','점검 구분','c','세부 (예: 11월 정기)',['월간','순회','특별','기타']],
     ['place','설비 장소','c','세부 위치 (예: 2층 MCC실)','zones'],['equip','설비 품목','c','설비명·번호 (예: MCC-1 #3)',FD_EQ_KINDS],
     ['result','판정','r','',['양호','요주의','불량']],
     ['items','점검 내용·결과','a','한 줄에 한 항목 (예: 절연저항 500MΩ 양호)'],['issue','이상·특이사항','a'],['action','조치 내용·향후 계획','a']]},
-  man:{name:'조치매뉴얼',short:'조치매뉴얼',ic:'📘',f:[['date','작성일','d'],['place','대상 설비','t','예: ACB-101'],['writer','작성자','t'],['purpose','목적·적용 상황','a','예: MCC 차단기 트립 시 복구'],
+  man:{name:'조치매뉴얼',short:'조치매뉴얼',ic:'📘',old:1,f:[['date','작성일','d'],['place','대상 설비','t','예: ACB-101'],['writer','작성자','t'],['purpose','목적·적용 상황','a','예: MCC 차단기 트립 시 복구'],
     ['prep','준비물(공구·보호구)','a'],['safety','안전조치','a','예: LOTO, 검전, 접지'],['steps','작업 순서','s','한 줄에 한 단계 — 번호는 자동'],['caution','주의사항','a']]},
   photo:{name:'사진대장',short:'사진대장',ic:'📷',f:[['date','일자','d'],['place','작업명·장소','t'],['writer','작성자','t'],['memo','개요','a']]},
   /* v286 점검표 — 현장 종이 양식 그대로. 'k' = 항목표 [[구분,[항목…]]…], 값 v[k]={'구분번호-항목번호':{r:양호|불량|해당없음,n:비고}}.
@@ -8889,13 +8892,13 @@ function fdChipsHtml(){
   const all=S.notes.filter(x=>x.kind==='fdoc'),cnt={},f=S._fdz||'';let none=0;
   all.forEach(d=>{const z=fdZoneOf(d);if(z)cnt[z]=(cnt[z]||0)+1;else none++;});
   const Z=fdCats().filter(z=>cnt[z.id]),chip=(k,l,n,hot)=>`<button class="chip${f===k?' on':''}" style="${hot?'border-color:var(--warn,#e0a030)':''}" onclick="S._fdz=S._fdz==='${k}'?'':'${k}';$('#fd-chips').innerHTML=fdChipsHtml();$('#fd-list').innerHTML=fdListHtml()">${l} ${n}</button>`;
-  const ty=Object.entries(FDOC_TYPES).map(([k,t])=>{const n=all.filter(d=>d.type===k).length,on=S._fdt===k;return `<button class="chip${on?' on':''}" onclick="S._fdt=S._fdt==='${k}'?'':'${k}';$('#fd-chips').innerHTML=fdChipsHtml();$('#fd-list').innerHTML=fdListHtml()">${t.ic} ${t.short} <b>${n}</b></button>`;}).join('');
+  const ty=fdNew().map(([k,t])=>{const n=all.filter(d=>fdGrp(d.type)===k).length,on=S._fdt===k;return `<button class="chip${on?' on':''}" onclick="S._fdt=S._fdt==='${k}'?'':'${k}';$('#fd-chips').innerHTML=fdChipsHtml();$('#fd-list').innerHTML=fdListHtml()">${t.ic} ${t.short} <b>${n}</b></button>`;}).join('');
   return `<div class="chips" style="flex-wrap:wrap;margin-bottom:6px">${ty}</div><div class="chips" style="flex-wrap:wrap;margin-bottom:6px">${none?chip('_none','미분류',none,1):''}${Z.map(z=>chip(z.id,z.name,cnt[z.id])).join('')}</div>`;
 }
 function fdListHtml(){
   const q=(S._fdq||'').trim().toLowerCase(),f=S._fdz||'';
   let all=S.notes.filter(x=>x.kind==='fdoc').sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.id.localeCompare(a.id));
-  if(S._fdt)all=all.filter(d=>d.type===S._fdt);
+  if(S._fdt)all=all.filter(d=>fdGrp(d.type)===S._fdt);
   if(f)all=all.filter(d=>f==='_none'?!fdZoneOf(d):fdZoneOf(d)===f);
   if(q)all=all.filter(d=>(d.tag+' '+Object.values(d.v||{}).join(' ')+' '+fdPh(d.id).map(p=>p.caption).join(' ')).toLowerCase().includes(q));
   const shown=all.slice(0,q||f||S._fdt?50:5);
@@ -8939,7 +8942,7 @@ function fdClsReset(){_fdClsSave(d=>{d.zoneSet=false;d.zoneId='';if(d.devSet){d.
 function fdClsDone(){const [id,from]=window._fcp||[];closeModal();if(from==='doc'&&id)openFdoc(id);else if(S.view==='work')render();}
 function fdFor(place){ // 설비 카드 '＋ 현장 문서' — 종류를 고르면 설비·장소 칸이 채워진 채로 열림
   openModal(`<h3>📄 ${esc(place)} — 현장 문서</h3>
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">${Object.entries(FDOC_TYPES).map(([k,t])=>`<button class="btn sm" style="line-height:1.4" onclick="openFdoc('','${k}','${esc(place)}')">${t.ic}<br>${t.short}</button>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">${fdNew().map(([k,t])=>`<button class="btn sm" style="line-height:1.4" onclick="openFdoc('','${k}','${esc(place)}')">${t.ic}<br>${t.short}</button>`).join('')}</div>
     <button class="btn ghost sm full" style="margin-top:8px" onclick="closeModal()">닫기</button>`);
 }
 function openFdoc(id,type,place,devKey){
@@ -12177,7 +12180,7 @@ function wkOpen(id){
     ['격리',lt==='na'||!!lt&&/^(\d+)\/\1 /.test(lt.n),lt==='na'?'해당 없음':lt?'LOTO '+esc(lt.date)+' · '+esc(lt.n):'',i.done?'':(iso?b(`wkLoto('${id}','${nd.id}')`,'🔒 LOTO',!!lt):'')+(lt?'':b(`wkSet('${id}',{loto:'na'})`,'해당 없음',1))+b(`wkPermit('${id}')`,'작업허가서',1)+b(iso?`docLotoGen('${nd.id}')`:'docLoto()','정전작업 절차서',1)],
     ['작업',!!i.begun||i.done,i.begun?'시작 '+esc(i.begun):'',i.done?'':i.st==='doing'?b(`wkSet('${id}',{st:'',begun:''})`,'할 일로 되돌림',1):b(`wkSet('${id}',{st:'doing',begun:'${todayStr()}'})`,'작업 시작')],
     ['기록·사진',fd.length+ph.length>0,fd.map(n=>`<a class="lk" onclick="openFdoc('${n.id}','','','${K}')">${esc((n.tag||'')+' '+(n.date||''))} ›</a>`).join(' ')+(ph.length?`<div class="photostrip" style="margin-top:6px">${ph.map(p=>`<div class="thumb"><img src="${p.dataUrl}" onclick="viewPhoto('${p.id}')"></div>`).join('')}</div>`:''),
-      key?['insp','man','photo'].filter(k=>FDOC_TYPES[k]).map(k=>b(`openFdoc(null,'${k}','${esc(sq)}','${K}')`,'＋ '+FDOC_TYPES[k].short,1)).join('')+b(`devAddPhoto('${K}','pic')`,'📎 사진',1):'<span class="muted">설비를 고르면 기록·사진을 붙일 수 있음</span>'],
+      key?['insp','photo'].filter(k=>FDOC_TYPES[k]).map(k=>b(`openFdoc(null,'${k}','${esc(sq)}','${K}')`,'＋ '+FDOC_TYPES[k].short,1)).join('')+b(`devAddPhoto('${K}','pic')`,'📎 사진',1):'<span class="muted">설비를 고르면 기록·사진을 붙일 수 있음</span>'],
     ['완료',!!i.done,i.done?esc(i.doneDate||'')+(i.result?' · '+esc(i.result):''):'',i.done?b(`wkUndo('${id}')`,'되돌리기',1)+(i.promotedFaultId||i.kind==='fault'&&!x?'':b(`promoteIssue('${id}')`,'고장 이력으로',1)):b(`wkDone('${id}')`,'✓ 완료')]];
   const cur=st.findIndex(q=>!q[1]);
   window._cardNext='wk:'+id;
@@ -12217,7 +12220,7 @@ function openFromUrl(){
   const p=new URLSearchParams(location.search.slice(1)+'&'+location.hash.slice(1)),hub=p.get('hub'),hq=p.get('q'),act=p.get('do'),jn=p.get('join');
   if(jn){history.replaceState(history.state,'',location.pathname);shareJoin(jn);return;}
   if(act){history.replaceState(history.state,'',location.pathname); // 앱 아이콘 길게 누르기 바로가기(manifest shortcuts, v100)
-    if(act==='todo')editTodo('',todayStr());else if(act==='fdoc'){S._wkT='doc';go('work');}else if(FDOC_TYPES[act])openFdoc(null,act);return;}
+    if(act==='todo')editTodo('',todayStr());else if(act==='fdoc'){S._wkT='doc';go('work');}else if(FDOC_TYPES[act])openFdoc(null,fdGrp(act));return;}
   if(!hub&&!hq)return;
   const ex=document.getElementById('exit-confirm');if(ex)ex.remove(); // 해시 이동이 뒤로가기로 새어 '종료할까요?'가 떴으면 지운다
   if(!S.tree.length&&!S._share&&_urlTries++<100)return setTimeout(openFromUrl,200); // ponytail: 시드 주입(비동기) 끝날 때까지 0.2초 간격 최대 20초
