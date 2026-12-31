@@ -606,7 +606,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v377'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v378'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -1689,7 +1689,7 @@ function _mbShow(e){ // 전 창 다시 보이기
 function openModal(html){
   const pv=_mbTake(),gone=!pv&&_mst.gone;
   {const m=$('#modal-root .modal');if(m){if(_nv.cur)_nv.cur.y=m.scrollTop;}else if(!_nv.sync){_nv.s=[];_nv.cur=null;}} // v320
-  if(!/class="fdf"/.test(html))window._fdBack=null; // 현장 문서 양식이 아니면 '돌아갈 카드' 해제
+  if(!/class="fd[fv]"/.test(html))window._fdBack=null; // 현장 문서 양식이 아니면 '돌아갈 카드' 해제
   window._cardOpen=window._cardNext||null;window._cardNext=null; // devSec 이 지정한 열린 카드(설비 카드 '@설비id'는 설비 상세)
   $('#modal-root').innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal"><button class="dock-x" onclick="closeModal()" title="닫기 (Esc)">✕</button>${html}</div></div>`;
   if(!_mst.skip){if(!pv&&!gone)_mst.L=[];else{const e=pv||gone,t=_mbT($('#modal-root .modal')),ok=_mbOk(e,!pv),i=_mst.L.findIndex((x,j)=>x.t===t&&(!x.nv||(j===_mst.L.length-1&&!ok)));
@@ -2910,7 +2910,7 @@ function noteListHtml(){
       ${tags.map(t=>`<button class="chip ${sel.includes(t)?'on':''}" onclick="toggleNoteTag('${esc(t).replace(/'/g,'')}')">${esc(t)}</button>`).join('')}
       ${tags.length>1?`<button class="chip" onclick="openMergeTags()">🔀 태그 합치기</button>`:''}
     </div>
-    ${shown.map(n=>`<div class="item click" onclick="${n.kind==='fdoc'?`openFdoc('${n.id}')`:`editNote('${n.id}','${n.equipId||''}')`}">
+    ${shown.map(n=>`<div class="item click" onclick="${n.kind==='fdoc'?`fdView('${n.id}')`:`editNote('${n.id}','${n.equipId||''}')`}">
       <div class="t"><div class="n">${esc(n.date)} ${esc(n.content)}</div>
       <div class="d">${esc(n.tag||'일반')}${n.equipName?' · '+esc(n.equipName):''}</div></div></div>`).join('')||'<div class="empty">메모 없음 — 설비 카드나 [+ 새 메모]에서 기록하세요</div>'}
     <button class="btn ghost sm full" onclick="go('more')" style="margin-top:10px">← 더보기</button>`;
@@ -4667,7 +4667,7 @@ function devSec(id,eid,load,opt){ // opt={short 표시 이름, tk 정규화 이�
       ${P.length?`<div class="photostrip" style="margin:6px 0">${P.map(p=>`<div class="thumb"><img src="${p.dataUrl}" onclick="viewPhoto('${p.id}')"><button class="thx" onclick="delPhoto('${p.id}')">✕</button><button class="thx" style="top:auto;bottom:2px" onclick="photoEdit('${p.id}')">✏️</button></div>`).join('')}</div>`:''}
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><button class="btn ghost sm" onclick="devAddPhoto('${k}','${c}')">＋ 사진</button>${c==='pic'?'':`<button class="btn ghost sm" onclick="devAddDoc('${k}','${c}')">＋ PDF</button><button class="btn ghost sm" onclick="devPickDoc('${k}','${c}')">문서함에서</button>`}</div></details>`;
     return `<div class="dv-p" data-k="${c}" style="${c===cur?'':'display:none'}">
-      ${fds.map(x=>`<div class="item click" onclick="openFdoc('${x.id}','','','${k}')"><div class="t"><div class="n" style="white-space:normal">📄 ${esc(x.tag||'')} · ${esc(x.content||'')}</div><div class="d">${esc(x.date||'')}</div></div></div>`).join('')}
+      ${fds.map(x=>`<div class="item click" onclick="fdView('${x.id}','${k}')"><div class="t"><div class="n" style="white-space:normal">📄 ${esc(x.tag||'')} · ${esc(x.content||'')}</div><div class="d">${esc(x.date||'')}</div></div></div>`).join('')}
       ${att}</div>`;};
   const panels=DEV_KINDS.map(panel).join('');
   const tabs=DEV_KINDS.map(([c,l])=>`<button class="btn ${c===cur?'':'ghost'} sm grow dv-t" data-k="${c}" onclick="devTab('${c}')">${l}${cnt[c]?' '+cnt[c]:''}</button>`).join('');
@@ -6448,7 +6448,7 @@ function openCard(id){
   // 기록 = 현장 문서(점검보고서·조치매뉴얼·사진대장) + 고장·메모·점검·측정 이력 + 사진·PDF 를 날짜순 한 목록으로
   const fds=S.notes.filter(x=>x.kind==='fdoc'&&x.v&&(x.devKey?AL.has(x.devKey):(tk.length>=4&&_normTag((x.v.place||'')+' '+(x.v.equip||'')).includes(tk))));
   const ph=devPhotos(key,[id,load&&load.id].filter(Boolean),eid),lk=(_devLk()[key]||[]).map(x=>({...x,d:S.docs.find(y=>y.id===x.id)})).filter(x=>x.d);
-  const tl=[...fds.map(x=>({fd:x.id,d:x.date,t:'📄 '+(x.tag||'')+' · '+(x.content||''),oc:`openFdoc('${x.id}','','','${k}')`})),...hist].sort((a,b)=>(b.d||'').localeCompare(a.d||''));
+  const tl=[...fds.map(x=>({fd:x.id,d:x.date,t:'📄 '+(x.tag||'')+' · '+(x.content||''),oc:`fdView('${x.id}','${k}')`})),...hist].sort((a,b)=>(b.d||'').localeCompare(a.d||''));
   const ex=tl.filter(h=>!/^editFault/.test(h.oc||'')).map(h=>({fd:h.fd,d:h.d||'',u:[],p:[],h:`<div class="item${h.oc?' click':''}"${h.oc?` onclick="${h.oc}"`:''}><div class="t"><div class="jr-d"><b>${esc(h.d||'')}</b></div><div class="n" style="white-space:pre-line">${esc(h.t)}</div>${h.s?`<div class="d" style="white-space:normal">${esc(h.s)}</div>`:''}${h.im||''}</div></div>`}));
   const recH=''
     +lk.map(x=>`<div class="item"><div class="t click" onclick="viewDoc('${x.id}')"><div class="n" style="white-space:normal">📎 ${esc(x.d.title||x.d.name)}</div><div class="d">${esc((x.d.ext||'').toUpperCase())}</div></div><button class="btn ghost sm" onclick="devUnlink('${k}','${x.id}')">✕</button></div>`).join('')
@@ -8923,7 +8923,7 @@ function fdListHtml(){
   if(f)all=all.filter(d=>f==='_none'?!fdZoneOf(d):fdZoneOf(d)===f);
   if(q)all=all.filter(d=>(d.tag+' '+Object.values(d.v||{}).join(' ')+' '+fdPh(d.id).map(p=>p.caption).join(' ')).toLowerCase().includes(q));
   const shown=all.slice(0,q||f||S._fdt?50:5);
-  const row=d=>{const un=!fdZoneOf(d)&&!d.devKey;return `<div class="item"><div class="t click" onclick="openFdoc('${d.id}')"><div class="n">${FDOC_TYPES[d.type].ic} ${esc(d.content)}</div>
+  const row=d=>{const un=!fdZoneOf(d)&&!d.devKey;return `<div class="item"><div class="t click" onclick="fdView('${d.id}')"><div class="n">${FDOC_TYPES[d.type].ic} ${esc(d.content)}</div>
     <div class="d">${esc(d.date)} · ${esc(d.tag)}${fdPh(d.id).length?' · 사진 '+fdPh(d.id).length:''}</div></div><button class="chip${un?'':' on'}" onclick="fdClsPick('${d.id}')">📍${f&&f!=='_none'?'':' '+esc(fdClsLabel(d))}</button></div>`;}; // v219: 설비별로 묶였을 땐 분류 글자 생략(제목과 같음)
   // v219: 설비동을 고르면 설비별로 묶음(문서 많은 설비 먼저, 설비 이름 누르면 그 카드)
   let body;
@@ -8936,7 +8936,7 @@ function fdListHtml(){
 }
 function fdClsPick(id,from){ // 문서 분류를 직접 고르는 창: 설비동 칩 / 설비 검색 / 자동으로 되돌리기
   if(S._fdT)fdAutoNow();
-  const d=S.notes.find(x=>x.id===id);if(!d)return;window._fcp=[id,from||''];
+  const d=S.notes.find(x=>x.id===id);if(!d)return;window._fcp=[id,from||'',window._fdBack];
   const cur=fdZoneOf(d);
   openModal(`<h3>📍 문서 분류</h3><div class="muted" style="margin-bottom:6px">${FDOC_TYPES[d.type].ic} ${esc(d.content)}</div>
     <div class="muted">지금: ${esc(fdClsLabel(d))}${d.zoneSet||d.devSet?' (직접 지정)':''}</div>
@@ -8960,14 +8960,14 @@ async function fdClsNew(){ // 새 분류를 만들어 이 문서에 바로 지�
 function fdClsZone(zid){_fdClsSave(d=>{d.zoneId=zid;d.zoneSet=true;});}
 function fdClsDev(ref){const k=_devKeyOfRes(resolveDev(ref));if(!k){toast('이 설비는 지정할 수 없습니다');return;}_fdClsSave(d=>{d.devKey=k;d.devSet=true;d.zoneSet=false;});}
 function fdClsReset(){_fdClsSave(d=>{d.zoneSet=false;d.zoneId='';if(d.devSet){d.devKey='';d.devSet=false;}});}
-function fdClsDone(){const [id,from]=window._fcp||[];const fb=window._fdBack;if(from==='doc')window._fdBack=null;closeModal();if(from==='doc'&&id){openFdoc(id);window._fdBack=fb;}else if(S.view==='work')render();}
+function fdClsDone(){const [id,from,fb]=window._fcp||[];closeModal();if(from&&id){from==='view'?fdView(id):openFdoc(id);window._fdBack=fb||null;}else if(S.view==='work')render();}
 function fdFor(place){ // 설비 카드 '＋ 현장 문서' — 종류를 고르면 설비·장소 칸이 채워진 채로 열림
   openModal(`<h3>📄 ${esc(place)} — 현장 문서</h3>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">${fdNew().map(([k,t])=>`<button class="btn sm" style="line-height:1.4" onclick="openFdoc('','${k}','${esc(place)}')">${t.ic}<br>${t.short}</button>`).join('')}</div>
     <button class="btn ghost sm full" style="margin-top:8px" onclick="closeModal()">닫기</button>`);
 }
 function openFdoc(id,type,place,devKey){
-  const fb=devKey?window._cardOpen:null,d=id?S.notes.find(x=>x.id===id):null;if(id&&!d)return;
+  const fb=_fdFb(devKey),d=id?S.notes.find(x=>x.id===id):null;if(id&&!d)return;
   type=d?d.type:type;const T=FDOC_TYPES[type];
   let v=d?d.v:{date:todayStr()};
   if(!d){ // 새 문서: 설비 카드에서 넘어온 이름은 점검보고서면 '설비 품목' 수기 칸에, 점검자·작성자는 지난 문서 값
@@ -8997,7 +8997,7 @@ function openFdoc(id,type,place,devKey){
       ?`<textarea id="fd-${k}" rows="${t==='s'?4:2}" placeholder="${esc(ph||'')}">${esc(v[k]||'')}</textarea>`
       :`<input id="fd-${k}" type="${t==='d'?'date':'text'}" value="${esc(v[k]||'')}" placeholder="${esc(ph||'')}">`}`;
   let fields='';for(let i=0;i<T.f.length;i++){const f=T.f[i],g=T.f[i+1];if(f[5]&&g&&g[5]){fields+=`<div class="fd-half"><div>${fh(f)}</div><div>${fh(g)}</div></div>`;i++;}else fields+=fh(f);}
-  openModal(`<div class="fdf"><h3>${T.ic} ${T.name}${d?'':' 작성'}${d&&d.archived?` <span class="badge b-gray">📦 보관 ${esc(mdShort(d.archived))}</span>`:''}</h3>
+  openModal(`<div class="fdf"><h3>${T.ic} ${T.name}${d?'':' 작성'}${_fdArc(d)}</h3>
     <div id="fd-to" style="margin:0 0 6px">${d?fdToH(d):''}</div>
     ${fields}
     <label>사진 <span class="muted" style="font-weight:400">— 누르면 표시·그리기</span></label>
@@ -9009,14 +9009,14 @@ function openFdoc(id,type,place,devKey){
         <button class="btn ghost sm" style="padding:3px 0;flex:1" ${i<a.length-1?'':'disabled'} onclick="fdMove('${p.id}',1)">▶</button></div></div>`).join('')}
       <button class="addph" style="width:100px;height:56px" onclick="fdPhoto()">＋ 사진</button></div>
     <div class="row" style="margin-top:8px;gap:6px;align-items:center;flex-wrap:wrap">${d?`<button class="btn danger sm" onclick="fdDel()">삭제</button>`:''}<span class="muted" id="fd-st" style="font-size:12px">${d?'✓ 저장됨':'쓰면 자동 저장'}</span><div class="grow"></div>
-      <button class="btn ghost sm" onclick="fdPreview()">미리보기</button>
+      <button class="btn ghost sm" onclick="fdPreview()">${d?'문서 보기':'미리보기'}</button>
       ${gcOn()?`<button class="btn ghost sm" onclick="fdSavePdf()">💾 PDF</button><button class="btn sm" onclick="fdDrive()">☁️ 드라이브</button>`:`<button class="btn sm" onclick="fdSavePdf()">💾 PDF 저장</button>`}</div></div>`);
   window._fdBack=fb||null;
   // v113 자동 저장: 칸에 쓰거나 고르면 0.8초 뒤 저장(창을 닫을 때 남은 것도 closeModal이 마저 저장)
   const box=document.querySelector('#modal-root .fdf');if(box){box.oninput=fdAuto;box.onchange=fdAuto;}
   if(T.na){const s=document.getElementById('fd-svc-s');if(s){s.addEventListener('change',fdNa);if(!d)fdNa();}}
 }
-const fdToH=d=>`<button type="button" class="chip" onclick="fdClsPick('${d.id}','doc')">📍 ${esc(fdClsLabel(d))}${_isIns(d)&&!d.devKey?' · 설비 고르기':''}</button>${_isIns(d)&&d.devKey?` <span class="badge ${_fdBad(d)?'b-red':'b-blue'}">${_fdBad(d)?'고장':'점검'} 기록</span>`:''}`; // v377 이 보고서가 어느 설비의 어느 기록으로 가는지
+const fdToH=(d,from)=>`<button type="button" class="chip" onclick="fdClsPick('${d.id}','${from||'doc'}')">📍 ${esc(fdClsLabel(d))}${_isIns(d)&&!d.devKey?' · 설비 고르기':''}</button>${_isIns(d)&&d.devKey?` <span class="badge ${_fdBad(d)?'b-red':'b-blue'}">${_fdBad(d)?'고장':'점검'} 기록</span>`:''}`; // v377 이 보고서가 어느 설비의 어느 기록으로 가는지
 function fdAuto(){
   const has=S._fdoc&&S._fdoc.id||[...document.querySelectorAll('.fdf input:not([type=date]),.fdf textarea')].some(e=>e.value.trim())
     ||['kind','place','equip'].some(k=>(document.getElementById('fd-'+k+'-s')||{}).value)||document.querySelector('.fdf .fd-r .chip.on,.fdf .fd-kc .chip.on');
@@ -9059,6 +9059,7 @@ function fdChoose(k){ // 작성 창 위에 따로 뜨는 선택창(작성 창 �
 function fdPick(b){const on=b.classList.contains('on');b.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));if(!on)b.classList.add('on');fdAuto();} // 다시 누르면 해제
 async function fdSave(quiet){
   const {id,type,dev}=S._fdoc,T=FDOC_TYPES[type],v={};
+  if(!document.querySelector('#modal-root .fdf')){const o=S.notes.find(x=>x.id===id);if(o)return o;} // v378 문서 화면에서는 읽을 칸이 없다 — 그대로 둔다(빈 값으로 덮어쓰지 않게)
   T.f.forEach(([k,,t])=>{const el=document.getElementById('fd-'+k);
     if(t==='c'){const s=(document.getElementById('fd-'+k+'-s')||{}).value||'',x=el&&el.tagName==='INPUT'?el.value.trim():'';v[k+'_s']=s;v[k+'_t']=x;v[k]=[s,x].filter(Boolean).join(' · ');}
     else if(t==='r'){const on=el&&el.querySelector('.chip.on');v[k]=on?on.dataset.v:'';}
@@ -9101,13 +9102,20 @@ function fdHtml(d){
     ${ph.length?`<h4>${d.type==='photo'?'사진':'현장 사진'}</h4><div class="fd-ph">${ph.map((p,i)=>`<figure><img src="${p.dataUrl}"><figcaption>${i+1}. ${esc(p.caption||'')}</figcaption></figure>`).join('')}</div>`:''}
     <div class="fd-foot">작성 ${esc(v.date||d.date)}${v.writer?' · '+esc(v.writer):''}</div></div>`;
 }
-async function fdPreview(){
-  const d=await fdSave(true);
-  openModal(`<h3>👁️ 미리보기 <span class="cnt">A4</span></h3>${fdHtml(d)}
-    <div class="muted" style="margin-top:8px">💾 PDF = 폰 '다운로드' 폴더에 바로 저장${gcOn()?". ☁️ 드라이브 = 구글 드라이브 '전력앱 보고서' 폴더(같은 이름은 새 것으로 바꿈)":''}. 📤 공유 = 카톡·Gmail·드라이브로(글자는 그림이라 검색은 안 됨). 종이로 뽑으려면 <a href="#" onclick="fdPrint();return false">🖨️ 인쇄</a>.</div>
-    <div class="row" style="margin-top:10px;gap:6px"><button class="btn ghost sm" onclick="openFdoc('${d.id}')">← 수정</button><div class="grow"></div>
-      <button class="btn ghost sm" onclick="fdArchive()">📦 보관</button><button class="btn ghost sm" onclick="fdShare()">📤 공유</button>${gcOn()?`<button class="btn ghost sm" onclick="fdSavePdf()">💾 PDF</button><button class="btn sm" onclick="fdDrive()">☁️ 드라이브</button>`:`<button class="btn sm" onclick="fdSavePdf()">💾 PDF 저장</button>`}</div>`);
+/* v378 문서 화면 — 쓴 문서는 A4 모양으로 먼저 열고 [수정]을 눌러야 작성 창. 작성 창과 제목이 같아 서로 자리를 바꿀 뿐 뒤로가기에 쌓이지 않는다(옛 글이 남은 작성 창으로 돌아가지 않게) */
+async function fdPreview(){const d=await fdSave(true);_mst.skip=1;try{fdView(d.id);}finally{_mst.skip=0;}}
+const _fdArc=d=>d&&d.archived?` <span class="badge b-gray cnt">📦 보관 ${esc(mdShort(d.archived))}</span>`:'';
+const _fdFb=k=>k?window._cardOpen:document.querySelector('#modal-root .fdf,#modal-root .fdv')?window._fdBack:null; // 닫으면 돌아갈 설비 카드
+function fdView(id,devKey){
+  const d=S.notes.find(x=>x.id===id);if(!d)return;const T=FDOC_TYPES[d.type],fb=_fdFb(devKey);S._fdoc={id,type:d.type,dev:''};
+  openModal(`<div class="fdv"><h3>${T.ic} ${T.name}${_fdArc(d)}</h3>
+    <div class="row" style="gap:8px;align-items:center;margin:0 0 10px"><div class="grow" style="min-width:0">${fdToH(d,'view')}</div><button class="btn sm" onclick="fdEditDoc('${id}')">✏️ 수정</button></div>
+    ${fdHtml(d)}
+    <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="btn ghost sm" onclick="fdArchive()">📦 보관</button><button class="btn ghost sm" onclick="fdPrint()">🖨️ 인쇄</button><button class="btn ghost sm" onclick="fdShare()">📤 공유</button><div class="grow"></div>
+      ${gcOn()?`<button class="btn ghost sm" onclick="fdSavePdf()">💾 PDF</button><button class="btn sm" onclick="fdDrive()">☁️ 드라이브</button>`:`<button class="btn sm" onclick="fdSavePdf()">💾 PDF 저장</button>`}</div></div>`);
+  window._fdBack=fb||null;
 }
+function fdEditDoc(id){openFdoc(id);S._fdoc.view=1;} // 뒤로가기 = 문서 화면으로
 /* v107 📦 보관 — 다 쓴 보고서의 사진만 긴 변 1024px·JPEG 60%로 한 번 더 줄인다(찍을 때는 1600px·80%).
    글·순서·설명은 그대로라 다시 고치고 PDF를 다시 만들 수 있다. 줄인 사진은 되돌릴 수 없어 전후 용량을 보여 주고 묻는다.
    줄인 사진은 p.small=1(다시 누르면 새로 넣은 사진만), 문서는 d.archived=날짜 */
@@ -12164,7 +12172,7 @@ function _wkL(){
   S.lotologs.forEach(l=>add('loto','done',{t:l.target,d:l.date,s:l.steps.filter(x=>x.done).length+'/'+l.steps.length+' 단계'}));
   S.inspections.forEach(i=>{const n=dday(i.nextDue);if(n!==null&&n<=_ldD(i))add('insp','todo',{t:i.name,d:i.nextDue,ref:i.equipId,oc:`openInsp('${i.id}')`});(i.history||[]).forEach(h=>add('insp','done',{t:i.name,d:h.date,ref:i.equipId,s:h.result,oc:`openInsp('${i.id}')`}));});
   S.faults.filter(f=>!f.fromIssue).forEach(f=>add('fault','done',{t:f.content,d:f.date,ref:f.equipId,s:f.action,oc:`editFault('${f.id}','${f.equipId}')`}));
-  S.notes.filter(n=>n.kind==='fdoc'&&n.v).forEach(n=>add('doc','done',{t:n.content||(FDOC_TYPES[n.type]||{}).name,d:n.date,ref:n.devKey,s:n.tag,oc:`openFdoc('${n.id}')`}));
+  S.notes.filter(n=>n.kind==='fdoc'&&n.v).forEach(n=>add('doc','done',{t:n.content||(FDOC_TYPES[n.type]||{}).name,d:n.date,ref:n.devKey,s:n.tag,oc:`fdView('${n.id}')`}));
   return L;
 }
 /* v375 할 일 묶음(기한 지남·이번 주 …)마다 전체 선택 → 뺄 것은 빼고 한 번에 완료. bd = 창 없이 끝내는 함수(순회·법정검사는 결과를 적어야 해서 없음).
@@ -12214,7 +12222,7 @@ function wkOpen(id){
   const st=[['등록',1,esc(i.date||'')+(i.due?' · 기한 '+esc(i.due):''),b(`editIssue('${id}')`,'✏️ 고치기',1)],
     ['격리',lt==='na'||!!lt&&/^(\d+)\/\1 /.test(lt.n),lt==='na'?'해당 없음':lt?'LOTO '+esc(lt.date)+' · '+esc(lt.n):'',i.done?'':(iso?b(`wkLoto('${id}','${nd.id}')`,'🔒 LOTO',!!lt):'')+(lt?'':b(`wkSet('${id}',{loto:'na'})`,'해당 없음',1))+b(`wkPermit('${id}')`,'작업허가서',1)+b(iso?`docLotoGen('${nd.id}')`:'docLoto()','정전작업 절차서',1)],
     ['작업',!!i.begun||i.done,i.begun?'시작 '+esc(i.begun):'',i.done?'':i.st==='doing'?b(`wkSet('${id}',{st:'',begun:''})`,'할 일로 되돌림',1):b(`wkSet('${id}',{st:'doing',begun:'${todayStr()}'})`,'작업 시작')],
-    ['기록·사진',fd.length+ph.length>0,fd.map(n=>`<a class="lk" onclick="openFdoc('${n.id}','','','${K}')">${esc((n.tag||'')+' '+(n.date||''))} ›</a>`).join(' ')+(ph.length?`<div class="photostrip" style="margin-top:6px">${ph.map(p=>`<div class="thumb"><img src="${p.dataUrl}" onclick="viewPhoto('${p.id}')"></div>`).join('')}</div>`:''),
+    ['기록·사진',fd.length+ph.length>0,fd.map(n=>`<a class="lk" onclick="fdView('${n.id}','${K}')">${esc((n.tag||'')+' '+(n.date||''))} ›</a>`).join(' ')+(ph.length?`<div class="photostrip" style="margin-top:6px">${ph.map(p=>`<div class="thumb"><img src="${p.dataUrl}" onclick="viewPhoto('${p.id}')"></div>`).join('')}</div>`:''),
       key?['insp','photo'].filter(k=>FDOC_TYPES[k]).map(k=>b(`openFdoc(null,'${k}','${esc(sq)}','${K}')`,'＋ '+FDOC_TYPES[k].short,1)).join('')+b(`devAddPhoto('${K}','pic')`,'📎 사진',1):'<span class="muted">설비를 고르면 기록·사진을 붙일 수 있음</span>'],
     ['완료',!!i.done,i.done?esc(i.doneDate||'')+(i.result?' · '+esc(i.result):''):'',i.done?b(`wkUndo('${id}')`,'되돌리기',1)+(i.promotedFaultId||i.kind==='fault'&&!x?'':b(`promoteIssue('${id}')`,'고장 이력으로',1)):b(`wkDone('${id}')`,'✓ 완료')]];
   const cur=st.findIndex(q=>!q[1]);
@@ -12659,7 +12667,7 @@ const _fdIss=v=>{const t=String((v||{}).issue||'').trim();return /^(이상|특�
 const _isIns=d=>d.kind==='fdoc'&&d.type==='insp'&&!!d.v,_fdBad=d=>_isIns(d)&&(d.v.result==='불량'||(!d.v.result&&!!_fdIss(d.v)));
 const _fdFt=(has,from)=>S.notes.filter(d=>_fdBad(d)&&has(d.devKey)&&(d.date||'')>=from&&!S.faults.some(f=>f.equipId===d.devKey&&f.date===d.date)); // 세기용 — 같은 날 같은 설비를 고장 기록으로도 적었으면 한 번만
 function _fdRow(d,back,nm){const v=d.v,bad=_fdBad(d),s=_fdIss(v)||v.items||d.content||'',i=s.indexOf('\n'),h=i<0?s:s.slice(0,i),t=[i<0?'':s.slice(i+1),v.action&&'조치 '+v.action].filter(Boolean).join('\n');
-  return `<div class="item click" onclick="openFdoc('${d.id}'${back?`,'','','${esc(d.devKey)}'`:''})"><div class="t"><div class="jr-d"><b>${esc(d.date||'')}</b><span class="badge ${bad?'b-red':'b-blue'}">${bad?'고장':'점검'}</span><span class="badge b-gray">점검보고서${v.result?' · '+esc(v.result):''}</span>${nm?`<span>${esc(_kdShort(nm,30))}</span>`:''}</div><div class="jr-h">${esc(h)}</div>${t?`<div class="jr-t">${esc(t)}</div>`:''}${_ftImg(fdPh(d.id))}</div></div>`;}
+  return `<div class="item click" onclick="fdView('${d.id}'${back?`,'${esc(d.devKey)}'`:''})"><div class="t"><div class="jr-d"><b>${esc(d.date||'')}</b><span class="badge ${bad?'b-red':'b-blue'}">${bad?'고장':'점검'}</span><span class="badge b-gray">점검보고서${v.result?' · '+esc(v.result):''}</span>${nm?`<span>${esc(_kdShort(nm,30))}</span>`:''}</div><div class="jr-h">${esc(h)}</div>${t?`<div class="jr-t">${esc(t)}</div>`:''}${_ftImg(fdPh(d.id))}</div></div>`;}
 function _myRec(ids,key,en){ // 경보 창·회로 한 장: 이 설비에 내가 쓴 고장·점검(보고서·📝 기록). en = 보고서 글에 적힌 신호 이름으로도 찾음
   const K=new Set(ids.filter(Boolean)),L=[],row=(d,bad,h,t,oc)=>L.push([d||'',`<div class="item click" onclick="${oc}"><div class="t"><div class="jr-d"><b>${esc(d||'')}</b><span class="badge ${bad?'b-red':'b-blue'}">${bad?'고장':'점검'}</span></div><div class="jr-h">${esc(h||'')}</div>${t?`<div class="jr-t">${esc(t)}</div>`:''}</div></div>`]);
   S.notes.forEach(d=>{if(_isIns(d)){if(K.has(d.devKey)||(en&&((d.v.items||'')+(d.v.issue||'')).includes('('+en+')')))L.push([d.date||'',_fdRow(d)]);}else if(d.kind!=='fdoc'&&d.tag==='점검'&&K.has(d.equipId))row(d.date,0,d.content,'',`editNote('${d.id}')`);});
@@ -13390,6 +13398,7 @@ function goBack(){ // 맨 위에 보이는 것부터 한 장
   const m=document.querySelector('#modal-root .modal');
   if(m){
     if(S._fdT)fdAutoNow();
+    if(S._fdoc&&S._fdoc.view&&m.querySelector('.fdf')){fdPreview();return;} // v378 [수정]에서 뒤로 = 문서 화면
     const p=m.dataset.nv&&_nv.s[_nv.s.length-1];
     if(p&&(p.f==='_dwgBack'||!_mst.L.length)&&_nvBack())return;
     if(_mst.L.length)_mbShow(_mst.L.pop());else closeModal();
