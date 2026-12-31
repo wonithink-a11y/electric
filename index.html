@@ -543,7 +543,7 @@ main{padding-top:2px}
 .wk-st{list-style:none;margin:10px 0 0;padding:0}.wk-st li{display:grid;grid-template-columns:26px 1fr;gap:10px;padding:0 0 16px;position:relative}.wk-st li:not(:last-child)::before{content:'';position:absolute;left:12px;top:26px;bottom:0;width:2px;background:var(--line)}
 .wk-st i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;background:var(--panel2);color:var(--dim);box-shadow:inset 0 0 0 1px var(--line)}.wk-st .cur i{background:var(--accent);color:var(--on-accent)}.wk-st .ok i{color:var(--k-f)}.wk-st .d{font-size:12.5px;color:var(--dim);margin-top:2px;overflow-wrap:anywhere}
 .s3-w{position:relative;height:clamp(300px,min(58vh,94vw),680px)}.s3-w canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;border-radius:6px}.s3-w.in{height:clamp(260px,calc(min(58vh,94vw) - 48px),632px)}#s3-p:not(:empty){padding:10px 2px 2px}@media(min-width:900px){.s3-g{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:14px}.s3-w{height:clamp(300px,50vh,680px)}.s3-w.in{height:clamp(300px,calc(50vh - 44px),640px)}}.s3-z{display:flex;gap:6px;justify-content:flex-end;margin:0 0 6px}.s3-z .btn{width:44px;min-width:44px;height:44px;padding:0;justify-content:center}.s3-z .btn:last-child{font-size:12px}
-.dvf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}.dvf-s{display:flex;flex:0 0 auto;gap:3px;padding:3px;border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}.dvf-s button{min-height:40px;padding:0 18px;border-radius:9px;background:none;color:var(--txt);font-size:14px;font-weight:600;white-space:nowrap}.dvf-s .on{background:var(--accent);color:var(--on-accent)}.dvf-n{display:flex;gap:6px;order:3;margin-left:auto}.dvf>.chips{flex:1 1 0;min-width:0;margin:0}@media(max-width:700px){.dvf-s{flex:1 1 0}.dvf-s button{flex:1;padding:0 8px}.dvf-n{order:0}.dvf>.chips{flex:1 1 100%}}
+.dvf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}.dvf-s{display:flex;flex:0 0 auto;gap:3px;padding:3px;border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}.dvf-s button{min-height:40px;padding:0 18px;border-radius:9px;background:none;color:var(--txt);font-size:14px;font-weight:600;white-space:nowrap}.dvf-s .on{background:var(--accent);color:var(--on-accent)}.dvf>.chips{flex:1 1 0;min-width:0;margin:0}@media(max-width:700px){.dvf-s{flex:1 1 0}.dvf-s button{flex:1;padding:0 8px}.dvf>.chips{flex:1 1 100%}}
 .kt{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:0 0 8px}
 .kt button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 7px;min-height:52px;border-radius:12px;background:var(--panel);color:var(--txt);font-size:12px;font-weight:600;line-height:1.25;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line)}
 .kt .ix{width:20px;height:20px;color:var(--kc)}.kt .on{background:var(--kc);color:var(--on-accent);box-shadow:none}.kt .on .ix{color:inherit}
@@ -606,7 +606,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v375'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v376'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -8692,7 +8692,7 @@ function fabMenu(){
   openModal(`<h3>＋ 새로 작성</h3>
     ${S.tree.length?'<button class="btn full" style="margin:4px 0 8px;min-height:52px;font-size:16px" onclick="qkRec()">📝 기록 <span style="font-weight:400">고장·조치·점검</span></button>':''}
     ${b(`editTodo(null,S._selDay||todayStr())`,'📌 할 일')}${b('editIssue()','🔧 작업')}
-    <details class="nfold"><summary>문서 ${fdNew().length}</summary>${fdNew().map(([k,T])=>b(`openFdoc(null,'${k}')`,`${T.ic} ${T.name}`)).join('')}</details>
+    <div class="muted" style="margin:8px 0 6px">문서</div>${fdNew().map(([k,T])=>b(`openFdoc(null,'${k}')`,`${T.ic} ${T.name}`)).join('')}
     <button class="btn ghost sm full" onclick="closeModal()">닫기</button>`);
 }
 /* v109 칸 종류 'c' = 목록 선택 + 옆 수기(ph가 ''이면 선택만). [키,이름,'c',수기 안내,목록] — 목록 'zones'는 설비동 데이터(S._zones) 이름(코드에 실제 건물명 안 넣음).
@@ -11663,17 +11663,15 @@ function devSearchBox(id,act,ph){
     ${id==='find-sr'&&'BarcodeDetector' in window?'<button class="btn ghost sm" onclick="qrScan()">📷</button>':''}</div><div id="${id}">${devRowsHtml(v,act,id)}</div>`;
 }
 /* v325 설비 이름(영어·한글)·공정 계통 — 데이터/names/build_names.py → 설비이름_v1.json → 가져오기 '설비이름' → meta 'eqNames' → S._nm{sys,items:{키:[태그,영어,한글,계통,합친 DT번호]}}
-   키 = 계통 노드 id | 대장 id | 'DT'+번호. 표시 언어·직접 고친 이름은 meta 'eqNmU'{lang,m:{키:{en,ko,sys}}} — 자료를 새로 넣어도 남고 백업에도 들어간다 */
-const nmLang=()=>(S._nmU||{}).lang==='ko'?'ko':'en';
+   키 = 계통 노드 id | 대장 id | 'DT'+번호. 직접 고친 이름은 meta 'eqNmU'{m:{키:{en,ko,sys}}} — 자료를 새로 넣어도 남고 백업에도 들어간다 */
+const nmLang=()=>'en'; // v376 영어로 고정(고르기 단추 없앰) — 예전에 한글로 저장해 둔 기기도 영어
 function nmRec(k){
   const x=S._nm&&S._nm.items[k],u=((S._nmU||{}).m||{})[k];if(!x&&!u)return null;
   return {k,tag:x?x[0]:'',en:(u&&u.en)||(x?x[1]:''),ko:(u&&u.ko)||(x?x[2]:''),sys:(u&&u.sys)||(x?x[3]:'')};
 }
 const nmT=r=>nmLang()==='ko'?r.ko||r.en:r.en||r.ko,nmO=r=>{const o=nmLang()==='ko'?r.en:r.ko;return o===nmT(r)?'':o;};
 function nmN(n){if(!n||!S._nm)return null;const r=nmRec(n.id);if(r)return r;const k=nodeKids(n.id);return k.length===1&&k[0].type==='load'?nmRec(k[0].id):null;} // 차단기 이름이 따로 없으면 딸린 부하 이름
-const nmChips=()=>S._nm?[['en','영어'],['ko','한글']].map(([k,l])=>`<button class="chip${nmLang()===k?' on':''}" onclick="nmSet('${k}')">${l}</button>`).join(''):'';
 function _nmSave(){S._nmV=(S._nmV||0)+1;return dbPut('meta',S._nmU).catch(()=>toast('저장 실패'));}
-function nmSet(l){S._nmU.lang=l;_nmSave();const y=scrollY;render();scrollTo(0,y);}
 function nmEdit(k,fb){
   const r=nmRec(k)||{en:fb||'',ko:'',sys:''},ed=!!((S._nmU.m||{})[k]);
   openModal(`<h3>설비 이름</h3><label>영어</label><input id="nm-en" value="${esc(r.en)}"><label>한글</label><input id="nm-ko" value="${esc(r.ko)}">
@@ -11736,13 +11734,13 @@ function vFind(){
   const Z=(S._zones||[]).filter(z=>(z.panels||[]).some(id=>nodeById(id)));
   const grp=pl=>{const L=Z.filter(z=>(z.plant||'PB')===pl);return L.length?`<div class="muted" style="margin:8px 0 4px">${pl==='DH'?'DH 열원설비':'PB 발전설비'}</div><div class="chips" style="flex-wrap:wrap">${L.map(z=>`<button class="chip" onclick="findZone('${z.id}')">${esc(z.name)}</button>`).join('')}</div>`:'';};
   const fav=S._fav||[],rec=[...fav.map(x=>({...x,f:1})),...(_rec().hubs||[])].filter((h,i,a)=>{const k=x=>((resolveDev(x.key)||{}).n||{}).id||x.key;return a.findIndex(x=>k(x)===k(h))===i;}).slice(0,10);
-  /* v371: 첫 화면 = 검색 + 최근·★ + 지도. 나머지(계통·종류·전원·도면·경보)는 '다른 방법' 안의 세부 탭 — 마지막에 쓴 세부 탭을 기억(S._findO). 새 찾기 방법도 이 세부 탭에 넣는다 */
-  const tab=S._findTab&&(S._nm||S._findTab!=='sys')?S._findTab:'map',map=tab==='map';if(!map)S._findO=tab;
+  /* v376: 지도·계통·전원은 바로, 종류·도면·경보는 '그 외' 안의 세부 탭 — 마지막에 쓴 세부 탭을 기억(S._findO). 새 찾기 방법도 '그 외'에 넣는다 */
+  const tab=S._findTab&&(S._nm||S._findTab!=='sys')?S._findTab:'map',map=tab==='map',etc=['kind','dwg','trg'].includes(tab);if(etc)S._findO=tab;
   if(S._fdU!==tab){S._fdU=tab;if(!map)useHit('찾기:'+{sys:'계통',kind:'종류',brk:'전원',dwg:'도면',trg:'경보'}[tab]);}
   const box=tab==='dwg'?docFindBox():tab==='trg'?_trgBox():`<div class="card" style="padding:8px 10px">${devSearchBox('find-sr')}</div>`;
   const seg=(on,l,k)=>`<button class="${on?'on':''}" aria-pressed="${on}" onclick="S._findTab='${k}';render()">${l}</button>`;
-  const top=`<div class="dvf"><div class="dvf-s">${seg(map,'지도','map')}${seg(!map,'다른 방법',S._findO||(S._nm?'sys':'kind'))}</div>${S._nm?`<div class="dvf-n">${nmChips()}</div>`:''}${map&&rec.length?`<div class="chips one" id="find-rec"${_dvOk(S['_q_find-sr']||'')?' style="display:none"':''}>${rec.map(h=>`<button class="chip" onclick="openDevice('${esc(h.key)}')">${h.f?'★ ':''}${esc(_kdShort((x=>x?nmT(x):h.label)(S._nm&&(nmRec(h.key)||nmN((resolveDev(h.key)||{}).n)))||h.key,22))}</button>`).join('')}</div>`:''}</div>`;
-  const sub=map?'':_kt([...(S._nm?[['sys','계통','f','chart-diagram']]:[]),['kind','종류','e','plant'],['brk','전원','b','hierarchy'],['dwg','도면','d','document-mapping']],tab,'_findTab').replace(/<\/div>$/,(S._trg?`<button data-kc="a" class="${tab==='trg'?'on':''}" aria-pressed="${tab==='trg'}" onclick="trgOpen()"><svg class="ix" aria-hidden="true"><use href="#ix-warning"/></svg>경보</button>`:'')+'</div>');
+  const top=`<div class="dvf"><div class="dvf-s">${seg(map,'지도','map')}${S._nm?seg(tab==='sys','계통','sys'):''}${seg(tab==='brk','전원','brk')}${seg(etc,'그 외',S._findO||'kind')}</div>${map&&rec.length?`<div class="chips one" id="find-rec"${_dvOk(S['_q_find-sr']||'')?' style="display:none"':''}>${rec.map(h=>`<button class="chip" onclick="openDevice('${esc(h.key)}')">${h.f?'★ ':''}${esc(_kdShort((x=>x?nmT(x):h.label)(S._nm&&(nmRec(h.key)||nmN((resolveDev(h.key)||{}).n)))||h.key,22))}</button>`).join('')}</div>`:''}</div>`;
+  const sub=!etc?'':_kt([['kind','종류','e','plant'],['dwg','도면','d','document-mapping']],tab,'_findTab').replace(/<\/div>$/,(S._trg?`<button data-kc="a" class="${tab==='trg'?'on':''}" aria-pressed="${tab==='trg'}" onclick="trgOpen()"><svg class="ix" aria-hidden="true"><use href="#ix-warning"/></svg>경보</button>`:'')+'</div>');
   const panel=tab==='sys'?astPane('sys'):tab==='kind'&&S._nm?astPane('kind')+`<div class="tkid find-go" data-kc="e" onclick="go('equip')"><span class="tkid-ic">${icx('📋')}</span><span class="tkid-nm">설비 대장 ${S.equipment.length}</span><span class="tkid-arr">›</span></div>`:tab==='kind'?`${kindList()}<div class="tkid find-go" data-kc="e" onclick="go('equip')"><span class="tkid-ic">${icx('📋')}</span><span class="tkid-nm">설비 목록 전체 ${S.equipment.length}</span><span class="tkid-arr">›</span></div>`
     :tab==='brk'?pwPane():tab==='dwg'?`<div id="dfres">${docFindResults(S.docQ||'')}</div>`:tab==='trg'?`<div id="trg-b">${trgBody()}</div>`
     :(Z.length&&smapCard(Z)||'')+`<details class="card"${S._sitemap&&S._sitemap.img?'':' open'}><summary style="cursor:pointer;font-weight:600">건물·층 목록</summary>${grp('PB')}${grp('DH')}${bldFloorList()}</details>`;
