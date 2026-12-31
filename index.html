@@ -606,7 +606,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div id="modal-root"></div>
 <script>
 /* ================= PART 1 : IndexedDB ================= */
-const APP_VER='v381'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
+const APP_VER='v382'; // 더보기 화면 상단에 표시 — 지금 열고 있는 파일이 최신인지 눈으로 확인하기 위한 것
 const DB_NAME='pwr_work_v1', DB_VER=12; // v12: logic(로직 카드) 추가. v11=vault. (onupgradeneeded가 누락분만 생성 → 기존 데이터 유지)
 const STORES=['equipment','inspections','checklists','checklogs','issues','faults','drawings','meta','tree','laws','lotologs','docs','photos','spares','budget','todos','measurements','permits','procs','dwgnotes','notes','vault','logic'];
 let db=null;
@@ -1945,6 +1945,17 @@ async function _ckFix(){const m=(await dbGet('meta','ckFix'))||{id:'ckFix'};let 
     a.name='안전점검의 날 — '+L.map(c=>c.name.replace(_SD,'').replace(/^[\s—-]+/,'').trim()).filter(Boolean).join('·');a.detail=R.map(c=>c.detail).filter(Boolean).join(' / ')||a.detail||'';await saveRec('checklists',a);
     for(const c of R){c.off=todayStr();await saveRec('checklists',c);S._ckOff.push(c);}S.checklists=S.checklists.filter(c=>!c.off);m.sd=n=1;}}
   if(!m.jr)for(const s of ['checklists','todos'])for(const c of S[s].filter(c=>!c.done&&c.dp===undefined&&_JR.test(c.name||c.title||''))){c.dp='전력설비과';await saveRec(s,c);m.jr=n=1;}
+  /* v382 여러 해 검사 두 가지는 이름에 기간이 든 것 하나로: 자료의 검사(법령·오버홀 맞춤·이력)에 손으로 넣은 것의 이름·날짜·메모를 합친다. 신안 태양광 전력량계는 다른 검사라 뺀다. 합치기 전 기록은 m.old */
+  if(!m.per)for(const [id,re,yr] of [['INS05',/전력량계.*검정/,'3.5년'],['INS09',/발전기.*특성\s*(검사|시험)/,'10년']]){
+    const nm=x=>x.name||x.title||'',PR=/\d+(\.\d+)?\s*년/,hit=x=>re.test(nm(x))&&!/신안|태양광/.test(nm(x)+(x.target||''));
+    const I=S.inspections.filter(hit),a=I.find(x=>x.id===id)||I.find(x=>!PR.test(nm(x)))||I[0];if(!a)continue;
+    const D=[...I.filter(x=>x!==a).map(x=>['inspections',x]),...['checklists','todos','issues'].flatMap(s=>S[s].filter(x=>!x.done&&hit(x)&&PR.test(nm(x))).map(x=>[s,x]))],mine=D.filter(([,x])=>!/^SI\d/.test(x.id)),t=[a,...mine.map(x=>x[1])].map(nm).find(t=>PR.test(t)),u=mine.find(([s,x])=>s==='inspections'&&x.nextDue);
+    m.old=[...(m.old||[]),...[['inspections',a],...D].map(([s,x])=>({s,x:JSON.parse(JSON.stringify(x))}))];
+    a.name=t||a.name+' '+yr;if(!cycleMonths(a.cycle||''))a.cycle=yr;
+    const N=D.map(([,x])=>x.note||x.detail||'').filter(Boolean);if(u&&u[1].nextDue!==a.nextDue){if(a.nextDue)N.push('합치기 전 날짜 '+a.nextDue);if(u[1].lead)a.lead=u[1].lead;_setDue(a,u[1].nextDue);}
+    a.note=[a.note,...N.filter(x=>!(a.note||'').includes(x))].filter(Boolean).join(' / ');a.history=mergeHistory(a.history,D.flatMap(([,x])=>x.history||[]));await saveRec('inspections',a);
+    for(const [s,x] of D){if(s==='checklists'){x.off=todayStr();await saveRec(s,x);S._ckOff.push(x);S.checklists=S.checklists.filter(c=>c!==x);}else{gcDel(s,x.id);await removeRec(s,x.id);}}
+    m.per=n=1;}
   if(n)await dbPut('meta',m);}
 /* 오버홀 전 할 일 — 목록에는 한 줄, 누르면 몇 달 전 순서로 */
 function _ohpY(){const t=todayStr(),y=+t.slice(0,4),P=_yp();return [y,y+1].find(k=>P.oh[k]&&(P.ohe[k]||P.oh[k])>=t)||(P.oh[y]||+t.slice(5,7)>5?y+1:y);}
